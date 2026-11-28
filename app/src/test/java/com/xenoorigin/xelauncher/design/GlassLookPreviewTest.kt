@@ -48,7 +48,7 @@ class GlassLookPreviewTest {
         val (band, strength, chroma) = glassLens(dp, minOf(rect.width, rect.height))
         val u = GlassUniforms(
             rect = rect, corner = corner, bubble = bubble, bubbleR = bubbleR, melt = melt,
-            imgOrigin = (at - m.offset) / m.scale, imgStep = 1f / m.scale,
+            toImg = glassAffine((at - m.offset) / m.scale, 1f / m.scale),
             band = band, strength = strength, chroma = chroma, light = Offset(-.6f, -.8f),
             film = .06f, dim = 0f, vibrancy = 1.2f, dp = dp,
         )
@@ -106,7 +106,7 @@ class GlassLookPreviewTest {
     private fun panelInto(s: Scene, target: Bitmap, screenAt: Offset, drawAt: Offset, size: Size, corner: Float, rect: Rect, bubble: Offset, bubbleR: Float, melt: Float) {
         val m = wallMapping(IntSize(s.copy.width, s.copy.height), s.screen, Offset.Zero)
         val (band, strength, chroma) = glassLens(dp, minOf(rect.width, rect.height))
-        val u = GlassUniforms(rect, corner, bubble, bubbleR, melt, (screenAt - m.offset) / m.scale, 1f / m.scale, band, strength, chroma, Offset(-.6f, -.8f), .06f, 0f, 1.2f, dp)
+        val u = GlassUniforms(rect = rect, corner = corner, bubble = bubble, bubbleR = bubbleR, melt = melt, toImg = glassAffine((screenAt - m.offset) / m.scale, 1f / m.scale), band = band, strength = strength, chroma = chroma, light = Offset(-.6f, -.8f), film = .06f, dim = 0f, vibrancy = 1.2f, dp = dp)
         val img = HostShader.render(GlassAgsl.SOURCE, u.toMap(), mapOf("img" to s.copy), size.width.toInt(), size.height.toInt())
         Canvas(target).drawBitmap(img, drawAt.x, drawAt.y, Paint(Paint.FILTER_BITMAP_FLAG))
     }

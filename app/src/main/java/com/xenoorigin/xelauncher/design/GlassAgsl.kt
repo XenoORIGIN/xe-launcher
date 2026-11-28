@@ -1,7 +1,5 @@
 package com.xenoorigin.xelauncher.design
 
-import android.graphics.RuntimeShader
-import androidx.annotation.RequiresApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 
@@ -19,19 +17,22 @@ object GlassAgsl {
     const val SOURCE = """
 uniform shader img;
 uniform float4 rect;
-uniform float corner;
+uniform float4 radii;
 uniform float3 bubble;
 uniform float melt;
-uniform float2 imgOrigin;
-uniform float imgStep;
+uniform float3x3 toImg;
 uniform float3 lens;
 uniform float2 light;
 uniform float3 tone;
 uniform float dp;
 
 float sdBox(float2 p) {
-    float2 q = abs(p - rect.xy) - rect.zw + corner;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+    float2 d = p - rect.xy;
+    // Each corner keeps its own radius: top-left, top-right, bottom-right, bottom-left.
+    float r = d.x > 0.0 ? (d.y > 0.0 ? radii.z : radii.y) : (d.y > 0.0 ? radii.w : radii.x);
+    r = min(r, min(rect.z, rect.w));
+    float2 q = abs(d) - rect.zw + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
 float sdf(float2 p) {
@@ -49,7 +50,8 @@ float sdf(float2 p) {
 }
 
 float3 fetch(float2 p) {
-    return float3(img.eval(imgOrigin + p * imgStep).rgb);
+    float3 q = toImg * float3(p, 1.0);
+    return float3(img.eval(q.xy / q.z).rgb);
 }
 
 half4 main(float2 p) {
@@ -57,12 +59,14 @@ half4 main(float2 p) {
     float a = clamp(0.5 - d, 0.0, 1.0);
     if (a <= 0.0) return half4(0.0);
     float inside = max(-d, 0.0);
-    float2 n = float2(sdf(p + float2(1.0, 0.0)) - sdf(p - float2(1.0, 0.0)),
+    float2 g = float2(sdf(p + float2(1.0, 0.0)) - sdf(p - float2(1.0, 0.0)),
                       sdf(p + float2(0.0, 1.0)) - sdf(p - float2(0.0, 1.0)));
-    n = n / max(length(n), 0.0001);
+    float2 n = g / max(length(g), 0.0001);
+    // Where two shapes melt, the distance field has a saddle and the normal flips; fade bend and light there.
+    float sure = smoothstep(0.15, 0.6, length(g) * 0.5);
     float t = clamp(inside / max(lens.x, 0.001), 0.0, 1.0);
     float u = 1.0 - t;
-    float prof = 1.0 - sqrt(max(1.0 - u * u, 0.0));
+    float prof = (1.0 - sqrt(max(1.0 - u * u, 0.0))) * sure;
     float2 off = -n * lens.y * prof;
     float ch = lens.z * prof;
     float3 col = float3(fetch(p + off * (1.0 + ch)).r, fetch(p + off).g, fetch(p + off * (1.0 - ch)).b);
@@ -72,7 +76,7 @@ half4 main(float2 p) {
     col = mix(col, float3(1.0), tone.x);
     float f = dot(n, light);
     // Light catches the edges facing it most (top-left corner), the far edge softly (bottom-right corner).
-    float spec = pow(max(f, 0.0), 3.0) + 0.5 * pow(max(-f, 0.0), 3.0);
+    float spec = (pow(max(f, 0.0), 3.0) + 0.5 * pow(max(-f, 0.0), 3.0)) * sure;
     float rim = (1.0 - smoothstep(0.0, 1.3 * dp, inside)) * (0.14 + 0.86 * spec);
     float bevel = (1.0 - smoothstep(0.0, 7.0 * dp, inside)) * 0.20 * spec;
     float glow = exp(-inside / (10.0 * dp)) * 0.05;
@@ -82,15 +86,26 @@ half4 main(float2 p) {
 """
 }
 
-/** Everything the shader needs for one panel, in its local px (see [GlassAgsl]). */
+/** Uniform names, shared by the preview map and the per-frame setter so they can't drift apart. */
+internal object GlassUniformNames {
+    const val RECT = "rect"; const val RADII = "radii"; const val BUBBLE = "bubble"; const val MELT = "melt"
+    const val TO_IMG = "toImg"; const val LENS = "lens"; const val LIGHT = "light"; const val TONE = "tone"; const val DP = "dp"
+}
+
+/**
+ * Everything the shader needs for one panel, in its local px (see [GlassAgsl]); used for previews and tests.
+ * Corners go clockwise from [corner] (top-left). [toImg] maps a local point to the wallpaper copy (column-major 3×3).
+ */
 data class GlassUniforms(
     val rect: Rect,
     val corner: Float,
+    val tr: Float = corner,
+    val br: Float = corner,
+    val bl: Float = corner,
     val bubble: Offset = Offset.Zero,
     val bubbleR: Float = 0f,
     val melt: Float = 0f,
-    val imgOrigin: Offset,
-    val imgStep: Float,
+    val toImg: FloatArray,
     val band: Float,
     val strength: Float,
     val chroma: Float,
@@ -100,29 +115,23 @@ data class GlassUniforms(
     val vibrancy: Float,
     val dp: Float,
 ) {
-    fun toMap(): Map<String, FloatArray> = mapOf(
-        "rect" to floatArrayOf(rect.center.x, rect.center.y, rect.width / 2f, rect.height / 2f),
-        "corner" to floatArrayOf(corner.coerceIn(0f, minOf(rect.width, rect.height) / 2f)),
-        "bubble" to floatArrayOf(bubble.x, bubble.y, bubbleR),
-        "melt" to floatArrayOf(melt),
-        "imgOrigin" to floatArrayOf(imgOrigin.x, imgOrigin.y),
-        "imgStep" to floatArrayOf(imgStep),
-        "lens" to floatArrayOf(band, strength, chroma),
-        "light" to floatArrayOf(light.x, light.y),
-        "tone" to floatArrayOf(film, dim, vibrancy),
-        "dp" to floatArrayOf(dp),
-    )
-
-    @RequiresApi(33)
-    fun applyTo(s: RuntimeShader) {
-        for ((name, v) in toMap()) when (v.size) {
-            1 -> s.setFloatUniform(name, v[0])
-            2 -> s.setFloatUniform(name, v[0], v[1])
-            3 -> s.setFloatUniform(name, v[0], v[1], v[2])
-            else -> s.setFloatUniform(name, v[0], v[1], v[2], v[3])
-        }
+    fun toMap(): Map<String, FloatArray> = with(GlassUniformNames) {
+        mapOf(
+            RECT to floatArrayOf(rect.center.x, rect.center.y, rect.width / 2f, rect.height / 2f),
+            RADII to floatArrayOf(corner, tr, br, bl),
+            BUBBLE to floatArrayOf(bubble.x, bubble.y, bubbleR),
+            MELT to floatArrayOf(melt),
+            TO_IMG to toImg.copyOf(),
+            LENS to floatArrayOf(band, strength, chroma),
+            LIGHT to floatArrayOf(light.x, light.y),
+            TONE to floatArrayOf(film, dim, vibrancy),
+            DP to floatArrayOf(dp),
+        )
     }
 }
+
+/** The column-major 3×3 for a plain shift-and-scale map: image = [origin] + p · [step]. */
+fun glassAffine(origin: Offset, step: Float): FloatArray = floatArrayOf(step, 0f, 0f, 0f, step, 0f, origin.x, origin.y, 1f)
 
 /** Lens band, bend strength (px) and colour split for a panel whose short side is [minSide] px. */
 fun glassLens(dp: Float, minSide: Float): Triple<Float, Float, Float> =

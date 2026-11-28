@@ -20,7 +20,7 @@ import java.util.Locale
 object HostShader {
     fun hostSource(source: String, uniforms: Map<String, FloatArray>): String {
         var s = Regex("""(\w+)\.eval\(""").replace(source) { "sample(${it.groupValues[1]}, " }
-        s = Regex("""uniform\s+(float[234]?)\s+(\w+)\s*;""").replace(s) { m ->
+        s = Regex("""uniform\s+(float[234]?(?:x[234])?)\s+(\w+)\s*;""").replace(s) { m ->
             val type = m.groupValues[1]; val name = m.groupValues[2]
             val v = uniforms[name] ?: error("no value for uniform $name")
             val parts = v.joinToString(", ") { String.format(Locale.US, "%.6f", it) }

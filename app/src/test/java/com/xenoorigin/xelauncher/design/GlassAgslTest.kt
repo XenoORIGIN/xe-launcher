@@ -27,7 +27,7 @@ class GlassAgslTest {
         return GlassUniforms(
             rect = Rect(Offset(100f, 60f) - Offset(80f, 40f), Offset(100f, 60f) + Offset(80f, 40f)), corner = 24f,
             bubble = bubble, bubbleR = bubbleR, melt = melt,
-            imgOrigin = Offset.Zero, imgStep = 1f,
+            toImg = glassAffine(Offset.Zero, 1f),
             band = band, strength = strength ?: s, chroma = chroma,
             light = Offset(-.6f, -.8f), film = .06f, dim = 0f, vibrancy = 1.2f, dp = dp,
         )
@@ -72,12 +72,31 @@ class GlassAgslTest {
     }
 
     @Test fun uniformMap_hasEveryUniformOfTheSource() {
-        val names = Regex("""uniform\s+float[234]?\s+(\w+)""").findAll(GlassAgsl.SOURCE).map { it.groupValues[1] }.toSet()
+        val names = Regex("""uniform\s+float[234]?(?:x[234])?\s+(\w+)""").findAll(GlassAgsl.SOURCE).map { it.groupValues[1] }.toSet()
         assertThat(uniforms().toMap().keys).isEqualTo(names)
     }
 
     @Test fun lens_staysThinOnBigPanels() {
         assertThat(glassLens(2.75f, 600f).first).isEqualTo(24 * 2.75f)
         assertThat(glassLens(2.75f, 40f).first).isEqualTo(12f)
+    }
+
+    @Test fun teardrop_roundsEachCornerOnItsOwn() {
+        val u = uniforms().copy(corner = 40f, tr = 40f, br = 6f, bl = 40f)
+        val b = render(u)
+        assertThat(Color.alpha(b.getPixel(176, 96))).isGreaterThan(0) // the sharp bottom-right corner is filled
+        assertThat(Color.alpha(b.getPixel(24, 24))).isEqualTo(0)       // the round top-left corner is not
+    }
+
+    @Test fun meltedNeck_hasNoSeam() {
+        val b = render(uniforms(bubble = Offset(230f, 60f), bubbleR = 30f, melt = 48f), w = 280)
+        for (y in listOf(56, 60, 64)) {
+            val step = (176 until 206).maxOf { x -> abs(lum(b.getPixel(x + 1, y)) - lum(b.getPixel(x, y))) }
+            assertThat(step).isLessThan(30)
+        }
+    }
+
+    @Test fun affineMap_isColumnMajor() {
+        assertThat(glassAffine(Offset(75f, 115f), .5f).toList()).containsExactly(.5f, 0f, 0f, 0f, .5f, 0f, 75f, 115f, 1f).inOrder()
     }
 }
