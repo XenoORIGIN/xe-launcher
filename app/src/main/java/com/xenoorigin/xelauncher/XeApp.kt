@@ -631,6 +631,8 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             )
             androidx.compose.runtime.CompositionLocalProvider(
                 com.xenoorigin.xelauncher.drawer.LocalDrawerProgress provides { drawer.value },
+                // Glass in the drawer redraws in the same frame the drawer slides.
+                com.xenoorigin.xelauncher.design.LocalGlassMotion provides { drawer.value },
             ) {
             AppDrawer(
                 categories, drawerState, drawerLook,

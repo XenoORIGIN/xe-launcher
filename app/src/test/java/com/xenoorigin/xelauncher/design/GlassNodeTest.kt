@@ -135,4 +135,15 @@ class GlassNodeTest {
         rule.waitForIdle(); windowBitmap()
         assertThat(frames).isEmpty()
     }
+
+    @Test fun glassReadsTheMotionWhileDrawing() {
+        var reads = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalGlassBackdrop provides backdrop(), LocalGlassMotion provides { reads++ }) {
+                Box(Modifier.size(80.dp).liquidGlass(RoundedCornerShape(20.dp)))
+            }
+        }
+        rule.waitForIdle(); reads = 0; windowBitmap()
+        assertThat(reads).isAtLeast(1)
+    }
 }
