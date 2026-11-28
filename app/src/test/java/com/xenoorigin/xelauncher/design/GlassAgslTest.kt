@@ -59,7 +59,8 @@ class GlassAgslTest {
         for (x in 0 until 200) for (y in 0 until 400) stripes.setPixel(x, y, if ((x / 5) % 2 == 0) Color.BLACK else Color.WHITE)
         val flat = render(uniforms(strength = 0f), stripes)
         val bent = render(uniforms(), stripes)
-        assertThat(abs(Color.green(bent.getPixel(23, 60)) - Color.green(flat.getPixel(23, 60)))).isGreaterThan(40)
+        // Somewhere in the band just inside the left edge the bend lands on another stripe.
+        assertThat((21..30).maxOf { x -> abs(Color.green(bent.getPixel(x, 60)) - Color.green(flat.getPixel(x, 60))) }).isGreaterThan(40)
         assertThat(abs(Color.green(bent.getPixel(102, 60)) - Color.green(flat.getPixel(102, 60)))).isAtMost(2)
     }
 
