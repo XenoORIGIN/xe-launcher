@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -40,7 +42,6 @@ class GooeyBarShotTest {
     @get:Rule val rule = createComposeRule()
 
     private fun show(wallId: String, name: String) {
-        com.xenoorigin.xelauncher.design.lensDispatcher = kotlinx.coroutines.Dispatchers.Unconfined
         val wall = WallpaperRenderer.render(XeCollection.first { it.id == wallId }, 1170, 2532)
         val backdrop = WallpaperRenderer.glassBackdrop(wall).asImageBitmap()
         rule.setContent {
@@ -74,5 +75,45 @@ class GooeyBarShotTest {
     @Test fun takesOnlyTheBarsHeight() {
         rule.setContent { XeTheme { GooeyBar({}) { m -> Box(m) } } }
         rule.onNodeWithTag("gooeyBar").assertHeightIsEqualTo(66.dp)
+    }
+
+    @Test fun pressingLiftsTheBubble() {
+        rule.setContent { XeTheme { Box(Modifier.fillMaxSize()) { Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) { GooeyBar({}) { m -> Box(m) } } } } }
+        rule.waitForIdle()
+        val rest = rule.onNodeWithTag("gooeySearch").getBoundsInRoot().top
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("gooeySearch").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
+        val lifted = rule.onNodeWithTag("gooeySearch").getBoundsInRoot().top
+        com.google.common.truth.Truth.assertThat((rest - lifted).value).isGreaterThan(30f)
+        rule.onNodeWithTag("gooeySearch").performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(2000); rule.waitForIdle()
+        com.google.common.truth.Truth.assertThat((rule.onNodeWithTag("gooeySearch").getBoundsInRoot().top - rest).value).isWithin(1f).of(0f)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
+class GooeyBarNodeTest {
+    @get:Rule val rule = androidx.compose.ui.test.junit4.createAndroidComposeRule<androidx.activity.ComponentActivity>()
+
+    @Test fun gooeyBar_drawsWithTheGlassNode() {
+        val frames = mutableListOf<Boolean>()
+        com.xenoorigin.xelauncher.design.glassDrawSpy = { _, _, shader -> frames += shader }
+        try {
+            val img = android.graphics.Bitmap.createBitmap(90, 160, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF4060A0.toInt()) }.asImageBitmap()
+            rule.setContent {
+                XeTheme {
+                    CompositionLocalProvider(LocalGlassBackdrop provides GlassBackdrop({ img }, { Offset.Zero }, { Size(1170f, 2532f) })) {
+                        Box(Modifier.fillMaxSize()) { Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) { GooeyBar({}) { m -> Box(m) } } }
+                    }
+                }
+            }
+            rule.waitForIdle()
+            val v = rule.activity.window.decorView
+            v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)))
+            com.google.common.truth.Truth.assertThat(frames).isNotEmpty()
+        } finally { com.xenoorigin.xelauncher.design.glassDrawSpy = null }
     }
 }
