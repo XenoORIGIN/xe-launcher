@@ -285,22 +285,9 @@ private class GlassNode(var spec: ((Size) -> GlassShapeSpec)?, var shape: Shape?
 
 private val ShadowSteps = listOf(1.5f to .06f, 3f to .035f)
 
-/** A panel (dock, folder, widget) that turns clear when Liquid Glass is on, and is the usual glass otherwise. */
+/** A panel (dock, folder, widget): clear Liquid Glass over the wallpaper, the usual glass over app content. */
 @Composable
 fun LiquidSurface(shape: Shape, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val style = LocalGlassStyle.current
-    // 2.0: in Liquid Glass style, panels over the wallpaper are a real lens whenever a wallpaper copy is ready.
-    val corner = (shape as? androidx.compose.foundation.shape.RoundedCornerShape)?.let { r -> lensCorner(r) }
-    if (corner != null && LocalGlassBackdrop.current?.image() != null) return LensPanel(corner, modifier, content)
-    if (!LocalLiquidGlass.current) return GlassSurface(shape, modifier, content = content)
-    Box(modifier.liquidGlass(shape, film = .10f), content = content)
-}
-
-/** The corner radius of a rounded shape, read from a 100 dp square (shapes in Xe use fixed dp corners). */
-@Composable
-private fun lensCorner(shape: androidx.compose.foundation.shape.RoundedCornerShape): androidx.compose.ui.unit.Dp {
-    val d = androidx.compose.ui.platform.LocalDensity.current
-    val o = shape.createOutline(Size(1000f, 1000f), androidx.compose.ui.unit.LayoutDirection.Ltr, d)
-    val px = (o as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
-    return with(d) { px.toDp() }
+    if (LocalGlassBackdrop.current?.image() == null && !LocalLiquidGlass.current) return GlassSurface(shape, modifier, content = content)
+    Box(modifier.liquidGlass(shape, film = .06f), content = content)
 }

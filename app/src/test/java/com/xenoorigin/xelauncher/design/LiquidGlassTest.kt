@@ -175,4 +175,21 @@ class LiquidGlassTest {
         val c = windowBitmap().getPixel(r.center.x.toInt(), r.center.y.toInt())
         assertThat(android.graphics.Color.blue(c)).isGreaterThan(android.graphics.Color.red(c))
     }
+
+    @Test fun liquidSurface_usesTheGlassNode() {
+        val frames = mutableListOf<Boolean>()
+        glassDrawSpy = { _, _, shader -> frames += shader }
+        try {
+            val copy = Bitmap.createBitmap(90, 160, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF4060A0.toInt()) }.asImageBitmap()
+            rule.setContent {
+                XeTheme {
+                    CompositionLocalProvider(LocalGlassBackdrop provides GlassBackdrop({ copy }, { Offset.Zero }, { Size(1080f, 1920f) })) {
+                        LiquidSurface(RoundedCornerShape(24.dp), Modifier.size(120.dp)) {}
+                    }
+                }
+            }
+            rule.waitForIdle(); windowBitmap()
+            assertThat(frames).isNotEmpty()
+        } finally { glassDrawSpy = null }
+    }
 }

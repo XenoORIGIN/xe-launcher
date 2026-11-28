@@ -36,22 +36,16 @@ data class GlassStyle(
     val blurRadius: Dp,
     val tint: Color,
     val rimAlpha: Float,
-    val refraction: Float,
     val noiseAlpha: Float,
     val dark: Boolean,
     /** Time-of-day colour the rims lean toward; transparent leaves them white. */
     val rimTint: Color = Color.Transparent,
-    /** How far the colours split at the bending edge (0 = none). */
-    val chroma: Float = 0f,
-    /** How much the glass magnifies what's behind it, like a thick convex lens (0..~0.3). */
-    val magnify: Float = 0f,
     /** Battery-saver glass: no shader, the frosted fallback. */
     val lite: Boolean = false,
 )
 
 fun glassStyleFor(q: GlassQuality, dark: Boolean, sdk: Int = Build.VERSION.SDK_INT): GlassStyle {
     val canBlur = sdk >= 31
-    val canRefract = sdk >= 33
     // 2.0: clear glass, as in the owner's reference — a light frost so the bending edge shows what's behind.
     val blur = when {
         !canBlur -> 0.dp
@@ -66,9 +60,6 @@ fun glassStyleFor(q: GlassQuality, dark: Boolean, sdk: Int = Build.VERSION.SDK_I
         blurRadius = blur,
         tint = tint,
         rimAlpha = if (q == GlassQuality.SAVER) .45f else .8f,
-        refraction = when { !canRefract || q == GlassQuality.SAVER -> 0f; q == GlassQuality.HIGH -> 24f; else -> 20f },
-        chroma = if (canRefract && q != GlassQuality.SAVER) .7f else 0f,
-        magnify = if (canRefract && q != GlassQuality.SAVER) .2f else 0f,
         noiseAlpha = if (blur > 0.dp) .06f else 0f,
         dark = dark,
         lite = q == GlassQuality.SAVER,
@@ -80,7 +71,6 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /**
  * Blur + tint + specular rim + inner glow, clipped to [shape].
- * Refraction needs an isolated layer, so use [GlassSurface] when it should apply.
  */
 fun Modifier.liquidGlass(shape: Shape, style: GlassStyle, haze: HazeState?, rimOn: Boolean = true): Modifier {
     var m = this.clip(shape)
@@ -178,10 +168,7 @@ fun Modifier.glassFilmAndRim(shape: Shape, style: GlassStyle, drawFilm: Boolean 
 fun Modifier.glassTile(shape: Shape, style: GlassStyle, fill: Color): Modifier =
     glassFilmAndRim(shape, style.copy(tint = fill), drawFilm = true)
 
-/**
- * A Liquid Glass panel. The glass is drawn on its own layer (so refraction never bends [content]),
- * then [content] is drawn on top.
- */
+/** A Liquid Glass panel over app content (sheets, menus, settings): blurred backdrop, film and a thin rim. */
 @Composable
 fun GlassSurface(
     shape: Shape,
@@ -190,16 +177,8 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val haze = LocalHazeState.current
-    val bends = style.refraction > 0f
     Box(modifier) {
-        // The glass body is bent by the lens; the rim is drawn on top, unbent, so it stays crisp at the edge.
-        Box(
-            Modifier
-                .matchParentSize()
-                .refraction(shape, style.refraction, style.chroma, style.magnify)
-                .liquidGlass(shape, style, haze, rimOn = !bends),
-        )
-        if (bends) Box(Modifier.matchParentSize().glassFilmAndRim(shape, style, body = false))
+        Box(Modifier.matchParentSize().liquidGlass(shape, style, haze))
         content()
     }
 }
