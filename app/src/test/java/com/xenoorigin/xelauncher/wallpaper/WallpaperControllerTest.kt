@@ -111,6 +111,7 @@ class WallpaperControllerTest {
         val g = WallpaperRenderer.glassBackdrop(src)
         assertThat(g.width).isEqualTo(720) // 2.2: sharp enough for the GPU lens to bend detail
         assertThat(lum(g)).isGreaterThan(lum(src))
+        assertThat(lum(g)).isLessThan(lum(src) * 1.06 + 1) // Clear glass: only a touch brighter (4 %)
         var maxStep = 0
         val y = g.height / 2
         for (x in 1 until g.width) maxStep = maxOf(maxStep, kotlin.math.abs(android.graphics.Color.red(g.getPixel(x, y)) - android.graphics.Color.red(g.getPixel(x - 1, y))))

@@ -392,7 +392,7 @@ fun FolderIcon(cell: FolderCell, look: HomeLook, label: Boolean) {
     Column(Modifier.width(size + 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val fs = look.shape.toShape()
         Box {
-            val folderGlass = if (com.xenoorigin.xelauncher.design.LocalLiquidGlass.current) Modifier.size(size).liquidGlass(fs, film = .12f)
+            val folderGlass = if (com.xenoorigin.xelauncher.design.LocalLiquidGlass.current) Modifier.size(size).liquidGlass(fs, film = .06f)
                 else Modifier.size(size).glassTile(fs, LocalGlassStyle.current, Color.White.copy(alpha = .16f))
             Box(folderGlass) {
                 val mini = size * .36f

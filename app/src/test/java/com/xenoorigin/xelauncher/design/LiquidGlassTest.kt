@@ -41,10 +41,10 @@ import org.robolectric.annotation.GraphicsMode
 
 class GlassDimTest {
     @Test fun brightBackdropGetsDimmedDarkDoesNot() {
-        // Near-white wallpaper: dark enough that a white symbol reaches about 3:1 contrast.
-        assertThat(glassDim(1f)).isAtLeast(.38f)
-        assertThat(glassDim(1f)).isAtMost(.42f)
-        assertThat(glassDim(.75f)).isGreaterThan(.1f)
+        // Near-white wallpaper: Clear glass dims only lightly (2.2.2), enough to keep white symbols readable.
+        assertThat(glassDim(1f)).isAtLeast(.18f)
+        assertThat(glassDim(1f)).isAtMost(.22f)
+        assertThat(glassDim(.75f)).isGreaterThan(.04f)
         assertThat(glassDim(.4f)).isEqualTo(0f)
     }
 }

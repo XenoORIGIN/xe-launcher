@@ -57,7 +57,7 @@ fun backdropSource(tile: Rect, bmp: IntSize, screen: Size, parallaxPx: Offset): 
 }
 
 /** How much to darken glass over a backdrop this bright (0..1), so white symbols stay readable on pale wallpapers. */
-fun glassDim(luminance: Float): Float { val k = ((luminance - .6f) / .4f).coerceIn(0f, 1f); return k * k * .40f + k * (1f - k) * .30f }
+fun glassDim(luminance: Float): Float { val k = ((luminance - .6f) / .4f).coerceIn(0f, 1f); return k * k * .20f + k * (1f - k) * .15f }
 
 /** Brightness of each backdrop, kept as a coarse grid so a tile can look up what is behind it cheaply. */
 private class LumGrid(val w: Int, val h: Int, val v: FloatArray) {
@@ -180,10 +180,10 @@ internal var glassInvalidateSpy: ((Offset) -> Unit)? = null
  * it. Drawn every frame on the GPU from where the element is at that moment, so it stays exact while pages
  * swipe, the drawer slides and folders pop. Older phones get frosted glass from the same wallpaper copy.
  */
-fun Modifier.liquidGlass(shape: Shape, film: Float = .06f): Modifier = glass(null, shape, film)
+fun Modifier.liquidGlass(shape: Shape, film: Float = .03f): Modifier = glass(null, shape, film)
 
 /** Glass in any [GlassShapeSpec] worked out from the element's size (the drawer's gooey bar). */
-fun Modifier.glassShape(spec: (Size) -> GlassShapeSpec, film: Float = .06f): Modifier = glass(spec, null, film)
+fun Modifier.glassShape(spec: (Size) -> GlassShapeSpec, film: Float = .03f): Modifier = glass(spec, null, film)
 
 /**
  * Something an ancestor animates with a layer (the drawer sliding up, a folder popping): glass reads it while
@@ -378,5 +378,5 @@ private val ShadowFar = Color.Black.copy(alpha = .035f)
 @Composable
 fun LiquidSurface(shape: Shape, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     if (LocalGlassBackdrop.current?.image() == null && !LocalLiquidGlass.current) return GlassSurface(shape, modifier, content = content)
-    Box(modifier.liquidGlass(shape, film = .06f), content = content)
+    Box(modifier.liquidGlass(shape, film = .03f), content = content)
 }

@@ -47,7 +47,7 @@ fun WidgetContent(cell: WidgetCell, host: XeWidgetHost) {
     }
     // Liquid Glass gives other apps' widgets a clear glass frame; what they draw inside stays theirs.
     val frame = if (com.xenoorigin.xelauncher.design.LocalLiquidGlass.current)
-        Modifier.fillMaxSize().liquidGlass(RoundedCornerShape(24.dp), film = .06f) else Modifier.fillMaxSize()
+        Modifier.fillMaxSize().liquidGlass(RoundedCornerShape(24.dp), film = .03f) else Modifier.fillMaxSize()
     Box(frame) { HostedWidget(cell, host) }
 }
 
