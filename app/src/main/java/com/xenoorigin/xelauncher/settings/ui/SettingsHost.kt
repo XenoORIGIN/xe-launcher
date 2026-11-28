@@ -74,7 +74,6 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit) {
                 "studio" -> StudioScreen(::push, back)
                 "widgets_help" -> WidgetsHelpScreen(back)
                 "animation" -> AnimationScreen(settings, update, back)
-                "play" -> PlayScreen(settings, update, ::push, back)
                 "badges" -> BadgesScreen(settings, update, back)
                 "gestures" -> GesturesScreen(settings, update, back)
                 "backup" -> BackupScreen(graph, back)

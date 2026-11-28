@@ -139,13 +139,12 @@ fun XeRow(
 }
 
 /**
- * A row's icon. Liquid Glass: a white symbol on a small glossy tile of the row's colour.
- * Nothing: the bare symbol in the text colour, no colour at all.
+ * A row's icon: a white symbol on a small glossy tile of the row's colour (the bare symbol for plain text colours).
  */
 @Composable
 fun RowIcon(icon: Int, tint: Color) {
     val scheme = LocalXeScheme.current
-    if (LocalUiStyle.current == UiStyle.NOTHING || tint == scheme.text || tint == scheme.textSecondary) {
+    if (tint == scheme.text || tint == scheme.textSecondary) {
         Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = if (tint == scheme.textSecondary) tint else scheme.text) }
         return
     }
@@ -163,11 +162,9 @@ fun GlassSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifie
     val speed = LocalAnimationSpeed.current
     val scheme = LocalXeScheme.current
     val x = androidx.compose.animation.core.animateDpAsState(if (checked) 22.dp else 2.dp, XeMotion.spring(speed, dampingRatio = .6f), label = "knob")
-    val nothing = LocalUiStyle.current == UiStyle.NOTHING
-    // Nothing style: a red track when on, like its switches; Liquid Glass keeps green (or the accent).
-    val onColor = when { nothing -> NothingRed; scheme.accent == XeColors.White -> Color(0xFF34C759); else -> scheme.accent }
+    val onColor = when { scheme.accent == XeColors.White -> Color(0xFF34C759); else -> scheme.accent }
     val track = androidx.compose.animation.animateColorAsState(
-        if (checked) onColor else (if (nothing) scheme.textSecondary.copy(alpha = .3f) else Color.White.copy(alpha = .16f)), label = "track",
+        if (checked) onColor else Color.White.copy(alpha = .16f), label = "track",
     )
     val src = remember { MutableInteractionSource() }
     // The knob stretches like jelly while it slides, then wobbles back to round.

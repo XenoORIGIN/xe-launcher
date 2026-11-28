@@ -162,7 +162,7 @@ fun IntroAnimation(onDone: () -> Unit, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.height(22.dp))
             val np = part(ms, 1750, 450)
-            Text("Xe Launcher", color = Color.White, style = XeType.Title, modifier = Modifier.graphicsLayer { alpha = np; translationY = (1f - np) * 24f })
+            Text("Xenion", color = Color.White, style = XeType.Title, modifier = Modifier.graphicsLayer { alpha = np; translationY = (1f - np) * 24f })
         }
     }
 }

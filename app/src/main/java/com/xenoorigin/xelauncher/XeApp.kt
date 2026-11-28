@@ -117,7 +117,7 @@ fun XeApp(graph: AppGraph) {
         dark = dark, accent = Color(settings.accent.toInt()), glassQuality = settings.glassQuality,
         animationSpeed = if (systemOff) AnimationSpeed.OFF else settings.animationSpeed,
         pressSquish = settings.pressSquish, fontScale = settings.fontScale,
-        rimTint = rememberRimTint(settings.timeTint), uiStyle = settings.uiStyle,
+        rimTint = rememberRimTint(settings.timeTint),
     ) {
         val haze = remember { HazeState() }
         // Liquid Glass looks through a frosted copy of the wallpaper, lined up with where the wallpaper sits now.
@@ -191,7 +191,6 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         graph.scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { graph.termi.onHomeShown() } }
     }
-    var drawPad by remember { mutableStateOf(false) }
     var launchBubble by remember { mutableStateOf<Rect?>(null) }
     var menu by remember { mutableStateOf<MenuState?>(null) }
     var openFolder by remember { mutableStateOf<Pair<Long, Rect>?>(null) }
@@ -392,26 +391,11 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
 
     fun update(f: (XeSettings) -> XeSettings) = scope.launch { graph.settings.update(f) }
 
-    // ---------- Play ----------
-    val toy = com.xenoorigin.xelauncher.play.rememberIconToy(active = drawerFull && settings.toyIcons && speed != AnimationSpeed.OFF)
-    // One-off upgrades: double tap draws a letter (if it did nothing); dust starts counting from today.
-    LaunchedEffect(settings.playVersion, settings.appDust, settings.dustSince) {
-        if (settings.playVersion < 1) update { it.copy(playVersion = 1, doubleTap = if (it.doubleTap == GestureAction.NONE) GestureAction.DRAW_LETTER else it.doubleTap) }
-        if (settings.appDust && settings.dustSince == 0L) update { it.copy(dustSince = System.currentTimeMillis()) }
-    }
-    val lastLaunch = remember(launchStats) { launchStats.associate { it.appKey to it.lastLaunch } }
-    val dustNow = remember(launchStats, settings.dustWiped) { System.currentTimeMillis() }
-    val drawerPlay = remember(settings.categoryGlow, settings.pond, settings.tiltShine, settings.barMagnify, settings.appDust, settings.dustSince, settings.dustWiped, lastLaunch, speed) {
+    // ---------- Drawer polish ----------
+    val drawerPlay = remember(settings.categoryGlow, settings.barMagnify, speed) {
         com.xenoorigin.xelauncher.drawer.DrawerPlay(
             glow = settings.categoryGlow,
-            pond = settings.pond && speed != AnimationSpeed.OFF,
-            sheen = settings.tiltShine && speed != AnimationSpeed.OFF,
             magnify = settings.barMagnify && speed != AnimationSpeed.OFF,
-            dust = if (!settings.appDust) ({ 0f }) else ({ a ->
-                val k = a.key.encode()
-                com.xenoorigin.xelauncher.play.dustLevel(dustNow, com.xenoorigin.xelauncher.play.lastUse(lastLaunch[k] ?: 0L, a.installedAt, settings.dustWiped[k] ?: 0L, settings.dustSince))
-            }),
-            onWiped = { a -> update { it.copy(dustWiped = it.dustWiped + (a.key.encode() to System.currentTimeMillis())) } },
         )
     }
     // Outside Xe, a 15-minute job keeps the phone's copy of the live sky fresh.
@@ -434,7 +418,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     fun closeAll() {
         menu = null; openFolder = null; drawerMenu = false; editor = null; moveFor = null; editFor = null; arrange = null; bulkIcons = false
         widgetPicker = false; widgetEditId = null; manageCategory = null; noteFor = null
-        searchOpen = false; termiOpen = false; settingsRoute = null; editMode = false; drawPad = false
+        searchOpen = false; termiOpen = false; settingsRoute = null; editMode = false
     }
 
     fun launch(app: AppEntry, r: Rect) {
@@ -444,7 +428,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         graph.apps.launch(app.key, android.graphics.Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt()), opts)
         scope.launch {
             graph.categories.recordLaunch(app.key)
-            delay(350); drawer.snapTo(0f); drawerSounded[0] = false; searchOpen = false; menu = null; openFolder = null; drawPad = false
+            delay(350); drawer.snapTo(0f); drawerSounded[0] = false; searchOpen = false; menu = null; openFolder = null
         }
     }
 
@@ -455,7 +439,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             GestureAction.OPEN_SEARCH -> searchOpen = true
             GestureAction.OPEN_SETTINGS -> settingsRoute = "root"
             GestureAction.EDIT_MODE -> editMode = true
-            GestureAction.DRAW_LETTER -> drawPad = true
+            GestureAction.DRAW_LETTER -> Unit
             GestureAction.NONE, null -> Unit
         }
     }
@@ -463,7 +447,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     LaunchedEffect(Unit) {
         graph.homePressed.collect {
             val anyOverlay = menu != null || openFolder != null || drawerMenu || editor != null || moveFor != null ||
-                editFor != null || arrange != null || manageCategory != null || noteFor != null || bulkIcons || widgetPicker || widgetEditId != null || searchOpen || termiOpen || settingsRoute != null || editMode || drawPad
+                editFor != null || arrange != null || manageCategory != null || noteFor != null || bulkIcons || widgetPicker || widgetEditId != null || searchOpen || termiOpen || settingsRoute != null || editMode
             if (anyOverlay) closeAll()
             else if (drawerShown) settleDrawer(false)
             else homePager.animateScrollToPage(0)
@@ -647,7 +631,6 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             )
             androidx.compose.runtime.CompositionLocalProvider(
                 com.xenoorigin.xelauncher.drawer.LocalDrawerProgress provides { drawer.value },
-                com.xenoorigin.xelauncher.play.LocalIconToy provides toy.takeIf { settings.toyIcons && speed != AnimationSpeed.OFF },
             ) {
             AppDrawer(
                 categories, drawerState, drawerLook,
@@ -704,17 +687,6 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                     onGrantUsage = { com.xenoorigin.xelauncher.apps.UsageTime.requestAccess(ctx) },
                     onClose = { termiOpen = false },
                     accent = settings.accent, ascii = settings.asciiColor, animate = speed != AnimationSpeed.OFF,
-                )
-            }
-        }
-
-        AnimatedVisibility(drawPad, enter = fadeIn() + scaleIn(initialScale = 1.04f), exit = fadeOut()) {
-            Box(Modifier.fillMaxSize()) {
-                com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, Color.Black.copy(alpha = .55f))
-                com.xenoorigin.xelauncher.play.DrawPad(
-                    apps.filter { it.key.encode() !in settings.hiddenApps },
-                    remember(launchStats) { launchStats.associate { it.appKey to it.count } }, styleOf, settings.iconShape,
-                    onLaunch = ::launch, onClose = { drawPad = false },
                 )
             }
         }

@@ -225,7 +225,7 @@
     <string name="reset">รีเซ็ต</string>
     <string name="choose_apps_hint">ติ๊กแอปเพื่อย้ายมาหมวดนี้ เอาติ๊กออกเพื่อให้ระบบจัดให้ใหม่</string>
     <string name="updates_channel">อัปเดตแอป</string>
-    <string name="update_notif_title">Xe Launcher %1$s พร้อมแล้ว</string>
+    <string name="update_notif_title">Xenion %1$s พร้อมแล้ว</string>
     <string name="update_notif_text">แตะเพื่อดาวน์โหลดเวอร์ชันใหม่</string>
     <string name="update_notify">แจ้งเตือนเมื่อมีเวอร์ชันใหม่</string>
     <string name="update_banner">มีเวอร์ชัน %1$s แล้ว · แตะเพื่อดาวน์โหลด</string>
@@ -255,7 +255,7 @@
     <string name="bug_send">ส่งทางอีเมล</string>
     <string name="bug_to">ส่งถึง %1$s</string>
     <string name="bug_no_email">ไม่มีแอปที่ส่งอีเมลได้ในเครื่องนี้</string>
-    <string name="crash_title">Xe Launcher ปิดไปเองเมื่อกี้</string>
+    <string name="crash_title">Xenion ปิดไปเองเมื่อกี้</string>
     <string name="crash_body">ส่งรายงานให้ผู้พัฒนาไหม จะช่วยให้แก้บัคได้เร็วขึ้น คุณจะเห็นอีเมลก่อนกดส่งเสมอ</string>
     <string name="crash_send">ส่งรายงาน</string>
     <string name="crash_skip">ไม่ส่ง</string>
@@ -328,7 +328,7 @@
     <string name="badges_access_on">อนุญาตการเข้าถึงการแจ้งเตือนแล้ว</string>
     <string name="badges_access_on_desc">Xe นับแจ้งเตือนของแต่ละแอปเท่านั้น ไม่เก็บหรือส่งข้อมูลไปไหน</string>
     <string name="badges_access_off">อนุญาตการเข้าถึงการแจ้งเตือน</string>
-    <string name="badges_access_off_desc">ต้องใช้เพื่อนับข้อความที่ยังไม่ได้อ่าน แตะแล้วเปิดสวิตช์ Xe Launcher</string>
+    <string name="badges_access_off_desc">ต้องใช้เพื่อนับข้อความที่ยังไม่ได้อ่าน แตะแล้วเปิดสวิตช์ Xenion</string>
     <string name="badges_style">รูปแบบป้าย</string>
     <string name="badge_red">แดงคลาสสิก</string>
     <string name="badge_white">กระจกขาว</string>

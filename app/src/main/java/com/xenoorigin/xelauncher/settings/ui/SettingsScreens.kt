@@ -90,7 +90,6 @@ private val MainEntries = listOf(
     SettingsEntry(R.string.appearance, R.drawable.ti_palette, RowColors.Orange, "appearance", "theme dark light accent colour color glass quality font size ธีม มืด สว่าง สี กระจก ตัวอักษร"),
     SettingsEntry(R.string.icons, R.drawable.ti_apps, RowColors.Blue, "icons", "icon shape size label glass clear ไอคอน รูปทรง ขนาด ชื่อ"),
     SettingsEntry(R.string.animation, R.drawable.ti_sparkles, RowColors.Purple, "animation", "animation speed motion dock parallax tilt lens launch อนิเมชัน ความเร็ว เอียง เลนส์"),
-    SettingsEntry(R.string.play_title, R.drawable.ti_device_gamepad_2, RowColors.Orange, "play", "play toy dust pond bubble game draw ของเล่น ฝุ่น เกม วาด", R.string.play_row_desc),
     SettingsEntry(R.string.badges_title, R.drawable.ti_bell, RowColors.Red, "badges", "badge notification count dot แจ้งเตือน ตัวเลข"),
     SettingsEntry(R.string.gestures, R.drawable.ti_hand_finger, RowColors.Red, "gestures", "gesture swipe double tap ท่าทาง ปัด แตะสองครั้ง"),
     SettingsEntry(R.string.xe_studio, R.drawable.ti_brush, RowColors.Pink, "studio", "studio icon theme widget สตูดิโอ", R.string.xe_studio_desc),
@@ -127,7 +126,6 @@ fun SettingsRoot(s: XeSettings, push: (String) -> Unit, onClose: () -> Unit, new
         if (newVersion != null) SettingsGroup {
             NavRow(stringResource(R.string.update_banner, newVersion.removePrefix("v")), R.drawable.ti_download, RowColors.Green) { push("about") }
         }
-        StylePicker(s.uiStyle) { v -> update { it.copy(uiStyle = v) } }
         SettingsGroup {
             XeRow(stringResource(R.string.click_sounds), icon = R.drawable.ti_bell, iconTint = RowColors.Indigo, subtitle = stringResource(R.string.click_sounds_desc)) {
                 GlassSwitch(s.clickSounds, { v -> update { it.copy(clickSounds = v) } })
@@ -208,55 +206,9 @@ private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
     Spacer(Modifier.height(6.dp))
 }
 
-/** Two big cards to switch the whole launcher between Liquid Glass and Nothing style, each a small preview of itself. */
-@Composable
-private fun StylePicker(current: com.xenoorigin.xelauncher.design.UiStyle, onPick: (com.xenoorigin.xelauncher.design.UiStyle) -> Unit) {
-    com.xenoorigin.xelauncher.design.SectionTitle(stringResource(R.string.ui_style), Modifier.padding(start = 6.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StyleCard(com.xenoorigin.xelauncher.design.UiStyle.GLASS, current, R.string.ui_style_glass, R.string.ui_style_glass_desc, Modifier.weight(1f), onPick)
-        StyleCard(com.xenoorigin.xelauncher.design.UiStyle.NOTHING, current, R.string.ui_style_nothing, R.string.ui_style_nothing_desc, Modifier.weight(1f), onPick)
-    }
-}
-
-@Composable
-private fun StyleCard(style: com.xenoorigin.xelauncher.design.UiStyle, current: com.xenoorigin.xelauncher.design.UiStyle, title: Int, desc: Int, modifier: Modifier, onPick: (com.xenoorigin.xelauncher.design.UiStyle) -> Unit) {
-    val scheme = LocalXeScheme.current
-    val sel = style == current
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier.clip(shape).border(if (sel) 2.dp else 1.dp, if (sel) scheme.text else scheme.textSecondary.copy(alpha = .25f), shape)
-            .clickable { com.xenoorigin.xelauncher.sound.XeSound.tap(); onPick(style) }.testTag("style_${style.name}").padding(10.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().height(86.dp).clip(RoundedCornerShape(16.dp))) {
-            if (style == com.xenoorigin.xelauncher.design.UiStyle.GLASS) {
-                Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2B5876), Color(0xFF4E4376), Color(0xFFDA6E9C)))))
-                Box(Modifier.align(Alignment.Center).size(86.dp, 34.dp).clip(RoundedCornerShape(17.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = .42f), Color.White.copy(alpha = .12f))))
-                    .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White, Color(0xFF9FF0FF), Color.White.copy(alpha = .3f), Color(0xFFFFB0E8))), RoundedCornerShape(17.dp)))
-            } else {
-                Box(Modifier.matchParentSize().background(Color.Black))
-                com.xenoorigin.xelauncher.design.DotText("12:45", 3.dp, Color.White, Modifier.align(Alignment.Center), ghost = .12f)
-                Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(7.dp).background(com.xenoorigin.xelauncher.design.NothingRed, CircleShape))
-            }
-            if (sel) Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(22.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ti_check), null, Modifier.size(14.dp), tint = Color.Black)
-            }
-        }
-        Text(stringResource(title), Modifier.padding(top = 8.dp, start = 2.dp), style = XeType.Headline, color = scheme.text)
-        Text(stringResource(desc), Modifier.padding(start = 2.dp), style = XeType.Caption, color = scheme.textSecondary, maxLines = 2)
-    }
-}
-
-/** The Xe mark at the top of About: a glass tile in Liquid Glass style, dot-matrix "XE" in Nothing style. */
+/** The Xe mark at the top of About: a glass tile. */
 @Composable
 private fun AboutLogo() {
-    if (com.xenoorigin.xelauncher.design.LocalUiStyle.current == com.xenoorigin.xelauncher.design.UiStyle.NOTHING) {
-        Box(Modifier.padding(bottom = 14.dp)) {
-            com.xenoorigin.xelauncher.design.DotText("XE", 7.dp, LocalXeScheme.current.text, ghost = .08f)
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 12.dp).size(9.dp).background(com.xenoorigin.xelauncher.design.NothingRed, CircleShape))
-        }
-        return
-    }
     com.xenoorigin.xelauncher.design.GlassSurface(RoundedCornerShape(28.dp), Modifier.padding(bottom = 14.dp).size(104.dp)) {
         Box(Modifier.matchParentSize().clip(RoundedCornerShape(28.dp)).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF3A3A40), Color(0xFF111114), Color.Black))))
         Icon(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.matchParentSize(), tint = Color.Unspecified)
@@ -453,46 +405,10 @@ fun BadgesScreen(s: XeSettings, update: Update, back: () -> Unit) {
     }
 }
 
-/** Every toy in one place, each with a line on how to play with it. */
-@Composable
-fun PlayScreen(s: XeSettings, update: Update, push: (String) -> Unit, back: () -> Unit) {
-    SettingsPage(stringResource(R.string.play_title), back) {
-        SettingsGroup(stringResource(R.string.play_drawer)) {
-            XeRow(stringResource(R.string.toy_icons), icon = R.drawable.ti_device_mobile_vibration, iconTint = RowColors.Purple, subtitle = stringResource(R.string.toy_icons_desc)) {
-                GlassSwitch(s.toyIcons, { v -> update { it.copy(toyIcons = v) } })
-            }
-            XeRow(stringResource(R.string.pond), icon = R.drawable.ti_droplet, iconTint = RowColors.Cyan, subtitle = stringResource(R.string.pond_desc)) {
-                GlassSwitch(s.pond, { v -> update { it.copy(pond = v) } })
-            }
-            XeRow(stringResource(R.string.app_dust), icon = R.drawable.ti_wind, iconTint = RowColors.Grey, subtitle = stringResource(R.string.app_dust_desc)) {
-                GlassSwitch(s.appDust, { v -> update { it.copy(appDust = v, dustSince = if (v) System.currentTimeMillis() else 0L, dustWiped = emptyMap()) } })
-            }
-            XeRow(stringResource(R.string.bar_magnify), icon = R.drawable.ti_zoom_in, iconTint = RowColors.Blue, subtitle = stringResource(R.string.bar_magnify_desc)) {
-                GlassSwitch(s.barMagnify, { v -> update { it.copy(barMagnify = v) } })
-            }
-            XeRow(stringResource(R.string.category_glow), icon = R.drawable.ti_color_filter, iconTint = RowColors.Pink, subtitle = stringResource(R.string.category_glow_desc)) {
-                GlassSwitch(s.categoryGlow, { v -> update { it.copy(categoryGlow = v) } })
-            }
-        }
-        SettingsGroup(stringResource(R.string.play_everywhere)) {
-            XeRow(stringResource(R.string.tilt_shine), icon = R.drawable.ti_sun_high, iconTint = RowColors.Orange, subtitle = stringResource(R.string.tilt_shine_icons_desc)) {
-                GlassSwitch(s.tiltShine, { v -> update { it.copy(tiltShine = v) } })
-            }
-            NavRow(stringResource(R.string.action_draw), R.drawable.ti_signature, RowColors.Green, subtitle = stringResource(R.string.draw_setting_desc)) { push("gestures") }
-            NavRow(stringResource(R.string.live_sky), R.drawable.ti_moon, RowColors.Indigo, subtitle = stringResource(R.string.live_sky_desc)) { push("wallpaper") }
-        }
-        Text(
-            stringResource(R.string.play_secret), style = XeType.Caption, color = LocalXeScheme.current.textSecondary,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-        )
-    }
-}
-
 private val gestureChoices = listOf(
     GestureAction.NONE to R.string.action_none, GestureAction.OPEN_DRAWER to R.string.action_drawer,
     GestureAction.NOTIFICATIONS to R.string.action_notifications, GestureAction.OPEN_SEARCH to R.string.action_search,
     GestureAction.OPEN_SETTINGS to R.string.action_settings, GestureAction.EDIT_MODE to R.string.action_edit,
-    GestureAction.DRAW_LETTER to R.string.action_draw,
 )
 
 @Composable
@@ -596,7 +512,6 @@ fun AboutScreen(back: () -> Unit, s: XeSettings? = null, update: Update = {}, no
     var nameCenter by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val spin = remember { androidx.compose.animation.core.Animatable(0f) }
     val found = stringResource(R.string.nova_found); val again = stringResource(R.string.nova_again)
-    var game by remember { mutableStateOf(false) }
     var taps by remember { mutableStateOf(0) }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {
@@ -604,14 +519,12 @@ fun AboutScreen(back: () -> Unit, s: XeSettings? = null, update: Update = {}, no
         Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AboutLogo()
             Text(
-                "Xe Launcher", style = XeType.Title, color = LocalXeScheme.current.text,
+                "Xenion", style = XeType.Title, color = LocalXeScheme.current.text,
                 modifier = Modifier
                     .onGloballyPositioned { val b = it.boundsInRoot(); nameCenter = b.center }
                     .graphicsLayer { rotationZ = spin.value; scaleX = 1f + spin.value / 1800f; scaleY = scaleX }
-                    .combinedClickable(
+                    .clickable(
                         remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null,
-                        // Secret game: hold the name.
-                        onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); game = true },
                     ) {
                         val hit = counter.tap(System.currentTimeMillis())
                         taps = counter.progress
@@ -654,7 +567,7 @@ fun AboutScreen(back: () -> Unit, s: XeSettings? = null, update: Update = {}, no
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     repeat(7) { i ->
                         val on = i < taps
-                        Box(Modifier.size(if (on) 7.dp else 5.dp).background(if (i == 6 && on) com.xenoorigin.xelauncher.design.NothingRed else LocalXeScheme.current.text.copy(alpha = if (on) 1f else .25f), CircleShape))
+                        Box(Modifier.size(if (on) 7.dp else 5.dp).background(LocalXeScheme.current.text.copy(alpha = if (on) 1f else .25f), CircleShape))
                     }
                 }
             }
@@ -693,9 +606,6 @@ fun AboutScreen(back: () -> Unit, s: XeSettings? = null, update: Update = {}, no
         }
     }
     GlassBurst(burst, burstAt)
-    androidx.compose.animation.AnimatedVisibility(game, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .9f), exit = androidx.compose.animation.fadeOut()) {
-        com.xenoorigin.xelauncher.play.BubbleGame(s?.bubbleBest ?: 0, onRecord = { r -> update { it.copy(bubbleBest = maxOf(it.bubbleBest, r)) } }, onClose = { game = false })
-    }
     }
     GlassSheet(licences, { licences = false }) {
         val text = remember {

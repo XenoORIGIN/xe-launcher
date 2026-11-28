@@ -153,9 +153,9 @@ fun LiquidSurface(shape: Shape, modifier: Modifier = Modifier, content: @Composa
     val style = LocalGlassStyle.current
     // 2.0: in Liquid Glass style, panels over the wallpaper are a real lens whenever a wallpaper copy is ready.
     val corner = (shape as? androidx.compose.foundation.shape.RoundedCornerShape)?.let { r -> lensCorner(r) }
-    if (!style.flat && corner != null && LocalGlassBackdrop.current?.image() != null) return LensPanel(corner, modifier, content)
+    if (corner != null && LocalGlassBackdrop.current?.image() != null) return LensPanel(corner, modifier, content)
     if (!LocalLiquidGlass.current) return GlassSurface(shape, modifier, content = content)
-    if (style.refraction <= 0f || style.flat) return Box(modifier.liquidGlass(shape, film = .10f), content = content)
+    if (style.refraction <= 0f) return Box(modifier.liquidGlass(shape, film = .10f), content = content)
     // Clear glass that bends what's behind it at the edges, with the rim drawn unbent on top.
     Box(modifier) {
         Box(Modifier.matchParentSize().refraction(shape, style.refraction, style.chroma, style.magnify).liquidGlass(shape, film = .10f, rimOn = false))

@@ -64,9 +64,9 @@ class DrawerPlayTest {
 
     private val financeIndex = BuiltInCategory.entries.indexOf(BuiltInCategory.FINANCE)
 
-    @Test fun sparseCategory_bigCentredIcons_glow_andDust() {
+    @Test fun sparseCategory_bigCentredIcons_andGlow() {
         val state = DrawerState(initial = financeIndex, pageCount = { cats().size })
-        show(state, DrawerPlay(glow = true, dust = { if (it.label == "TrueMoney") .8f else 0f }))
+        show(state, DrawerPlay(glow = true))
         rule.onRoot().captureRoboImage("$SHOT_DIR/drawer_sparse_play.png")
         // Two apps: they share the width instead of hugging the left edge.
         val b = rule.onNodeWithContentDescription("K PLUS").getBoundsInRoot()
@@ -97,67 +97,5 @@ class DrawerPlayTest {
         rule.onNodeWithContentDescription(cats()[2].title).performClick()
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         assertThat(state.pager.targetPage).isEqualTo(2)
-    }
-
-    @Test fun holdAndRub_wipesDust_withoutOpeningTheApp_orTurningThePage() {
-        val state = DrawerState(initial = financeIndex, pageCount = { cats().size })
-        val wiped = mutableListOf<String>(); val launched = mutableListOf<String>()
-        show(state, DrawerPlay(dust = { if (it.label == "K PLUS") 1f else 0f }, onWiped = { wiped += it.label }), launched)
-        rule.onAllNodesWithContentDescription("K PLUS").onFirst().performTouchInput {
-            down(center)
-            advanceEventTime(220)
-            repeat(16) { k -> moveBy(Offset(if (k % 2 == 0) 90f else -90f, 6f)); advanceEventTime(30) }
-            up()
-        }
-        rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
-        assertThat(wiped).containsExactly("K PLUS")
-        assertThat(launched).isEmpty()
-        assertThat(state.pager.targetPage).isEqualTo(financeIndex)
-    }
-
-    @Test fun aQuickSwipeOnADustyIcon_stillTurnsThePage() {
-        val state = DrawerState(initial = financeIndex, pageCount = { cats().size })
-        val wiped = mutableListOf<String>()
-        show(state, DrawerPlay(dust = { 1f }, onWiped = { wiped += it.label }))
-        rule.onAllNodesWithContentDescription("K PLUS").onFirst().performTouchInput {
-            down(center)
-            repeat(8) { moveBy(Offset(-60f, 0f)); advanceEventTime(10) }
-            up()
-        }
-        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        assertThat(wiped).isEmpty()
-        assertThat(state.pager.targetPage).isEqualTo(financeIndex + 1)
-    }
-
-    @Test fun tappingADustyIcon_opensIt() {
-        val state = DrawerState(initial = financeIndex, pageCount = { cats().size })
-        val launched = mutableListOf<String>()
-        show(state, DrawerPlay(dust = { 1f }), launched)
-        rule.onAllNodesWithContentDescription("TrueMoney").onFirst().performClick()
-        rule.waitForIdle()
-        assertThat(launched).containsExactly("TrueMoney")
-    }
-
-    @Test fun withThePondOn_swipesStillTurnPages_andIconsStillOpen() {
-        val state = DrawerState(initial = financeIndex, pageCount = { cats().size })
-        val launched = mutableListOf<String>()
-        show(state, DrawerPlay(pond = true), launched)
-        val grid = rule.onAllNodesWithTag("drawerGrid").onFirst()
-        // A tap on empty water: ripples, nothing opens.
-        rule.onNodeWithTag("categoryBar").assertExists()
-        rule.onAllNodesWithContentDescription("K PLUS").onFirst().performClick()
-        rule.waitForIdle()
-        assertThat(launched).containsExactly("K PLUS")
-        rule.onRoot().performTouchInput { click(Offset(width / 2f, height * .7f)) }
-        rule.waitForIdle()
-        assertThat(launched).containsExactly("K PLUS")
-        rule.onRoot().performTouchInput {
-            down(Offset(width * .8f, height * .6f))
-            repeat(8) { moveBy(Offset(-70f, 0f)); advanceEventTime(10) }
-            up()
-        }
-        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        assertThat(state.pager.targetPage).isEqualTo(financeIndex + 1)
-        grid.assertExists()
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Xe Launcher</string>
+    <string name="app_name" translatable="false">Xenion</string>
     <string name="cat_communication">Communication</string>
     <string name="cat_social">Social</string>
     <string name="cat_games">Games</string>
@@ -226,7 +226,7 @@
     <string name="reset">Reset</string>
     <string name="choose_apps_hint">Tick apps to put them here. Untick to let Xe sort them again.</string>
     <string name="updates_channel">App updates</string>
-    <string name="update_notif_title">Xe Launcher %1$s is ready</string>
+    <string name="update_notif_title">Xenion %1$s is ready</string>
     <string name="update_notif_text">Tap to download the new version</string>
     <string name="update_notify">Notify me about new versions</string>
     <string name="update_banner">Version %1$s is available — tap to download</string>
@@ -256,7 +256,7 @@
     <string name="bug_send">Send by email</string>
     <string name="bug_to">Goes to %1$s</string>
     <string name="bug_no_email">No app on this phone can send email</string>
-    <string name="crash_title">Xe Launcher closed unexpectedly</string>
+    <string name="crash_title">Xenion closed unexpectedly</string>
     <string name="crash_body">Send a report to the developer? It helps fix the problem sooner. You\'ll see the email before it\'s sent.</string>
     <string name="crash_send">Send report</string>
     <string name="crash_skip">Not now</string>
@@ -329,7 +329,7 @@
     <string name="badges_access_on">Notification access is on</string>
     <string name="badges_access_on_desc">Xe counts each app\'s notifications. Nothing is saved or sent anywhere.</string>
     <string name="badges_access_off">Allow notification access</string>
-    <string name="badges_access_off_desc">Needed to count unread messages. Tap, then turn on Xe Launcher.</string>
+    <string name="badges_access_off_desc">Needed to count unread messages. Tap, then turn on Xenion.</string>
     <string name="badges_style">Badge style</string>
     <string name="badge_red">Classic red</string>
     <string name="badge_white">White glass</string>

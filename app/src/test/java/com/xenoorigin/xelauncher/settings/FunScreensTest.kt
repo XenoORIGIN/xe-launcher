@@ -26,9 +26,9 @@ class FunScreensTest {
     @Test fun tappingTheNameSevenTimes_unlocksSupernova() {
         var s = XeSettings()
         rule.setContent { XeTheme { AboutScreen({}, s, { f -> s = f(s) }) } }
-        repeat(6) { rule.onNodeWithText("Xe Launcher").performClick() }
+        repeat(6) { rule.onNodeWithText("Xenion").performClick() }
         assertThat(s.novaUnlocked).isFalse()
-        rule.onNodeWithText("Xe Launcher").performClick()
+        rule.onNodeWithText("Xenion").performClick()
         rule.waitForIdle()
         assertThat(s.novaUnlocked).isTrue()
     }

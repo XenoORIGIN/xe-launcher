@@ -31,15 +31,6 @@ import dev.chrisbanes.haze.hazeEffect
 
 @kotlinx.serialization.Serializable enum class GlassQuality { HIGH, NORMAL, SAVER }
 
-/** The look of Xe's panels: clear Liquid Glass, or flat black-and-white Nothing style with dot-matrix type. */
-@kotlinx.serialization.Serializable enum class UiStyle { GLASS, NOTHING }
-
-/** Which look is on; Nothing style swaps big Latin titles and the clock for dot-matrix type. */
-val LocalUiStyle = androidx.compose.runtime.compositionLocalOf { UiStyle.GLASS }
-
-/** The Nothing-style red, used sparingly: one dot or one active mark per screen. */
-val NothingRed = Color(0xFFD71921)
-
 /** Everything that defines how a Liquid Glass panel is rendered. */
 data class GlassStyle(
     val blurRadius: Dp,
@@ -50,19 +41,13 @@ data class GlassStyle(
     val dark: Boolean,
     /** Time-of-day colour the rims lean toward; transparent leaves them white. */
     val rimTint: Color = Color.Transparent,
-    /** Nothing style: an opaque flat panel with a hairline edge instead of glass. */
-    val flat: Boolean = false,
     /** How far the colours split at the bending edge (0 = none). */
     val chroma: Float = 0f,
     /** How much the glass magnifies what's behind it, like a thick convex lens (0..~0.3). */
     val magnify: Float = 0f,
 )
 
-fun glassStyleFor(q: GlassQuality, dark: Boolean, sdk: Int = Build.VERSION.SDK_INT, ui: UiStyle = UiStyle.GLASS): GlassStyle {
-    if (ui == UiStyle.NOTHING) return GlassStyle(
-        blurRadius = 0.dp, tint = if (dark) Color(0xF2111111) else Color(0xF5F4F4F4), rimAlpha = 0f,
-        refraction = 0f, noiseAlpha = 0f, dark = dark, flat = true,
-    )
+fun glassStyleFor(q: GlassQuality, dark: Boolean, sdk: Int = Build.VERSION.SDK_INT): GlassStyle {
     val canBlur = sdk >= 31
     val canRefract = sdk >= 33
     // 2.0: clear glass, as in the owner's reference — a light frost so the bending edge shows what's behind.
@@ -96,7 +81,7 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
  */
 fun Modifier.liquidGlass(shape: Shape, style: GlassStyle, haze: HazeState?, rimOn: Boolean = true): Modifier {
     var m = this.clip(shape)
-    if (haze != null && style.blurRadius > 0.dp && !style.flat) {
+    if (haze != null && style.blurRadius > 0.dp) {
         m = m.hazeEffect(
             state = haze,
             style = HazeStyle(
@@ -134,7 +119,7 @@ internal fun rimDegrees(tilt: Offset): Int = ((tilt.x * 70f + tilt.y * 20f) / 3f
 
 /** Draws the film (when not blurred), inner glows and the bright rim. Light on the rim follows [GlassTilt]. */
 fun Modifier.glassFilmAndRim(shape: Shape, style: GlassStyle, drawFilm: Boolean = false, body: Boolean = true, rimOn: Boolean = true): Modifier =
-    if (style.flat) (if (body) flatPanel(shape, style) else this) else drawWithCache {
+    drawWithCache {
         val outline: Outline = shape.createOutline(size, layoutDirection, this)
         val stroke = 1.2.dp.toPx()
         val rims = HashMap<Int, Brush>()
@@ -183,18 +168,6 @@ fun Modifier.glassFilmAndRim(shape: Shape, style: GlassStyle, drawFilm: Boolean 
         }
     }
 
-/** Nothing-style panel: opaque, flat, a hairline edge and nothing else. */
-private fun Modifier.flatPanel(shape: Shape, style: GlassStyle): Modifier = drawWithCache {
-    val outline: Outline = shape.createOutline(size, layoutDirection, this)
-    val edge = (if (style.dark) Color.White.copy(alpha = .13f) else Color.Black.copy(alpha = .10f))
-    val hair = 1.dp.toPx()
-    onDrawWithContent {
-        drawOutline(outline, style.tint)
-        drawContent()
-        drawOutline(outline, edge, style = Stroke(width = hair))
-    }
-}
-
 /**
  * Cheap glass for things drawn many times at once (icon tiles, list rows): a tinted film, sheen and rim,
  * with no live blur and no refraction, so a screen full of tiles stays smooth.
@@ -214,13 +187,13 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val haze = LocalHazeState.current
-    val bends = !style.flat && style.refraction > 0f
+    val bends = style.refraction > 0f
     Box(modifier) {
         // The glass body is bent by the lens; the rim is drawn on top, unbent, so it stays crisp at the edge.
         Box(
             Modifier
                 .matchParentSize()
-                .refraction(shape, if (style.flat) 0f else style.refraction, style.chroma, style.magnify)
+                .refraction(shape, style.refraction, style.chroma, style.magnify)
                 .liquidGlass(shape, style, haze, rimOn = !bends),
         )
         if (bends) Box(Modifier.matchParentSize().glassFilmAndRim(shape, style, body = false))

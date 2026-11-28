@@ -85,25 +85,4 @@ class BentoDrawerTest {
         rule.waitForIdle()
         assertThat(menus).containsExactly("Messenger")
     }
-
-    @Test fun dustOnTheBigCard_rubsOff_andSwipesStillTurnPages() {
-        val state = DrawerState(initial = chatIndex, pageCount = { cats().size })
-        val wiped = mutableListOf<String>(); val launched = mutableListOf<String>()
-        show(state, DrawerPlay(pond = true, dust = { if (it.label == "LINE") 1f else 0f }, onWiped = { wiped += it.label }), launched)
-        rule.onAllNodesWithTag("bentoHero").onFirst().performTouchInput {
-            down(center); advanceEventTime(220)
-            repeat(16) { k -> moveBy(Offset(if (k % 2 == 0) 90f else -90f, 6f)); advanceEventTime(30) }
-            up()
-        }
-        rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
-        assertThat(wiped).containsExactly("LINE")
-        assertThat(launched).isEmpty()
-        rule.onRoot().performTouchInput {
-            down(Offset(width * .8f, height * .75f))
-            repeat(8) { moveBy(Offset(-70f, 0f)); advanceEventTime(10) }
-            up()
-        }
-        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        assertThat(state.pager.targetPage).isEqualTo(chatIndex + 1)
-    }
 }

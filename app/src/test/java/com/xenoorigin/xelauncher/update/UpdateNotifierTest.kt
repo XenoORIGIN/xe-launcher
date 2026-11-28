@@ -26,7 +26,7 @@ class UpdateNotifierTest {
         shadow.setNotificationsEnabled(true)
         assertThat(UpdateNotifier.postTest(ctx)).isTrue()
         val n = shadow.allNotifications.single()
-        assertThat(n.extras.getString(android.app.Notification.EXTRA_TITLE)).contains("Xe Launcher")
+        assertThat(n.extras.getString(android.app.Notification.EXTRA_TITLE)).contains("Xenion")
         assertThat(n.channelId).isEqualTo("updates_alert_v2")
         shadow.setNotificationsEnabled(false)
         assertThat(UpdateNotifier.postTest(ctx)).isFalse()

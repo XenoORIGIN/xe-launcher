@@ -11,15 +11,15 @@ import com.xenoorigin.xelauncher.wallpaper.byId
 import org.junit.Test
 
 class ThemePresetsTest {
-    @Test fun seventeenThemes_matchTheWebsite_startingWithXeBlack() {
+    @Test fun sixteenThemes_startingWithXeBlack() {
         assertThat(XeThemes.map { it.id }).containsExactly(
-            "xe_black", "nothing", "garden_glass", "blossom_glass", "city_night", "xe_blue", "aurora", "sunset", "mono_wave", "ocean", "violet_glass", "ember", "rose", "mint",
+            "xe_black", "garden_glass", "blossom_glass", "city_night", "xe_blue", "aurora", "sunset", "mono_wave", "ocean", "violet_glass", "ember", "rose", "mint",
             "liquid_azure", "frost_aurora", "chrome_night",
         ).inOrder()
-        // The website lists the same themes, in the same order.
+        // The website (not updated yet) lists the same themes in the same order, plus the retired "nothing" theme.
         val site = java.io.File("../website/play.js").readText()
         val ids = Regex("""\{ id: "([a-z_]+)", name""").findAll(site.substringAfter("const THEMES").substringBefore("];")).map { it.groupValues[1] }.toList()
-        assertThat(ids).containsExactlyElementsIn(XeThemes.map { it.id }).inOrder()
+        assertThat(ids.filter { it != "nothing" }).containsExactlyElementsIn(XeThemes.map { it.id }).inOrder()
     }
 
     @Test fun everyThemeUsesARealWallpaper() {

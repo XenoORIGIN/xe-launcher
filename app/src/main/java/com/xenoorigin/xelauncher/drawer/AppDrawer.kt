@@ -66,13 +66,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.positionInWindow
 import com.xenoorigin.xelauncher.design.toShape
-import com.xenoorigin.xelauncher.play.DustPuff
-import com.xenoorigin.xelauncher.play.LocalIconToy
-import com.xenoorigin.xelauncher.play.dust
-import com.xenoorigin.xelauncher.play.pond
-import com.xenoorigin.xelauncher.play.rememberPond
-import com.xenoorigin.xelauncher.play.rubToClean
-import com.xenoorigin.xelauncher.play.tiltSheen
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -104,16 +97,11 @@ data class DrawerLook(
     val accents: Map<Long, Long> = emptyMap(),
 )
 
-/** The drawer's playful extras; all off by default. Icon tilt-and-shake comes in through [LocalIconToy]. */
+/** Soft drawer polish: a coloured glow behind the pages, and the category bar's swelling icons. */
 @Immutable
 data class DrawerPlay(
     val glow: Boolean = false,
-    val pond: Boolean = false,
-    val sheen: Boolean = false,
     val magnify: Boolean = false,
-    val dust: (AppEntry) -> Float = { 0f },
-    val onWiped: (AppEntry) -> Unit = {},
-    val onPop: () -> Unit = {},
 )
 
 @Composable
@@ -170,17 +158,17 @@ fun AppDrawer(
                 val cat = pages.getOrNull(page) ?: return@HorizontalPager
                 // The page slides in with its icons already drawn, so they don't play an entrance again when it settles.
                 androidx.compose.runtime.CompositionLocalProvider(LocalIconShapeForTiles provides tileShape) {
-                    AppGrid(page, cat.apps, look, speed, play, onLaunch, onLongPress)
+                    AppGrid(page, cat.apps, look, speed, onLaunch, onLongPress)
                 }
             }
             if (look.categoryBar && pages.size > 1) {
                 val barModifier = Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 14.dp)
-                if (com.xenoorigin.xelauncher.design.LocalUiStyle.current == com.xenoorigin.xelauncher.design.UiStyle.GLASS) {
+                run {
                     // 2.0: the bar and a search bubble are one piece of liquid glass that melts and stretches.
                     GooeyBar(onSearch, barModifier) { m ->
                         CategoryBar(pages, state, onSelect = { scope.launch { state.animateTo(it, speed) } }, m, onLongPress = onEditCategories, magnify = play.magnify, glass = false)
                     }
-                } else CategoryBar(pages, state, onSelect = { scope.launch { state.animateTo(it, speed) } }, barModifier, onLongPress = onEditCategories, magnify = play.magnify)
+                }
             } else Spacer(Modifier.navigationBarsPadding().height(14.dp))
         }
     }
@@ -205,31 +193,18 @@ val LocalDrawerProgress = androidx.compose.runtime.staticCompositionLocalOf<() -
 
 @Composable
 private fun AppGrid(
-    page: Int, apps: List<AppEntry>, look: DrawerLook, speed: AnimationSpeed, play: DrawerPlay,
+    page: Int, apps: List<AppEntry>, look: DrawerLook, speed: AnimationSpeed,
     onLaunch: (AppEntry, Rect) -> Unit, onLongPress: (AppEntry, Rect) -> Unit,
 ) {
-    val toy = LocalIconToy.current
-    val unit = LocalDensity.current.density
-    val haptic = LocalHapticFeedback.current
-    val (pond, pondFrame) = rememberPond()
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }
-            .then(
-                if (play.pond) Modifier.pond(pond, pondFrame, unit,
-                    onSplash = { p -> toy?.splash(page, (origin.x + p.x) / unit, (origin.y + p.y) / unit) },
-                    onPop = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); play.onPop() },
-                ) else Modifier,
-            ),
-    ) {
-        if (look.layout == DrawerLayout.BENTO) BentoPage(page, apps, look, speed, play, onLaunch, onLongPress)
-        else GridPage(page, apps, look, speed, play, onLaunch, onLongPress)
+    Box(Modifier.fillMaxSize()) {
+        if (look.layout == DrawerLayout.BENTO) BentoPage(page, apps, look, speed, onLaunch, onLongPress)
+        else GridPage(page, apps, look, speed, onLaunch, onLongPress)
     }
 }
 
 @Composable
 private fun GridPage(
-    page: Int, apps: List<AppEntry>, look: DrawerLook, speed: AnimationSpeed, play: DrawerPlay,
+    page: Int, apps: List<AppEntry>, look: DrawerLook, speed: AnimationSpeed,
     onLaunch: (AppEntry, Rect) -> Unit, onLongPress: (AppEntry, Rect) -> Unit,
 ) {
     val grid = drawerGridFor(apps.size)
@@ -242,7 +217,7 @@ private fun GridPage(
         itemsIndexed(apps, key = { _, a -> a.key.encode() }) { i, app ->
             val size = (look.iconSize * grid.iconScale).dp
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                DrawerTile(page, i, i / grid.columns, app, size, play, speed, onLaunch, onLongPress) { m, tile ->
+                DrawerTile(page, i, i / grid.columns, app, size, speed, onLaunch, onLongPress) { m, tile ->
                     AppIcon(app, size, look.iconStyle(app), look.iconShape, look.labels, m, tileModifier = tile)
                 }
             }
@@ -256,7 +231,7 @@ private fun GridPage(
  */
 @Composable
 private fun BentoPage(
-    page: Int, apps: List<AppEntry>, look: DrawerLook, speed: AnimationSpeed, play: DrawerPlay,
+    page: Int, apps: List<AppEntry>, look: DrawerLook, speed: AnimationSpeed,
     onLaunch: (AppEntry, Rect) -> Unit, onLongPress: (AppEntry, Rect) -> Unit,
 ) {
     val bento = remember(apps, look.uses) { bentoLayout(apps.map(look.uses)) }
@@ -286,10 +261,10 @@ private fun BentoPage(
                             contentAlignment = Alignment.TopCenter,
                         ) {
                             when (cell.size) {
-                                BentoSize.SMALL -> DrawerTile(page, cell.app, cell.row, app, icon, play, speed, onLaunch, onLongPress) { m, tile ->
+                                BentoSize.SMALL -> DrawerTile(page, cell.app, cell.row, app, icon, speed, onLaunch, onLongPress) { m, tile ->
                                     AppIcon(app, icon, look.iconStyle(app), look.iconShape, look.labels, m, tileModifier = tile)
                                 }
-                                BentoSize.HERO -> DrawerTile(page, cell.app, cell.row, app, icon * 1.45f, play, speed, onLaunch, onLongPress) { m, tile ->
+                                BentoSize.HERO -> DrawerTile(page, cell.app, cell.row, app, icon * 1.45f, speed, onLaunch, onLongPress) { m, tile ->
                                     // 2.1: the big tile is lens glass too, like the dock and widgets.
                                     com.xenoorigin.xelauncher.design.LiquidSurface(RoundedCornerShape(30.dp), m.fillMaxSize()) {
                                     Column(
@@ -302,7 +277,7 @@ private fun BentoPage(
                                     }
                                     }
                                 }
-                                BentoSize.WIDE -> DrawerTile(page, cell.app, cell.row, app, icon * .8f, play, speed, onLaunch, onLongPress) { m, tile ->
+                                BentoSize.WIDE -> DrawerTile(page, cell.app, cell.row, app, icon * .8f, speed, onLaunch, onLongPress) { m, tile ->
                                     Row(
                                         m.fillMaxSize().glassTile(RoundedCornerShape(24.dp), glass, Color.White.copy(alpha = if (glass.dark) .06f else .26f))
                                             .padding(horizontal = 8.dp).testTag("bentoWide").semantics(mergeDescendants = true) {},
@@ -322,30 +297,20 @@ private fun BentoPage(
 }
 
 /**
- * One app in the drawer, whatever it looks like: rises in with the drawer, sloshes with the toy, can be rubbed
- * clean of dust, squishes when pressed, opens on tap and shows its menu on long-press. [content] draws the app
- * using the given outer modifier and the modifier for its icon tile (sheen and dust).
+ * One app in the drawer, whatever it looks like: rises in with the drawer, squishes when pressed, opens on tap
+ * and shows its menu on long-press. [content] draws the app using the given outer modifier and the modifier for
+ * its icon tile.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DrawerTile(
-    page: Int, index: Int, row: Int, app: AppEntry, iconSize: androidx.compose.ui.unit.Dp, play: DrawerPlay, speed: AnimationSpeed,
+    page: Int, index: Int, row: Int, app: AppEntry, iconSize: androidx.compose.ui.unit.Dp, speed: AnimationSpeed,
     onLaunch: (AppEntry, Rect) -> Unit, onLongPress: (AppEntry, Rect) -> Unit,
     content: @Composable (Modifier, Modifier) -> Unit,
 ) {
     val drawerProgress = LocalDrawerProgress.current
-    val toy = LocalIconToy.current
-    val density = LocalDensity.current
-    val unit = density.density
-    val haptic = LocalHapticFeedback.current
-    val shape = LocalIconShapeForTiles.current
     var bounds = remember { Rect.Zero }
     val src = remember { MutableInteractionSource() }
-    val sizePx = with(density) { iconSize.toPx() }
-    val level = play.dust(app)
-    var wiped by remember(app.key) { mutableFloatStateOf(0f) }
-    var puff by remember(app.key) { mutableIntStateOf(0) }
-    val physics = toy?.page(page)
     Box(contentAlignment = Alignment.TopCenter) {
         content(
             Modifier
@@ -357,28 +322,12 @@ private fun DrawerTile(
                     translationY = (1f - c) * (36 + row * 12).dp.toPx()
                     rotationX = (1f - c) * 30f
                     cameraDistance = 12f * this.density
-                    if (physics != null) {
-                        toy.frame.intValue
-                        translationX = physics.x(index).dp.toPx()
-                        translationY += physics.y(index).dp.toPx()
-                        rotationZ = physics.rotation(index)
-                    }
                 }
-                .onGloballyPositioned {
-                    bounds = it.boundsInWindow()
-                    physics?.setCenter(index, bounds.center.x / unit, bounds.center.y / unit)
-                }
-                .rubToClean(
-                    level > 0f, sizePx,
-                    onProgress = { wiped = it },
-                    onTick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
-                    onClean = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); puff++; play.onWiped(app) },
-                )
+                .onGloballyPositioned { bounds = it.boundsInWindow() }
                 .pressSquish(src)
                 .combinedClickable(src, null, onLongClick = { onLongPress(app, bounds) }) { onLaunch(app, bounds) },
-            Modifier.tiltSheen(play.sheen, shape).dust({ level }, { wiped }, app.key.hashCode(), shape),
+            Modifier,
         )
-        if (puff > 0) DustPuff(puff, Modifier.size(iconSize + 30.dp).align(Alignment.TopCenter).offset(y = (-15).dp))
     }
 }
 
