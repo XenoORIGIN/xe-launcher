@@ -45,6 +45,8 @@ data class GlassStyle(
     val chroma: Float = 0f,
     /** How much the glass magnifies what's behind it, like a thick convex lens (0..~0.3). */
     val magnify: Float = 0f,
+    /** Battery-saver glass: no shader, the frosted fallback. */
+    val lite: Boolean = false,
 )
 
 fun glassStyleFor(q: GlassQuality, dark: Boolean, sdk: Int = Build.VERSION.SDK_INT): GlassStyle {
@@ -69,6 +71,7 @@ fun glassStyleFor(q: GlassQuality, dark: Boolean, sdk: Int = Build.VERSION.SDK_I
         magnify = if (canRefract && q != GlassQuality.SAVER) .2f else 0f,
         noiseAlpha = if (blur > 0.dp) .06f else 0f,
         dark = dark,
+        lite = q == GlassQuality.SAVER,
     )
 }
 
