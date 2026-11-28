@@ -389,16 +389,15 @@ object WallpaperRenderer {
         return small
     }
 
-    /** The wallpaper as Liquid Glass sees it: 360 px wide, softly blurred and a little brighter. */
+    /** The wallpaper as Liquid Glass sees it: 720 px wide, lightly blurred and a little brighter (Clear glass). */
     fun glassBackdrop(src: Bitmap): Bitmap {
-        // 2.0: sharper and larger, so the lens edge visibly bends what's behind (as in the reference clip).
-        val w = 540; val h = (src.height * w / src.width.toFloat()).toInt().coerceAtLeast(1)
+        val w = 720; val h = (src.height * w / src.width.toFloat()).toInt().coerceAtLeast(1)
         val out = Bitmap.createScaledBitmap(src, w, h, true).copy(Bitmap.Config.ARGB_8888, true)
-        boxBlur(out, 1)
+        boxBlur(out, 2)
         val px = IntArray(w * h); out.getPixels(px, 0, w, 0, 0, w, h)
         for (i in px.indices) {
             val c = px[i]
-            fun up(v: Int) = v + ((255 - v) * 12) / 100
+            fun up(v: Int) = v + ((255 - v) * 8) / 100
             px[i] = (c and 0xFF000000.toInt()) or (up((c shr 16) and 255) shl 16) or (up((c shr 8) and 255) shl 8) or up(c and 255)
         }
         out.setPixels(px, 0, w, 0, 0, w, h)

@@ -89,7 +89,7 @@ fun Modifier.liquidGlass(shape: Shape, style: GlassStyle, haze: HazeState?, rimO
 }
 
 private val RimStops = floatArrayOf(0f, .12f, .30f, .50f, .62f, .70f, .78f, 1f)
-private val RimColors = listOf(Color.White, Color(0xFFA0FFF0), Color.White, Color.White, Color(0xFFAAC8FF), Color.White, Color(0xFFFFAAE6), Color.White)
+private val RimColors = List(8) { Color.White }
 private val RimAlphas = floatArrayOf(.10f, .30f, .55f, .10f, .35f, .95f, .30f, .10f)
 
 /** The bright rim, turned by [degrees] around the panel centre (sweep gradients can't rotate on their own). */
@@ -127,11 +127,6 @@ fun Modifier.glassFilmAndRim(shape: Shape, style: GlassStyle, drawFilm: Boolean 
             0f to Color.White.copy(alpha = .22f), .35f to Color.Transparent,
             .78f to Color.Transparent, 1f to Color.White.copy(alpha = .12f),
         )
-        val lip = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = if (style.dark) .20f else .30f), .18f to Color.White.copy(alpha = .04f),
-            .82f to Color.Transparent, 1f to Color.White.copy(alpha = if (style.dark) .10f else .16f),
-        )
-        val fringe = .7.dp.toPx()
         onDrawWithContent {
             val tilt = GlassTilt.value.value
             val deg = rimDegrees(tilt)
@@ -152,11 +147,7 @@ fun Modifier.glassFilmAndRim(shape: Shape, style: GlassStyle, drawFilm: Boolean 
             }
             drawContent()
             if (!rimOn) return@onDrawWithContent
-            // Thickness: a soft inner band just inside the rim, brighter at the top edge, like the lip of real glass.
-            drawOutline(outline, lip, style = Stroke(width = stroke * 4.5f), alpha = style.rimAlpha)
-            // Faint coloured fringes either side of the rim (light splitting at the edge).
-            translate(-fringe, -fringe) { drawOutline(outline, Color(0xFF7FE8FF).copy(alpha = .16f * style.rimAlpha), style = Stroke(width = stroke)) }
-            translate(fringe, fringe) { drawOutline(outline, Color(0xFFFF8AD8).copy(alpha = .14f * style.rimAlpha), style = Stroke(width = stroke)) }
+            // A thin bright rim, strongest where the light hits (Apple-style); no fringes, no thick lip.
             drawOutline(outline, rim, style = Stroke(width = stroke))
         }
     }
