@@ -115,21 +115,58 @@
     return [c, h, base];
   }
 
-  const SHIP = `<svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <defs><linearGradient id="sail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5F2EB"/><stop offset=".6" stop-color="#E2DED8"/><stop offset="1" stop-color="#BDB8B6"/></linearGradient></defs>
-    <g stroke="#3a3540" stroke-width="2.2" stroke-linecap="round"><path d="M118 226 112 24M188 226 184 34M246 214 298 196"/><path d="M84 30 144 30M86 64 146 64M156 42 214 42M158 74 216 74" stroke-width="1.6"/></g>
-    <g fill="url(#sail)" stroke="#9c958f" stroke-width=".7" stroke-linejoin="round">
-      <path d="M88 32Q114 27 142 32L146 62Q114 57 86 62Z"/>
-      <path d="M158 44Q184 39 212 44L216 72Q186 67 158 72Z"/>
-      <path d="M114 70Q70 96 40 212L116 214Q104 140 114 70Z"/>
-      <path d="M185 80Q150 110 128 212L186 214Q176 148 185 80Z"/>
-      <path d="M190 48Q240 120 292 198L196 206Q214 130 190 48Z"/>
-      <path d="M150 74Q124 100 122 120L150 118Z" opacity=".9"/>
-    </g>
-    <path d="M110 22l22 6-22 4z" fill="#EDEBE7"/><path d="M182 32l18 5-18 4z" fill="#6E8DB8"/>
-    <path d="M26 214 262 210Q256 230 236 234L62 236Q38 232 26 214Z" fill="#2c2833"/>
-    <path d="M30 216 260 212" stroke="#8a8796" stroke-width="1.6"/>
-  </svg>`;
+  const SHIP = `<svg viewBox="0 0 420 330" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <linearGradient id="sl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBF9F4"/><stop offset=".45" stop-color="#ECE8E1"/><stop offset="1" stop-color="#BDB7B3"/></linearGradient>
+  <linearGradient id="sd" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F3EC"/><stop offset=".55" stop-color="#E0DBD4"/><stop offset="1" stop-color="#ACA6A4"/></linearGradient>
+  <filter id="paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3542"/><stop offset="1" stop-color="#1c1a22"/></linearGradient>
+</defs>
+<g filter="url(#paint)">
+<!-- standing rigging behind the sails -->
+<g stroke="#4a4452" stroke-width=".7" fill="none" opacity=".85">
+  <path d="M160 30 56 262M160 30 264 42M262 42 416 238M262 70 404 244M160 34 138 268M160 34 184 268M262 46 244 266M262 46 286 264"/>
+  <path d="M142 236h40M144 214h38M146 192h34M148 170h31M150 148h28M246 236h38M248 214h36M250 192h33M252 170h30M254 148h27" stroke-width=".45" opacity=".7"/>
+</g>
+<!-- spars -->
+<g stroke="#2f2a35" stroke-linecap="round" fill="none">
+  <path d="M170 272 159 22M272 270 261 34" stroke-width="3.2"/>
+  <path d="M350 262 418 236" stroke-width="3"/>
+  <path d="M168 248 46 254M270 250 176 255M164 122 82 96M268 134 194 112" stroke-width="2"/>
+  <path d="M120 74h80M132 46h56M222 86h82M236 58h54" stroke-width="2.2"/>
+</g>
+<!-- sails -->
+<g stroke="#9e978f" stroke-width=".8" stroke-linejoin="round">
+  <path d="M163 124 84 98Q58 172 52 250Q110 260 167 247Z" fill="url(#sl)"/>
+  <path d="M267 136 196 114Q180 182 178 252Q224 260 269 250Z" fill="url(#sl)"/>
+  <path d="M122 76 198 76Q208 98 212 120Q162 129 110 120Q114 98 122 76Z" fill="url(#sl)"/>
+  <path d="M134 48 186 48Q194 60 198 72Q160 78 122 72Q128 60 134 48Z" fill="url(#sl)"/>
+  <path d="M224 88 302 88Q312 110 314 132Q262 141 214 132Q218 110 224 88Z" fill="url(#sl)"/>
+  <path d="M238 60 288 60Q296 72 300 84Q262 90 226 84Q232 72 238 60Z" fill="url(#sl)"/>
+  <path d="M266 52 412 238Q340 236 284 248Q290 150 266 52Z" fill="url(#sd)"/>
+  <path d="M268 104 370 252Q328 250 288 254Q292 180 268 104Z" fill="url(#sd)" opacity=".96"/>
+</g>
+<!-- seams and the belly shadow of each sail -->
+<g stroke="#8d867f" stroke-width=".5" opacity=".35" fill="none">
+  <path d="M146 118Q122 180 120 252M128 112Q102 178 98 254M110 106Q84 176 78 252"/>
+  <path d="M250 130Q234 190 234 254M232 124Q214 186 212 255"/>
+  <path d="M148 76Q150 98 146 124M172 76Q176 98 176 124M250 88Q252 110 248 136M276 88Q280 110 280 136"/>
+  <path d="M300 96Q306 170 296 247M330 134Q330 190 316 245"/>
+</g>
+<path d="M58 238Q110 248 165 236L166 246Q110 258 53 250Z" fill="#7d766f" opacity=".25"/>
+<!-- hull -->
+<path d="M52 262Q210 282 358 260L364 264Q354 288 330 296L86 298Q62 292 52 262Z" fill="url(#hl)"/>
+<path d="M54 266Q210 286 360 263" stroke="#d8d2c4" stroke-width="3.2" fill="none"/>
+<g fill="#26222c"><rect x="96" y="268" width="7" height="3.2"/><rect x="128" y="271" width="7" height="3.2"/><rect x="160" y="272.6" width="7" height="3.2"/><rect x="192" y="273.4" width="7" height="3.2"/><rect x="224" y="273.2" width="7" height="3.2"/><rect x="256" y="272" width="7" height="3.2"/><rect x="288" y="269.6" width="7" height="3.2"/></g>
+<path d="M52 261Q210 280 358 259" stroke="#8b8796" stroke-width="1" fill="none"/>
+<path d="M300 296Q340 294 362 268" stroke="#f1eee6" stroke-width="2.4" fill="none" opacity=".7"/>
+<!-- colours: ensign at the gaff, streamers at the mastheads -->
+<path d="M84 97 60 92Q56 100 60 108L84 104Z" fill="#E9E4DA" stroke="#9e978f" stroke-width=".5"/>
+<path d="M60 92 72 94.5V105.6L60 108Q56 100 60 92Z" fill="#5E7FAE"/>
+<path d="M159 22Q138 18 122 24Q136 22 150 26Q140 26 130 30Q146 28 159 27Z" fill="#EDEBE7"/>
+<path d="M261 34Q244 30 232 35Q244 34 254 38Q246 38 238 41Q250 40 261 39Z" fill="#6E8DB8"/>
+</g>
+</svg>`;
 
   function build() {
     host.innerHTML = "";
@@ -170,9 +207,9 @@
       wrap.appendChild(c);
       if (i === 1) {
         const ship = layer(document.createElement("div"), "ship", 5 + i * 2);
-        const sw = Math.min(W * (W < 700 ? .46 : .3), 300);
+        const sw = Math.min(W * (W < 700 ? .5 : .32), 380);
         ship.style.width = sw + "px"; ship.style.left = W * .52 - sw / 2 + "px";
-        ship.style.top = top - sw * .8 + amp * .5 + "px";
+        ship.style.top = top - sw * .62 + amp * .5 + "px";
         ship.innerHTML = SHIP;
       }
     }
