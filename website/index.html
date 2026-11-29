@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xenion — หน้าโฮม Liquid Glass สำหรับ Android</title>
 <meta name="description" content="Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และใสแบบ Liquid Glass ฟรี ไม่มีโฆษณา ดาวน์โหลดไฟล์ APK">
-<meta name="theme-color" content="#F4F5F7">
+<meta name="theme-color" content="#B8B4CB">
 <link rel="icon" href="assets/favicon.png">
 <meta property="og:title" content="Xenion">
 <meta property="og:description" content="A clear Liquid Glass Home screen for Android">
 <meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/icon.png">
-<link rel="preload" href="assets/fonts/anuphan-thai-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/trirong-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add("js")</script>
 </head>
@@ -31,25 +31,35 @@
   </div>
 </header>
 
+<section class="hero">
+  <div class="sea" id="sea" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <h1 class="rv">Xenion</h1>
+    <p class="name rv" style="--d:80ms" data-i18n="name">ξένιον ของขวัญที่มอบให้แขกผู้เดินทางมาถึง</p>
+    <p class="tag rv" style="--d:160ms" data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก สำหรับ Android</p>
+    <p class="lead rv" style="--d:220ms" data-i18n="lead">เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์แบบ Liquid Glass ใช้ฟรี ไม่มีโฆษณา</p>
+    <div class="cta rv" style="--d:300ms">
+      <a id="download" class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+        <span data-i18n="download">ดาวน์โหลด APK</span>
+      </a>
+      <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span> <span id="version"></span></p>
+    </div>
+  </div>
+</section>
+
 <main>
-  <section class="hero">
-    <div class="hero-copy">
-      <h1 class="rv" data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก</h1>
-      <p class="lead rv" style="--d:90ms" data-i18n="lead">Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์แบบ Liquid Glass ใช้ฟรี ไม่มีโฆษณา</p>
-      <div class="cta rv" style="--d:180ms">
-        <a id="download" class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
-          <span data-i18n="download">ดาวน์โหลด APK</span>
-        </a>
-        <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span> <span id="version"></span></p>
-      </div>
+  <section class="show">
+    <div class="show-copy">
+      <h2 class="rv" data-i18n="showTitle">กระจกที่หักเหแสงจริง</h2>
+      <p class="rv" style="--d:90ms" data-i18n="showText">Dock โฟลเดอร์ และวิดเจ็ตบิดภาพด้านหลังตามขอบ เหมือนแผ่นกระจกที่วางอยู่บนวอลเปเปอร์ของคุณ</p>
     </div>
     <figure class="stage rv" style="--d:120ms">
+      <canvas class="stage-sea" aria-hidden="true"></canvas>
       <img class="device" src="assets/shot-widgets.webp" alt="Xenion home screen with glass widgets" width="585" height="1266">
       <span class="lens lg" data-bezel="60" data-zoom="1.35" aria-hidden="true"></span>
     </figure>
   </section>
-
 
   <section class="features" id="features">
     <h2 class="rv" data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
@@ -122,9 +132,10 @@
       <a href="https://github.com/XenoORIGIN/xe-launcher/releases" data-i18n="allVersions">ทุกเวอร์ชัน</a>
       <a href="mailto:xenodevg@gmail.com?subject=Xenion%20bug%20report" data-i18n="bug">แจ้งปัญหา</a>
     </p>
-    <p class="credit" data-i18n="credit">ฟอนต์ Anuphan (OFL)</p>
+    <p class="credit" data-i18n="credit">ฟอนต์ Trirong และ Anuphan (OFL) ภาพทะเลวาดด้วยโค้ด</p>
   </div>
 </footer>
+<script src="sea.js"></script>
 <script src="app.js"></script>
 <script src="glass.js"></script>
 </body>

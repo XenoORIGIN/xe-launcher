@@ -17,9 +17,9 @@ with sync_playwright() as p:
     check(pg.get_attribute("#download", "href") == STABLE, "download button points at the stable APK URL")
     check(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "no horizontal overflow at 360px")
     check("1.0.7" in (pg.text_content("#version") or ""), "version label filled from GitHub")
-    th = pg.text_content("h1")
+    th = pg.text_content(".tag")
     pg.click("#lang"); pg.wait_for_timeout(200)
-    en = pg.text_content("h1")
+    en = pg.text_content(".tag")
     check(th != en and en.strip() != "", "language toggle swaps the headline")
     if len(sys.argv) > 1:
         pg.click("#lang"); pg.wait_for_timeout(200)

@@ -4,146 +4,164 @@
 @font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(assets/fonts/anuphan-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
 @font-face{font-family:Anuphan;font-weight:500;font-display:swap;src:url(assets/fonts/anuphan-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
 @font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(assets/fonts/anuphan-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(assets/fonts/trirong-thai-500-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Trirong;font-weight:600;font-display:swap;src:url(assets/fonts/trirong-thai-600-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(assets/fonts/trirong-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Trirong;font-weight:600;font-display:swap;src:url(assets/fonts/trirong-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
 
+/* Dusk at sea: the painting sets the palette */
 :root{
-  --paper:#F4F5F7;   /* page */
-  --surface:#FFFFFF; /* raised areas */
-  --ink:#000000;     /* headings, buttons */
-  --text:#2E3238;    /* body */
-  --soft:#646B75;    /* secondary */
-  --line:#E1E4E8;    /* hairlines */
-  --accent:#0071E3;  /* the one thing to press: iOS blue */
-  --accent-hi:#0077ED;
-  --night:#000000;   /* the black band */
-  --lilac:#2997FF;   /* blue on black */
+  --night:#15131A;     /* where the sea fades to; the page */
+  --deep:#1C1A23;      /* raised areas on the page */
+  --parch:#ECE4D3;     /* sails and old paper: text on night, the light band */
+  --text:#D9D2C6;      /* body on night */
+  --soft:#9E978F;      /* secondary on night */
+  --sea:#9DB4C8;       /* foam blue: icons, numbers */
+  --ink:#1B1820;       /* text on parchment */
+  --line:rgba(236,228,211,.12);
   --wrap:1120px;
+  --serif:Trirong,Georgia,serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{overflow-x:clip;background:var(--paper);color:var(--text);font-family:Anuphan,system-ui,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:72px}
+html{overflow-x:clip;background:var(--night);color:var(--text);font-family:Anuphan,system-ui,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:80px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{overflow-x:clip}
 a{color:inherit}
 img{display:block;max-width:100%;height:auto}
-:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid var(--parch);outline-offset:3px;border-radius:6px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1,h2,h3{font-weight:600;color:var(--parch)}
+h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,4.2vw,46px);line-height:1.35;margin-bottom:36px;max-width:20ch}
 
-/* Buttons */
-.btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:12px;font:inherit;font-weight:600;font-size:16px;line-height:1;text-decoration:none;cursor:pointer;padding:16px 22px;transition:background .15s,transform .1s}
+/* Buttons: sail-white on the night sea */
+.btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:12px;font:inherit;font-weight:600;font-size:16px;line-height:1;text-decoration:none;cursor:pointer;padding:16px 22px;transition:background .15s,color .3s,transform .1s}
 .btn:active{transform:scale(.98)}
-.btn.dark{background:var(--accent);color:#fff;box-shadow:none}
-.btn.dark:hover{background:var(--accent-hi)}
-.btn.light{background:#fff;color:#000}
-.btn.light:hover{background:#E8E8ED}
-.btn.small{padding:10px 14px;font-size:14px;border-radius:10px;box-shadow:none}
-.btn.quiet{background:transparent;color:var(--soft);padding:10px 12px;font-size:14px;font-weight:500}
-.btn.quiet:hover{color:var(--ink)}
+.btn.dark{background:var(--parch);color:var(--ink)}
+.btn.dark:hover{background:#fff}
+.btn.small{padding:10px 14px;font-size:14px;border-radius:10px}
+.btn.quiet{background:transparent;color:inherit;opacity:.75;padding:10px 12px;font-size:14px;font-weight:500}
+.btn.quiet:hover{opacity:1}
 .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* Header */
 /* Liquid Glass: bends what is behind it (glass.js), no blur. Bright rim from the light above. */
-.lg{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 1px rgba(0,0,0,.06),0 12px 32px -14px rgba(0,0,0,.3)}
+.lg{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.22),0 12px 32px -14px rgba(0,0,0,.45)}
 
-/* Header: a floating glass bar the page scrolls under */
-.top{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;pointer-events:none;--fade:244,245,247}
-/* Scroll edge: what passes under the bar fades softly, so the glass bends it but the bar stays readable */
-.top::before{content:"";position:absolute;z-index:-1;inset:0 0 -28px;background:linear-gradient(rgba(var(--fade),.92) 45%,rgba(var(--fade),0));transition:background .3s}
-.top.dark{--fade:0,0,0}
-.bar{pointer-events:auto;max-width:980px;height:58px;margin:0 auto;padding:0 8px 0 18px;border-radius:999px;display:flex;align-items:center;gap:24px;background:rgba(255,255,255,.42);transition:background .3s}
-.lg-off .bar{background:rgba(255,255,255,.86)}
-.top.dark .bar{background:rgba(40,40,44,.35)}
-.lg-off .top.dark .bar{background:rgba(29,29,31,.88)}
-.top.dark .brand,.top.dark .nav a{color:#fff}
-.top.dark .btn.quiet{color:rgba(255,255,255,.78)}
-.brand,.nav a,.btn.quiet{transition:color .3s}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:18px;letter-spacing:-.01em}
+/* Header: floating glass. Ink over the sky and the paper band, light text over the night. */
+.top{position:fixed;inset:0 0 auto;z-index:50;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;pointer-events:none;color:var(--ink);--fade:190,186,206}
+.top::before{content:"";position:absolute;z-index:-1;inset:0 0 -28px;background:linear-gradient(rgba(var(--fade),.85) 40%,rgba(var(--fade),0));opacity:0;transition:opacity .3s,background .3s}
+.top.scrolled::before{opacity:1}
+.top.dark{color:var(--parch);--fade:21,19,26}
+.top.paper{color:var(--ink);--fade:236,228,211}
+.bar{pointer-events:auto;max-width:980px;height:58px;margin:0 auto;padding:0 8px 0 18px;border-radius:999px;display:flex;align-items:center;gap:24px;background:rgba(255,255,255,.22);transition:background .3s}
+.lg-off .bar{background:rgba(236,228,211,.85)}
+.top.dark .bar{background:rgba(40,36,48,.32)}
+.lg-off .top.dark .bar{background:rgba(28,26,35,.9)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:600;font-size:19px;color:inherit}
 .brand img{border-radius:7px}
 .nav{display:flex;gap:28px;margin-left:auto;font-size:15px}
-.nav a{text-decoration:none;color:var(--soft)}
-.nav a:hover{color:var(--accent)}
+.nav a{text-decoration:none;opacity:.75;transition:opacity .2s}
+.nav a:hover{opacity:1}
 .actions{display:flex;align-items:center;gap:6px}
+.top .btn.small{background:var(--ink);color:var(--parch)}
+.top.dark .btn.small{background:var(--parch);color:var(--ink)}
 @media (max-width:760px){.nav{display:none}.actions{margin-left:auto}}
+
+/* Hero: the painted sea, the name written into the dark water at the bottom */
+.hero{position:relative;min-height:max(760px,calc(100svh + 160px));display:flex;align-items:flex-end;overflow:hidden}
+.sea{position:absolute;inset:0;z-index:0;overflow:hidden;background:#5a6a84}
+.sea-l{position:absolute;left:0;top:0}
+.sea .deep{right:0;bottom:0;background:linear-gradient(#77839f,#4b5a70 40%,#2a2f3c)}
+.sea .bank,.sea .row{width:100%}
+.sea .row{animation:bob 7s ease-in-out infinite alternate}
+.sea .drift{display:block;animation:drift 60s linear infinite;will-change:transform}
+.sea .ship{transform-origin:50% 88%;animation:rock 6.5s ease-in-out infinite alternate}
+.sea .ship svg{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 2px rgba(30,30,50,.25))}
+.sea .fade{top:auto;right:0;bottom:0;height:62%;background:linear-gradient(rgba(21,19,26,0),rgba(21,19,26,.55) 45%,var(--night) 92%)}
+.sea .grain{right:0;bottom:0;opacity:.22;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes drift{to{transform:translateX(calc(-1 * var(--w)))}}
+@keyframes bob{from{translate:0 calc(-1 * var(--bob,2px))}to{translate:0 var(--bob,2px)}}
+@keyframes rock{from{transform:translateY(-2px) rotate(-1.4deg)}to{transform:translateY(2px) rotate(1.2deg)}}
+.sea.still *{animation:none!important}
+
+.hero-copy{position:relative;z-index:2;width:100%;max-width:var(--wrap);margin:0 auto;padding:0 24px calc(env(safe-area-inset-bottom) + 64px)}
+.hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(64px,11vw,132px);line-height:1.05;color:var(--parch)}
+.name{margin-top:6px;font-family:var(--serif);font-size:18px;color:rgba(236,228,211,.72)}
+.tag{margin-top:28px;font-size:clamp(22px,2.6vw,28px);line-height:1.45;font-weight:600;color:var(--parch);max-width:24ch}
+.lead{margin-top:10px;font-size:18px;color:var(--text);max-width:40ch}
+.cta{margin-top:32px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+.req{font-size:15px;color:var(--soft)}
+#version{margin-left:14px}
 
 main{max-width:var(--wrap);margin:0 auto;padding:0 24px}
 section{padding-top:120px}
-h1,h2,h3{color:var(--ink);font-weight:600}
-h2{font-size:clamp(30px,4.2vw,44px);line-height:1.3;letter-spacing:-.015em;margin-bottom:40px;max-width:20ch}
+.hero{padding-top:0}
 
-/* Hero: words left, the product on its own wallpaper right */
-.hero{position:relative;padding-top:56px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
-h1{font-size:clamp(42px,6vw,72px);line-height:1.18;letter-spacing:-.02em;max-width:11ch}
-.lead{margin-top:24px;font-size:20px;line-height:1.65;color:var(--text);max-width:34ch}
-.cta{margin-top:36px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
-.req{font-size:15px;color:var(--soft)}
-
-#version{margin-left:14px}
-.stage{position:relative;border-radius:32px;aspect-ratio:4/5;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding-top:9%;
-  box-shadow:0 40px 80px -40px rgba(0,0,0,.35);
-  background:#3b3fc4 url(assets/wall/xe_blue.webp) 50% 40%/125% auto;animation:drift 22s ease-in-out infinite alternate}
-@keyframes drift{to{background-position:50% 62%}}
+/* Show: the phone over a still of the same sea, with a glass lens drifting across */
+.show{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+.show-copy p{font-size:18px;max-width:34ch}
+.stage{position:relative;border-radius:28px;aspect-ratio:4/5;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding-top:9%;background:#5a6a84;box-shadow:0 0 0 1px var(--line),0 40px 80px -40px rgba(0,0,0,.6)}
+.stage-sea{position:absolute;inset:0;width:100%;height:100%}
+.device{position:relative;width:56%;border-radius:34px;box-shadow:0 0 0 7px rgba(255,255,255,.12),0 0 0 8px rgba(255,255,255,.28),0 40px 80px -24px rgba(10,12,30,.75);transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1);animation:float 7s ease-in-out infinite}
 @keyframes float{50%{translate:0 -10px}}
-/* A glass lens drifting over the phone, like holding a drop of glass above it */
-.lens{position:absolute;z-index:2;width:132px;height:132px;border-radius:50%;left:var(--lx,62%);top:var(--ly,30%);translate:-50% -50%;pointer-events:none;
-  background:rgba(255,255,255,.04);animation:wander 16s ease-in-out infinite alternate;
-  box-shadow:inset 0 2px 1px -1px rgba(255,255,255,.95),inset 0 -2px 2px -1px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 14px 22px -14px rgba(255,255,255,.55),0 16px 34px -10px rgba(0,0,0,.45)}
+.lens{position:absolute;z-index:2;width:132px;height:132px;border-radius:50%;left:var(--lx,62%);top:var(--ly,30%);translate:-50% -50%;pointer-events:none;background:rgba(255,255,255,.04);animation:wander 16s ease-in-out infinite alternate;
+  box-shadow:inset 0 2px 1px -1px rgba(255,255,255,.95),inset 0 -2px 2px -1px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 14px 22px -14px rgba(255,255,255,.55),0 16px 34px -10px rgba(0,0,0,.5)}
 .lg-off .lens{background:rgba(255,255,255,.1)}
 .stage.follow .lens{animation:none;transition:left .25s ease-out,top .25s ease-out}
 @keyframes wander{0%{left:66%;top:24%}35%{left:38%;top:44%}70%{left:60%;top:64%}100%{left:40%;top:30%}}
-@media (max-width:860px){.lens{width:100px;height:100px}}
-.device{width:58%;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1);animation:float 7s ease-in-out infinite;border-radius:34px;box-shadow:0 0 0 7px rgba(255,255,255,.14),0 0 0 8px rgba(255,255,255,.3),0 40px 80px -24px rgba(10,12,60,.7)}
 @media (max-width:860px){
-  .hero{grid-template-columns:1fr;gap:40px;padding-top:32px}
-  .lead{font-size:18px}
+  .show{grid-template-columns:1fr;gap:32px}
   .stage{aspect-ratio:auto;height:min(118vw,560px)}
   .device{width:min(62%,300px)}
+  .lens{width:100px;height:100px}
 }
 
-
-/* Features: text, not cards */
+/* Features: plain text on the night water */
 .list{display:grid;grid-template-columns:repeat(3,1fr);gap:48px 40px}
-.list svg{width:28px;height:28px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:16px}
+.list svg{width:28px;height:28px;fill:none;stroke:var(--sea);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:16px}
 .list h3{font-size:19px;line-height:1.4;margin-bottom:8px}
-.list p{font-size:16px;line-height:1.7;color:var(--text);max-width:36ch}
+.list p{font-size:16px;line-height:1.75;max-width:36ch}
 @media (max-width:860px){.list{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.list{grid-template-columns:1fr;gap:36px}}
 
-/* Install: the one real sequence on the page */
-.install{position:relative;isolation:isolate;margin-top:120px;padding:96px 0;color:#fff;display:grid;grid-template-columns:1fr 1.4fr;gap:0 56px;align-items:start}
+/* Install: a full-width band of old paper, the one light area below the painting */
+.install{position:relative;isolation:isolate;margin-top:120px;padding:96px 0;color:var(--ink);display:grid;grid-template-columns:1fr 1.4fr;gap:0 56px;align-items:start}
+.install::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:var(--parch)}
+.install h2{color:var(--ink)}
 .install-head{grid-row:span 2}
 .install-head h2{margin-bottom:28px}
-.steps{list-style:none;counter-reset:s;display:grid;gap:0}
-.install::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:var(--night)}
-.install h2{color:#fff}
-.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px 0;border-top:1px solid rgba(255,255,255,.14);font-size:17px;color:#fff}
-.steps li:last-child{border-bottom:1px solid rgba(255,255,255,.14)}
-.steps li::before{content:counter(s);font-weight:600;color:var(--lilac);font-variant-numeric:tabular-nums}
-.note{margin-top:20px;font-size:15px;color:rgba(255,255,255,.62);max-width:48ch}
-.install :focus-visible{outline-color:#fff}
+.install .btn.light,.install .btn.dark{background:var(--ink);color:var(--parch)}
+.install .btn.light:hover,.install .btn.dark:hover{background:#000}
+.steps{list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px 0;border-top:1px solid rgba(27,24,32,.14);font-size:17px}
+.steps li:last-child{border-bottom:1px solid rgba(27,24,32,.14)}
+.steps li::before{content:counter(s);font-family:var(--serif);font-weight:600;font-size:20px;line-height:1.3;color:#5E7286}
+.note{margin-top:20px;font-size:15px;color:#5d5850;max-width:48ch}
+.install :focus-visible{outline-color:var(--ink)}
 @media (max-width:860px){.install{grid-template-columns:1fr}.install-head{grid-row:auto;margin-bottom:28px}}
 
 /* FAQ */
 .faq{max-width:760px}
 .qa details{border-top:1px solid var(--line)}
 .qa details:last-child{border-bottom:1px solid var(--line)}
-.qa summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;position:relative;font-weight:500;font-size:18px;color:var(--ink)}
+.qa summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;position:relative;font-weight:500;font-size:18px;color:var(--parch)}
 .qa summary::-webkit-details-marker{display:none}
-.qa summary:hover{color:var(--accent)}
-.qa details[open] summary{color:var(--accent)}
+.qa summary:hover,.qa details[open] summary{color:var(--sea)}
 .qa summary::after{content:"";position:absolute;right:6px;top:50%;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);transition:transform .2s}
 .qa details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
-.qa p{padding:0 40px 24px 0;color:var(--text);font-size:16px;line-height:1.75}
+.qa p{padding:0 40px 24px 0;font-size:16px;line-height:1.75}
 
 /* Footer */
-.foot{margin-top:120px;background:var(--surface);border-top:1px solid var(--line)}
+.foot{margin-top:120px;background:var(--deep);border-top:1px solid var(--line)}
 .foot-in{max-width:var(--wrap);margin:0 auto;padding:40px 24px calc(env(safe-area-inset-bottom) + 40px);display:grid;grid-template-columns:1fr auto;gap:12px 32px;font-size:15px;color:var(--soft)}
-.meaning b{color:var(--ink);font-weight:600;margin-right:6px}
+.meaning b{font-family:var(--serif);color:var(--parch);font-weight:600;margin-right:6px}
 .links{display:flex;gap:24px;flex-wrap:wrap}
 .links a{text-decoration:none;color:var(--text)}
-.links a:hover{color:var(--accent);text-decoration:underline}
+.links a:hover{color:var(--parch);text-decoration:underline}
 .credit{grid-column:1/-1;font-size:13px}
 @media (max-width:640px){.foot-in{grid-template-columns:1fr}}
 
-/* Motion: one soft entrance on load, then content rises into view once */
-html.js .rv{opacity:0;transform:translateY(18px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms)}
+/* Motion: one soft entrance, then content rises into view once */
+html.js .rv{opacity:0;transform:translateY(18px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms)}
 html.js .stage.rv{transform:translateY(24px) scale(.97)}
 html.js .rv.in{opacity:1;transform:none}
 .qa details::details-content{block-size:0;overflow:hidden;transition:block-size .3s ease,content-visibility .3s allow-discrete}
@@ -151,7 +169,7 @@ html.js .rv.in{opacity:1;transform:none}
 :root{interpolate-size:allow-keywords}
 @media (prefers-reduced-motion:reduce){
   html.js .rv{opacity:1;transform:none;transition:none}
-  .stage,.device,.lens{animation:none}
+  .device,.lens{animation:none}
   .device{transform:none}
   .qa details::details-content{transition:none}
 }
