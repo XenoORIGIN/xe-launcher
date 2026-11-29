@@ -60,15 +60,22 @@
   if (!still && stage && matchMedia("(hover: hover)").matches) {
     stage.addEventListener("pointermove", e => {
       const r = stage.getBoundingClientRect();
+      stage.classList.add("follow");
+      stage.style.setProperty("--lx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+      stage.style.setProperty("--ly", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
       const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
       stage.style.setProperty("--ry", (x * 10).toFixed(2) + "deg");
       stage.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg");
     });
-    stage.addEventListener("pointerleave", () => { stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg"); });
+    stage.addEventListener("pointerleave", () => { stage.classList.remove("follow"); stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg"); });
   }
 
-  const top = document.querySelector(".top");
-  const onScroll = () => top.classList.toggle("scrolled", scrollY > 8);
+  // The glass bar turns dark-tinted with white text while the deep band passes under it.
+  const top = document.querySelector(".top"), bar = top.querySelector(".bar"), band = document.querySelector(".install");
+  const onScroll = () => {
+    const b = bar.getBoundingClientRect(), r = band.getBoundingClientRect(), mid = b.top + b.height / 2;
+    top.classList.toggle("dark", mid > r.top && mid < r.bottom);
+  };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   fetch("https://api.github.com/repos/XenoORIGIN/xe-launcher/releases/latest", { headers: { Accept: "application/vnd.github+json" } })

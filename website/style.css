@@ -40,9 +40,21 @@ img{display:block;max-width:100%;height:auto}
 .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* Header */
-.top{position:sticky;top:0;z-index:10;background:rgba(244,245,247,.86);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
-.top.scrolled{border-bottom-color:var(--line)}
-.bar{max-width:var(--wrap);margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 24px 12px;display:flex;align-items:center;gap:24px}
+/* Liquid Glass: bends what is behind it (glass.js), no blur. Bright rim from the light above. */
+.lg{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 1px rgba(20,16,60,.07),0 12px 32px -14px rgba(20,16,60,.35)}
+
+/* Header: a floating glass bar the page scrolls under */
+.top{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;pointer-events:none;--fade:244,245,247}
+/* Scroll edge: what passes under the bar fades softly, so the glass bends it but the bar stays readable */
+.top::before{content:"";position:absolute;z-index:-1;inset:0 0 -28px;background:linear-gradient(rgba(var(--fade),.92) 45%,rgba(var(--fade),0));transition:background .3s}
+.top.dark{--fade:22,19,63}
+.bar{pointer-events:auto;max-width:980px;height:58px;margin:0 auto;padding:0 8px 0 18px;border-radius:999px;display:flex;align-items:center;gap:24px;background:rgba(255,255,255,.42);transition:background .3s}
+.lg-off .bar{background:rgba(255,255,255,.86)}
+.top.dark .bar{background:rgba(22,19,63,.3)}
+.lg-off .top.dark .bar{background:rgba(22,19,63,.86)}
+.top.dark .brand,.top.dark .nav a{color:#fff}
+.top.dark .btn.quiet{color:rgba(255,255,255,.78)}
+.brand,.nav a,.btn.quiet{transition:color .3s}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:18px;letter-spacing:-.01em}
 .brand img{border-radius:7px}
 .nav{display:flex;gap:28px;margin-left:auto;font-size:15px}
@@ -69,6 +81,14 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.18;letter-spacing:-.02em;max-wid
   background:#3b3fc4 url(assets/wall/xe_blue.webp) 50% 40%/125% auto;animation:drift 22s ease-in-out infinite alternate}
 @keyframes drift{to{background-position:50% 62%}}
 @keyframes float{50%{translate:0 -10px}}
+/* A glass lens drifting over the phone, like holding a drop of glass above it */
+.lens{position:absolute;z-index:2;width:132px;height:132px;border-radius:50%;left:var(--lx,62%);top:var(--ly,30%);translate:-50% -50%;pointer-events:none;
+  background:rgba(255,255,255,.04);animation:wander 16s ease-in-out infinite alternate;
+  box-shadow:inset 0 2px 1px -1px rgba(255,255,255,.95),inset 0 -2px 2px -1px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 14px 22px -14px rgba(255,255,255,.55),0 16px 34px -10px rgba(20,10,80,.5)}
+.lg-off .lens{background:rgba(255,255,255,.1)}
+.stage.follow .lens{animation:none;transition:left .25s ease-out,top .25s ease-out}
+@keyframes wander{0%{left:66%;top:24%}35%{left:38%;top:44%}70%{left:60%;top:64%}100%{left:40%;top:30%}}
+@media (max-width:860px){.lens{width:100px;height:100px}}
 .device{width:58%;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1);animation:float 7s ease-in-out infinite;border-radius:34px;box-shadow:0 0 0 7px rgba(255,255,255,.14),0 0 0 8px rgba(255,255,255,.3),0 40px 80px -24px rgba(10,12,60,.7)}
 @media (max-width:860px){
   .hero{grid-template-columns:1fr;gap:40px;padding-top:32px}
@@ -131,7 +151,7 @@ html.js .rv.in{opacity:1;transform:none}
 :root{interpolate-size:allow-keywords}
 @media (prefers-reduced-motion:reduce){
   html.js .rv{opacity:1;transform:none;transition:none}
-  .stage,.device{animation:none}
+  .stage,.device,.lens{animation:none}
   .device{transform:none}
   .qa details::details-content{transition:none}
 }
