@@ -93,7 +93,7 @@
   };
   // On a wide screen the phone stays beside the text and acts out each feature as you read it,
   // then steps aside before the paper band.
-  const rail = matchMedia("(min-width: 1100px) and (min-height: 620px)");
+  const rail = matchMedia("(min-width: 960px) and (min-height: 620px)");
   const stageEl = document.querySelector(".stage");
   const steps = [...document.querySelectorAll(".hero[data-scene], .show[data-scene], .list article[data-step]")];
   if ("IntersectionObserver" in window && stageEl) {

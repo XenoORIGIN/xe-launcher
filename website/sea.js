@@ -185,7 +185,7 @@
     const W = host.clientWidth, H = host.clientHeight;
     if (!W || !H) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const horizon = Math.round(Math.min(H * .4, innerHeight * (W < 700 ? .42 : W >= 1100 ? .44 : .5)));
+    const horizon = Math.round(Math.min(H * .4, innerHeight * (W < 700 ? .42 : W >= 960 ? .44 : .5)));
     seed = 7;
 
     const layer = (el, cls, z) => { el.className = "sea-l " + cls; el.style.zIndex = z; host.appendChild(el); return el; };
@@ -219,7 +219,7 @@
       wrap.appendChild(c);
       if (i === 1) {
         const ship = layer(document.createElement("div"), "ship", 5 + i * 2);
-        const wide = W >= 1100 && innerHeight >= 620;
+        const wide = W >= 960 && innerHeight >= 620;
         const sw = wide ? Math.min(W * .28, 480) : Math.min(W * (W < 700 ? .62 : .36), 440);
         ship.style.width = sw + "px"; ship.style.left = W * (W < 700 ? .5 : wide ? .55 : .56) - sw / 2 + "px";
         ship.style.top = top - sw * .655 + amp * .5 + "px";

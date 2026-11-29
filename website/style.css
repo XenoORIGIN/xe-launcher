@@ -279,15 +279,15 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
 @keyframes tod{0%,22%{filter:none}34%,58%{filter:brightness(.48) saturate(.75) hue-rotate(18deg)}70%,90%{filter:brightness(1.12) saturate(.7) hue-rotate(-28deg)}100%{filter:none}}
 
 /* Wide screens: the painting fills the window, and the phone stays beside the text all the way down the features */
-@media (min-width:1100px) and (min-height:620px){
-  :root{--dw:min(1240px,calc(100vw - 128px));--ph:min(76vh,720px);--rail:calc(var(--ph) * 9 / 19.3 + 120px)}
+@media (min-width:960px) and (min-height:620px){
+  :root{--dw:min(1240px,calc(100vw - 96px));--ph:min(76vh,720px);--rail:calc(var(--ph) * 9 / 19.3 + clamp(64px,8vw,120px))}
   .bar{max-width:var(--dw)}
-  .hero{min-height:max(680px,100svh)}
+  .hero{min-height:clamp(680px,100svh,1100px)}
   .hero-copy{max-width:var(--dw);padding:0 var(--rail) 8vh 0}
   .hero h1{font-size:max(88px,min(9.5vw,15vh,150px))}
   main{max-width:var(--dw);padding:0}
 
-  .stage{position:fixed;z-index:5;top:50%;right:max(64px,calc((100vw - 1240px) / 2));translate:0 -50%;height:var(--ph);width:auto;aspect-ratio:9/19.3;
+  .stage{position:fixed;z-index:5;top:50%;right:max(48px,calc((100vw - 1240px) / 2));translate:0 -50%;height:var(--ph);width:auto;aspect-ratio:9/19.3;
     background:none;box-shadow:none;border-radius:0;overflow:visible;transition:opacity .5s ease,translate .7s cubic-bezier(.2,.7,.2,1)}
   html.js .stage.rv{transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1),translate .7s cubic-bezier(.2,.7,.2,1)}
   .stage>.stage-sea{display:none}
@@ -296,14 +296,14 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
   .lens{transition:opacity .4s}
   .stage:not([data-scene=home]) .lens{opacity:0}
 
-  .show{display:flex;align-items:center;min-height:86vh;padding:0 var(--rail) 0 0}
+  .show{display:flex;align-items:center;min-height:min(86vh,860px);padding:0 var(--rail) 0 0}
   .show-copy h2{font-size:52px;max-width:14ch}
   .show-copy p{font-size:20px}
 
   .features{padding-right:var(--rail);padding-bottom:12vh}
   .features h2{font-size:52px;margin-bottom:0}
   .list{display:block}
-  .list article{min-height:74vh;display:flex;flex-direction:column;justify-content:center;padding:0;background:none;box-shadow:none;transition:opacity .5s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+  .list article{min-height:min(74vh,760px);display:flex;flex-direction:column;justify-content:center;padding:0;background:none;box-shadow:none;transition:opacity .5s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
   .list article:hover{transform:none;box-shadow:none}
   html.js .list article.rv.in:not(.on){opacity:.24}
   .list svg{width:56px;height:56px;border-radius:16px;padding:12px;margin-bottom:22px}
@@ -321,7 +321,7 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
   .stage[data-scene=wall] .screen .wall{animation:tod 10s ease-in-out infinite}
 }
 @media (prefers-reduced-motion:reduce){.pet svg,.stage :is(.apps,.dock) i,.stage .screen .wall{animation:none!important}}
-@media (min-width:1100px) and (min-height:620px) and (max-height:820px){
+@media (min-width:960px) and (min-height:620px) and (max-height:820px){
   .hero .lead{display:none}
   .tag{margin-top:18px}
   .cta{margin-top:24px}
