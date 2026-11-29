@@ -37,7 +37,27 @@
       g.lineWidth = .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * .04, y + l); g.stroke();
     }
     // two soft pink clouds high up
-    [[W * .12, horizon * .06, W * .1], [W * .74, horizon * .14, W * .14]].forEach(([cx, cy, r]) => puff(g, cx, cy, r, PINK, .7, 60));
+    const [pc, pg] = canvas(W, horizon, 1);
+    [[W * .12, horizon * .06, W * .1], [W * .74, horizon * .14, W * .14]].forEach(([cx, cy, r]) => puff(pg, cx, cy, r, PINK, .7, 60));
+    asciiCloud(pc, W < 700 ? 9 : 11, [176, 132, 140]);
+    g.drawImage(pc, 0, 0, W, horizon);
+  }
+
+  // Clouds written over in characters: denser cloud, heavier character. The grid divides the width exactly,
+  // so a cloud painted twice side by side still loops without a seam.
+  function asciiCloud(c, cell, ink, yMax) {
+    const g = c.getContext("2d"), w = c.width, h = c.height, cssW = parseFloat(c.style.width) || w, s = w / cssW;
+    const d = g.getImageData(0, 0, w, h).data, R = " .:-=+*#%";
+    const cols = Math.round(cssW / (cell * .62)), cw = cssW / cols * s, chh = cell * 1.05 * s, lim = (yMax || h / s) * s;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = `${(cell * s).toFixed(1)}px ${MONO}`; g.textBaseline = "top";
+    for (let y = 0; y + chh <= lim; y += chh) for (let x = 0; x < w - 1; x += cw) {
+      const i = (Math.floor(y + chh / 2) * w + Math.floor(x + cw / 2)) * 4, a = d[i + 3] / 255;
+      if (a < .22) continue;
+      const k = Math.min(R.length - 1, 1 + Math.floor((a - .22) / .78 * (R.length - 1)));
+      g.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${(.3 + a * .45).toFixed(2)})`;
+      g.fillText(R[k], x, y);
+    }
+    g.restore();
   }
 
   // A cluster of soft puffs, lit from above, flattened at [floor] if given.
@@ -195,7 +215,7 @@
 
     const bankH = 120, [bank, gb] = canvas(W * 2, bankH, dpr); paintCloudBank(gb, W, bankH - 22);
     const bankWrap = layer(document.createElement("div"), "bank", 2);
-    bankWrap.style.top = horizon - bankH + 22 + "px"; bankWrap.appendChild(bank);
+    bankWrap.style.top = horizon - bankH + 22 + "px"; asciiCloud(bank, W < 700 ? 8 : 10, [150, 128, 138], bankH - 34); bankWrap.appendChild(bank);
     bank.classList.add("drift"); bank.style.setProperty("--w", W + "px"); bank.style.animationDuration = "240s";
 
     // the open sea beneath everything
@@ -344,11 +364,27 @@
       const [row, h, base] = paintRow(W, top, amp, z, 1);
       g.drawImage(row, 0, top - base + amp * .4, W * 2, h);
     }
+    if (!c.classList.contains("wall")) { g.save(); g.translate(0, horizon); g.globalAlpha = .8; waterText(g, W, H - horizon, 0, 7, 16, .85); g.restore(); }
     const fade = g.createLinearGradient(0, H * .55, 0, H);
     fade.addColorStop(0, "rgba(21,19,26,0)"); fade.addColorStop(1, "rgba(21,19,26,.9)");
     g.fillStyle = fade; g.fillRect(0, 0, W, H);
   }
   window.xeSeaStill = paintStill;
+
+  // A strip of ASCII swell along the top of the footer, written twice so it can roll forever.
+  const strip = document.querySelector(".foot-sea span");
+  if (strip) {
+    let out = "";
+    for (let r = 0; r < 3; r++) {
+      let line = "";
+      for (let x = 0; x < 120; x++) {
+        const v = .5 + .4 * Math.sin(x / 120 * 6.283 * 6 + r * 1.9) + .1 * Math.sin(x / 120 * 6.283 * 17 + r * 3.3);
+        line += WAVE[Math.max(0, Math.min(WAVE.length - 1, Math.floor((v - .06) * 1.12 * WAVE.length)))];
+      }
+      out += line + line + "\n";
+    }
+    strip.textContent = out;
+  }
 
   // A night sky of small stars, a few brighter ones, for the sections below the painting.
   function paintStars(c) {

@@ -21,6 +21,7 @@
   --line:rgba(236,228,211,.12);
   --wrap:1120px;
   --serif:Trirong,Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{overflow-x:clip;background:var(--night);color:var(--text);font-family:Anuphan,system-ui,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:80px}
@@ -146,8 +147,8 @@ section{padding-top:120px}
 .qa summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;position:relative;font-weight:500;font-size:18px;color:var(--parch)}
 .qa summary::-webkit-details-marker{display:none}
 .qa summary:hover,.qa details[open] summary{color:var(--sea)}
-.qa summary::after{content:"";position:absolute;right:6px;top:50%;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);transition:transform .2s}
-.qa details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.qa summary::after{content:"[+]";position:absolute;right:0;top:50%;translate:0 -50%;font:500 15px/1 var(--mono);color:var(--sea)}
+.qa details[open] summary::after{content:"[-]"}
 .qa p{padding:0 40px 24px 0;font-size:16px;line-height:1.75}
 
 /* Footer */
@@ -198,8 +199,8 @@ main{position:relative}
   -webkit-mask:linear-gradient(transparent,#000 12%,#000 70%,transparent);mask:linear-gradient(transparent,#000 12%,#000 70%,transparent)}
 
 /* Section titles carry a small brushed wave */
-main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 10'%3E%3Cpath d='M1 6c5-5 9-5 14 0s9 5 14 0 9-5 14 0 9 5 14 0 4-3 6-2' fill='none' stroke='%239DB4C8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat}
-.install h2::after{filter:brightness(.55)}
+main h2::after{content:".-~^~-._.-~^~-.";display:block;margin-top:14px;font:600 18px/1 var(--mono);letter-spacing:.02em;color:var(--sea);white-space:pre}
+.install h2::after{color:#5E7286}
 
 /* The phone: Xenion over the same sea, its widgets real glass */
 .phone{position:relative;z-index:1;height:90%;aspect-ratio:9/19.3;container-type:inline-size;border-radius:46px;padding:9px;background:linear-gradient(145deg,#4a4550,#141218 40%,#2a2630);
@@ -236,8 +237,8 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
 /* Install band: old chart paper with a faint compass rose */
 .install::after{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);opacity:.35;mix-blend-mode:multiply;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .48 0 0 0 0 .38 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.rose{position:absolute;z-index:-1;right:-40px;top:50%;width:420px;translate:0 -50%;fill:none;stroke:#5E7286;stroke-width:.8;opacity:.18;pointer-events:none}
-@media (max-width:860px){.rose{width:300px;right:-110px;top:auto;bottom:-40px;translate:none}}
+.rose{position:absolute;z-index:-1;right:-20px;top:50%;translate:0 -50%;margin:0;font:500 26px/1.15 var(--mono);color:#5E7286;opacity:.28;pointer-events:none;white-space:pre}
+@media (max-width:860px){.rose{font-size:13px;right:-70px;top:36px;translate:none;opacity:.22}}
 
 /* Download paused while the app is in development */
 .soon{cursor:default}
@@ -334,3 +335,9 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
 
 /* Keep the words clear of the ASCII water behind them */
 .hero-copy :is(h1,p){text-shadow:0 1px 2px rgba(21,19,26,.55),0 0 18px rgba(21,19,26,.75)}
+
+/* Footer: a strip of ASCII swell rolling along its top edge */
+.foot-sea{overflow:hidden;height:52px;border-bottom:1px solid var(--line);-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.foot-sea span{display:block;width:max-content;padding-top:6px;font:500 13px/1.15 var(--mono);color:var(--sea);opacity:.55;white-space:pre;animation:roll 40s linear infinite}
+@keyframes roll{to{translate:-50% 0}}
+@media (prefers-reduced-motion:reduce){.foot-sea span{animation:none}}
