@@ -4,10 +4,10 @@
     navFeatures: "Features", navInstall: "Install", navFaq: "FAQ", downloadShort: "Download",
     name: "ξένιον, a gift given to a guest who has travelled far",
     title: "A Home screen as clear as glass, for Android",
-    lead: "Calm, tidy and see-through, with Liquid Glass over your wallpaper. Free, with no ads.",
+    lead: "Calm, tidy, and see-through: your wallpaper shows through Liquid Glass.",
     showTitle: "Glass that really bends the light",
     showText: "The dock, folders and widgets bend what's behind them at the edges, like a pane of glass resting on your wallpaper.",
-    download: "Download APK", req: "Android 10 or newer", version: "Latest %s",
+    download: "Download APK", dlSub: "Free, no ads", searchHint: "Search apps and the web", req: "Android 10 or newer", version: "Latest %s",
 
     featuresTitle: "Everything a Home screen should have",
     f1: "The dock, folders and widgets are clear glass that bends the wallpaper at its edges. On Android 13 and newer it's drawn on the GPU; older phones and battery saver get frosted glass.",
@@ -74,6 +74,14 @@
   }
 
   // The glass bar reads what it floats over: ink over the painted sky and the paper band, light over the night sea.
+  // The phone mock shows the real time and date.
+  const tick = () => {
+    const d = new Date(), t = d.toLocaleTimeString(lang === "en" ? "en-GB" : "th-TH", { hour: "2-digit", minute: "2-digit" });
+    document.querySelectorAll(".clock-now").forEach(e => (e.textContent = t));
+    document.querySelectorAll(".date-now").forEach(e => (e.textContent = d.toLocaleDateString(lang === "en" ? "en-GB" : "th-TH", { weekday: "long", day: "numeric", month: "long" })));
+  };
+  tick(); setInterval(tick, 15000); btn.addEventListener("click", tick);
+
   const top = document.querySelector(".top"), bar = top.querySelector(".bar"), band = document.querySelector(".install"), hero = document.querySelector(".hero");
   const onScroll = () => {
     const b = bar.getBoundingClientRect(), r = band.getBoundingClientRect(), h = hero.getBoundingClientRect(), mid = b.top + b.height / 2;

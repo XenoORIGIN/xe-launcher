@@ -115,56 +115,68 @@
     return [c, h, base];
   }
 
-  const SHIP = `<svg viewBox="0 0 420 330" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  const SHIP = `<svg viewBox="0 0 520 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
-  <linearGradient id="sl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBF9F4"/><stop offset=".45" stop-color="#ECE8E1"/><stop offset="1" stop-color="#BDB7B3"/></linearGradient>
-  <linearGradient id="sd" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F3EC"/><stop offset=".55" stop-color="#E0DBD4"/><stop offset="1" stop-color="#ACA6A4"/></linearGradient>
-  <filter id="paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter>
-  <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3542"/><stop offset="1" stop-color="#1c1a22"/></linearGradient>
+  <filter id="paint" x="-4%" y="-4%" width="108%" height="108%">
+    <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="5" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="1" seed="9" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .48  0 0 0 -.9 .55" result="gm"/>
+    <feComposite in="gm" in2="d" operator="in" result="tex"/>
+    <feBlend in="tex" in2="d" mode="multiply"/>
+  </filter>
+  <radialGradient id="sq0" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F3EEE6"/><stop offset="1" stop-color="#C4BBB2"/></radialGradient>
+  <radialGradient id="sq1" cx="36%" cy="32%" r="80%"><stop offset="0" stop-color="#FFFEFA"/><stop offset=".55" stop-color="#EEE8DF"/><stop offset="1" stop-color="#BAB1A8"/></radialGradient>
+  <radialGradient id="sq2" cx="34%" cy="30%" r="85%"><stop offset="0" stop-color="#FDFAF3"/><stop offset=".55" stop-color="#E9E2D7"/><stop offset="1" stop-color="#B0A69D"/></radialGradient>
+  <linearGradient id="fa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset=".6" stop-color="#EAE4DA"/><stop offset="1" stop-color="#B5ACA3"/></linearGradient>
+  <linearGradient id="jb" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFAF2"/><stop offset=".6" stop-color="#E6DFD4"/><stop offset="1" stop-color="#B1A89F"/></linearGradient>
+  <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3640"/><stop offset=".5" stop-color="#26212a"/><stop offset="1" stop-color="#15121a"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b99b62"/><stop offset=".5" stop-color="#e2c98f"/><stop offset="1" stop-color="#a7884f"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#FFD98A" stop-opacity=".9"/><stop offset="1" stop-color="#FFB24A" stop-opacity="0"/></radialGradient>
 </defs>
 <g filter="url(#paint)">
-<!-- standing rigging behind the sails -->
-<g stroke="#4a4452" stroke-width=".7" fill="none" opacity=".85">
-  <path d="M160 30 56 262M160 30 264 42M262 42 416 238M262 70 404 244M160 34 138 268M160 34 184 268M262 46 244 266M262 46 286 264"/>
-  <path d="M142 236h40M144 214h38M146 192h34M148 170h31M150 148h28M246 236h38M248 214h36M250 192h33M252 170h30M254 148h27" stroke-width=".45" opacity=".7"/>
+<g stroke="#433d48" stroke-width=".7" fill="none" opacity=".8">
+  <path d="M250 26 136 92M250 26 350 46M352 46 512 286M352 80 494 292M352 120 470 300M136 92 64 314M250 30 222 318M250 30 276 318M352 50 330 316M352 50 374 314M136 96 118 318M136 96 152 318"/>
+  <path d="M226 300h46M228 276h42M230 252h38M232 228h35M234 204h32M236 180h29M334 298h38M336 274h35M338 250h33M340 226h30M342 202h27" stroke-width=".45" opacity=".6"/>
 </g>
-<!-- spars -->
-<g stroke="#2f2a35" stroke-linecap="round" fill="none">
-  <path d="M170 272 159 22M272 270 261 34" stroke-width="3.2"/>
-  <path d="M350 262 418 236" stroke-width="3"/>
-  <path d="M168 248 46 254M270 250 176 255M164 122 82 96M268 134 194 112" stroke-width="2"/>
-  <path d="M120 74h80M132 46h56M222 86h82M236 58h54" stroke-width="2.2"/>
+<g stroke="#2a2530" stroke-linecap="round" fill="none">
+  <path d="M136 324 136 86M252 326 248 20M356 324 350 40" stroke-width="3.4"/>
+  <path d="M438 300 516 272M470 288 518 270" stroke-width="3"/>
+  <path d="M136 300 34 304M136 150 70 116" stroke-width="2.1"/>
+  <path d="M314.1 84L386.1 84 M300.5 116L396.5 116 M286.0 166L406.0 166 M268.9 228L416.9 228 M210.0 66L286.0 66 M194.2 102L298.2 102 M179.5 156L307.5 156 M162.2 222L318.2 222" stroke-width="2.3"/>
 </g>
-<!-- sails -->
-<g stroke="#9e978f" stroke-width=".8" stroke-linejoin="round">
-  <path d="M163 124 84 98Q58 172 52 250Q110 260 167 247Z" fill="url(#sl)"/>
-  <path d="M267 136 196 114Q180 182 178 252Q224 260 269 250Z" fill="url(#sl)"/>
-  <path d="M122 76 198 76Q208 98 212 120Q162 129 110 120Q114 98 122 76Z" fill="url(#sl)"/>
-  <path d="M134 48 186 48Q194 60 198 72Q160 78 122 72Q128 60 134 48Z" fill="url(#sl)"/>
-  <path d="M224 88 302 88Q312 110 314 132Q262 141 214 132Q218 110 224 88Z" fill="url(#sl)"/>
-  <path d="M238 60 288 60Q296 72 300 84Q262 90 226 84Q232 72 238 60Z" fill="url(#sl)"/>
-  <path d="M266 52 412 238Q340 236 284 248Q290 150 266 52Z" fill="url(#sd)"/>
-  <path d="M268 104 370 252Q328 250 288 254Q292 180 268 104Z" fill="url(#sd)" opacity=".96"/>
+<g stroke="#968d85" stroke-width=".7" stroke-linejoin="round">
+  <path d="M136 152 72 118Q46 210 40 300Q92 310 138 300Z" fill="url(#fa)"/>
+  <path d="M136 96 112 120Q102 132 98 146L134 148Z" fill="url(#fa)"/>
+  <path d="M216.0 66L280.0 66Q285.4 81.0 286.0 96Q246.0 101.4 206.0 96Q210.6 81.0 216.0 66Z" fill="url(#sq0)"/>
+<path d="M200.2 102L292.2 102Q300.3 126.0 297.2 150Q243.2 158.1 189.2 150Q192.1 126.0 200.2 102Z" fill="url(#sq1)"/>
+<path d="M185.5 156L301.5 156Q312.3 187.0 305.5 218Q239.5 228.8 173.5 218Q174.7 187.0 185.5 156Z" fill="url(#sq2)"/>
+<path d="M168.2 222L312.2 222Q325.7 259.0 315.2 296Q235.2 309.5 155.2 296Q154.7 259.0 168.2 222Z" fill="url(#sq2)"/>
+<path d="M320.1 84L380.1 84Q385.5 97.0 386.1 110Q348.1 115.4 310.1 110Q314.7 97.0 320.1 84Z" fill="url(#sq0)"/>
+<path d="M306.5 116L390.5 116Q398.6 138.0 395.5 160Q345.5 168.1 295.5 160Q298.4 138.0 306.5 116Z" fill="url(#sq1)"/>
+<path d="M292.0 166L400.0 166Q410.8 195.0 404.0 224Q342.0 234.8 280.0 224Q281.2 195.0 292.0 166Z" fill="url(#sq2)"/>
+<path d="M274.9 228L410.9 228Q424.4 263.0 413.9 298Q337.9 311.5 261.9 298Q261.4 263.0 274.9 228Z" fill="url(#sq2)"/>
+  <path d="M354 70 514 268Q440 270 386 296Q382 180 354 70Z" fill="url(#jb)"/>
+  <path d="M354 112 490 284Q430 286 378 304Q376 210 354 112Z" fill="url(#jb)"/>
+  <path d="M354 156 454 298Q412 302 370 312Q370 236 354 156Z" fill="url(#jb)"/>
 </g>
-<!-- seams and the belly shadow of each sail -->
-<g stroke="#8d867f" stroke-width=".5" opacity=".35" fill="none">
-  <path d="M146 118Q122 180 120 252M128 112Q102 178 98 254M110 106Q84 176 78 252"/>
-  <path d="M250 130Q234 190 234 254M232 124Q214 186 212 255"/>
-  <path d="M148 76Q150 98 146 124M172 76Q176 98 176 124M250 88Q252 110 248 136M276 88Q280 110 280 136"/>
-  <path d="M300 96Q306 170 296 247M330 134Q330 190 316 245"/>
-</g>
-<path d="M58 238Q110 248 165 236L166 246Q110 258 53 250Z" fill="#7d766f" opacity=".25"/>
-<!-- hull -->
-<path d="M52 262Q210 282 358 260L364 264Q354 288 330 296L86 298Q62 292 52 262Z" fill="url(#hl)"/>
-<path d="M54 266Q210 286 360 263" stroke="#d8d2c4" stroke-width="3.2" fill="none"/>
-<g fill="#26222c"><rect x="96" y="268" width="7" height="3.2"/><rect x="128" y="271" width="7" height="3.2"/><rect x="160" y="272.6" width="7" height="3.2"/><rect x="192" y="273.4" width="7" height="3.2"/><rect x="224" y="273.2" width="7" height="3.2"/><rect x="256" y="272" width="7" height="3.2"/><rect x="288" y="269.6" width="7" height="3.2"/></g>
-<path d="M52 261Q210 280 358 259" stroke="#8b8796" stroke-width="1" fill="none"/>
-<path d="M300 296Q340 294 362 268" stroke="#f1eee6" stroke-width="2.4" fill="none" opacity=".7"/>
-<!-- colours: ensign at the gaff, streamers at the mastheads -->
-<path d="M84 97 60 92Q56 100 60 108L84 104Z" fill="#E9E4DA" stroke="#9e978f" stroke-width=".5"/>
-<path d="M60 92 72 94.5V105.6L60 108Q56 100 60 92Z" fill="#5E7FAE"/>
-<path d="M159 22Q138 18 122 24Q136 22 150 26Q140 26 130 30Q146 28 159 27Z" fill="#EDEBE7"/>
-<path d="M261 34Q244 30 232 35Q244 34 254 38Q246 38 238 41Q250 40 261 39Z" fill="#6E8DB8"/>
+<g stroke="#7e756d" stroke-width=".5" opacity=".38" fill="none"><path d="M336.6 86Q331.6 97.0 332.0 114.2 M350.1 86Q350.1 97.0 349.1 116.0 M363.6 86Q368.6 97.0 366.2 114.2 M329.6 118Q324.2 138.0 325.0 164.2 M348.5 118Q348.5 138.0 347.5 166.0 M367.4 118Q372.8 138.0 370.0 164.2 M321.7 168Q315.9 195.0 317.1 228.2 M346.0 168Q346.0 195.0 345.0 230.0 M370.3 168Q376.1 195.0 372.9 228.2 M312.3 230Q306.0 263.0 307.7 302.2 M342.9 230Q342.9 263.0 341.9 304.0 M373.5 230Q379.8 263.0 376.1 302.2 M233.6 68Q228.6 81.0 229.0 100.2 M248.0 68Q248.0 81.0 247.0 102.0 M262.4 68Q267.4 81.0 265.0 100.2 M225.5 104Q220.0 126.0 220.9 154.2 M246.2 104Q246.2 126.0 245.2 156.0 M266.9 104Q272.4 126.0 269.5 154.2 M217.4 158Q211.4 187.0 212.8 222.2 M243.5 158Q243.5 187.0 242.5 224.0 M269.6 158Q275.6 187.0 272.2 222.2 M207.8 224Q201.3 259.0 203.2 300.2 M240.2 224Q240.2 259.0 239.2 302.0 M272.6 224Q279.1 259.0 275.2 300.2"/>
+  <path d="M120 140Q96 220 94 302M102 130Q76 214 72 302M84 124Q60 208 56 302"/></g>
+<path d="M30 318Q250 346 446 300L452 304Q444 336 414 350L92 356Q50 346 30 318Z" fill="url(#hull)"/>
+<path d="M28 312Q250 340 448 296L450 302Q250 346 30 318Z" fill="#4f4754"/>
+<path d="M33 324Q250 352 446 306" stroke="url(#band)" stroke-width="5" fill="none"/>
+<g fill="#1a161e" stroke="#e2c98f" stroke-width=".6"><rect x="70" y="328.5" width="8" height="4"/><rect x="104" y="332.3" width="8" height="4"/><rect x="138" y="335.0" width="8" height="4"/><rect x="172" y="336.6" width="8" height="4"/><rect x="206" y="337.3" width="8" height="4"/><rect x="240" y="337.1" width="8" height="4"/><rect x="274" y="335.9" width="8" height="4"/><rect x="308" y="333.8" width="8" height="4"/><rect x="342" y="330.6" width="8" height="4"/><rect x="376" y="326.2" width="8" height="4"/><rect x="408" y="320.9" width="8" height="4"/></g>
+<g stroke="#5a5260" stroke-width=".5" opacity=".6" fill="none"><path d="M36 334Q250 360 440 316M44 342Q250 366 432 326"/></g>
+<path d="M30 318 22 300 40 296 46 316Z" fill="#2c2731"/>
+<g fill="#FFD27A"><rect x="27" y="303" width="4" height="5"/><rect x="34" y="302" width="4" height="5"/></g>
+<circle cx="30" cy="292" r="9" fill="url(#glow)"/><circle cx="30" cy="292" r="1.8" fill="#FFE7B0"/>
+<path d="M446 300Q462 296 468 284Q466 300 452 306Z" fill="#d6c08a"/>
+<path d="M378 352Q420 348 450 312Q440 340 404 356Z" fill="#f4f1e8" opacity=".75"/>
+<path d="M300 356Q360 356 412 350" stroke="#f4f1e8" stroke-width="2" opacity=".55" fill="none"/>
+<path d="M70 116 44 108Q40 118 44 128L70 124Z" fill="#E9E4DA" stroke="#968d85" stroke-width=".5"/><path d="M44 108 56 111V125.6L44 128Q40 118 44 108Z" fill="#5E7FAE"/>
+<path d="M248 20Q220 14 196 22Q216 19 236 25Q222 26 206 31Q228 28 248 27Z" fill="#EDEBE7"/>
+<path d="M350 40Q328 35 312 41Q328 39 342 44Q330 45 318 49Q336 46 350 46Z" fill="#6E8DB8"/>
+<path d="M136 86Q120 82 108 87Q120 86 130 90Q122 91 114 94Q126 92 136 92Z" fill="#EDEBE7"/>
 </g>
 </svg>`;
 
@@ -207,9 +219,9 @@
       wrap.appendChild(c);
       if (i === 1) {
         const ship = layer(document.createElement("div"), "ship", 5 + i * 2);
-        const sw = Math.min(W * (W < 700 ? .5 : .32), 380);
-        ship.style.width = sw + "px"; ship.style.left = W * .52 - sw / 2 + "px";
-        ship.style.top = top - sw * .62 + amp * .5 + "px";
+        const sw = Math.min(W * (W < 700 ? .62 : .36), 440);
+        ship.style.width = sw + "px"; ship.style.left = W * (W < 700 ? .5 : .56) - sw / 2 + "px";
+        ship.style.top = top - sw * .655 + amp * .5 + "px";
         ship.innerHTML = SHIP;
       }
     }
@@ -225,7 +237,7 @@
     c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
     const g = c.getContext("2d"); g.scale(dpr, dpr);
     seed = 31;
-    const horizon = Math.round(H * .3);
+    const horizon = Math.round(H * (+c.dataset.horizon || .3));
     const [sky, gs] = canvas(W, horizon + 4, 1); paintSky(gs, W, H, horizon); g.drawImage(sky, 0, 0, W, horizon + 4);
     const [bank, gb] = canvas(W * 2, 90, 1); paintCloudBank(gb, W, 68); g.drawImage(bank, 0, horizon - 68, W * 2, 90);
     g.fillStyle = "#5a6a84"; g.fillRect(0, horizon, W, H - horizon);
@@ -241,8 +253,24 @@
   }
   window.xeSeaStill = paintStill;
 
+  // A night sky of small stars, a few brighter ones, for the sections below the painting.
+  function paintStars(c) {
+    const W = c.clientWidth, H = c.clientHeight; if (!W || !H) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+    const g = c.getContext("2d"); g.scale(dpr, dpr); seed = 99;
+    const n = Math.round(W * H / 2600);
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * W, y = Math.pow(rnd(), 1.4) * H, r = rnd() < .06 ? 1.3 + rnd() : .35 + rnd() * .6;
+      g.fillStyle = `rgba(236,228,211,${(.25 + rnd() * .6) * (1 - y / H * .7)})`;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      if (r > 1.3) { g.fillStyle = "rgba(236,228,211,.08)"; g.beginPath(); g.arc(x, y, r * 4, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+
   build();
   document.querySelectorAll(".stage-sea").forEach(paintStill);
+  document.querySelectorAll(".stars").forEach(paintStars);
   let t, lastW = host.clientWidth;
   addEventListener("resize", () => {
     clearTimeout(t);

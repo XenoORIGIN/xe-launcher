@@ -37,18 +37,19 @@
     <h1 class="rv">Xenion</h1>
     <p class="name rv" style="--d:80ms" data-i18n="name">ξένιον ของขวัญที่มอบให้แขกผู้เดินทางมาถึง</p>
     <p class="tag rv" style="--d:160ms" data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก สำหรับ Android</p>
-    <p class="lead rv" style="--d:220ms" data-i18n="lead">เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์แบบ Liquid Glass ใช้ฟรี ไม่มีโฆษณา</p>
+    <p class="lead rv" style="--d:220ms" data-i18n="lead">เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์ของคุณผ่านกระจก Liquid Glass</p>
     <div class="cta rv" style="--d:300ms">
-      <a id="download" class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
-        <span data-i18n="download">ดาวน์โหลด APK</span>
+      <a id="download" class="dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
+        <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="dlSub">ฟรี ไม่มีโฆษณา</small></span>
       </a>
-      <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span> <span id="version"></span></p>
+      <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span><span id="version"></span></p>
     </div>
   </div>
 </section>
 
 <main>
+  <canvas class="stars" aria-hidden="true"></canvas>
   <section class="show">
     <div class="show-copy">
       <h2 class="rv" data-i18n="showTitle">กระจกที่หักเหแสงจริง</h2>
@@ -56,7 +57,31 @@
     </div>
     <figure class="stage rv" style="--d:120ms">
       <canvas class="stage-sea" aria-hidden="true"></canvas>
-      <img class="device" src="assets/shot-widgets.webp" alt="Xenion home screen with glass widgets" width="585" height="1266">
+      <div class="phone" role="img" aria-label="Xenion home screen: glass widgets and icons over a painted sea">
+        <div class="screen">
+          <canvas class="stage-sea wall" data-horizon=".44" aria-hidden="true"></canvas>
+          <div class="status"><span class="clock-now">18:42</span><span class="sys"><i></i><i></i><b></b></span></div>
+          <div class="w-clock lg" data-bezel="16"><span class="clock-now big">18:42</span><span class="date-now">วันอาทิตย์ 29 พฤศจิกายน</span></div>
+          <div class="w-search lg" data-bezel="12"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><span data-i18n="searchHint">ค้นหาแอปและเว็บ</span></div>
+          <ul class="apps">
+            <li><i><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2"/></svg></i>Phone</li>
+            <li><i><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg></i>Messages</li>
+            <li><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-2h3L15 7"/></svg></i>Camera</li>
+            <li><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></svg></i>Photos</li>
+            <li><i><svg viewBox="0 0 24 24"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></i>Maps</li>
+            <li><i><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></i>Music</li>
+            <li><i><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Mail</li>
+            <li><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></i>Settings</li>
+          </ul>
+          <div class="dots"><b></b><i></i><i></i></div>
+          <div class="dock lg" data-bezel="16">
+            <i><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-2h3L15 7"/></svg></i>
+          </div>
+        </div>
+      </div>
       <span class="lens lg" data-bezel="60" data-zoom="1.35" aria-hidden="true"></span>
     </figure>
   </section>
@@ -98,11 +123,12 @@
   </section>
 
   <section class="install" id="install">
+    <svg class="rose" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="14"/><path d="M100 4 112 88 196 100 112 112 100 196 88 112 4 100 88 88Z"/><path d="M100 30 106 94 170 100 106 106 100 170 94 106 30 100 94 94Z" transform="rotate(45 100 100)"/><path d="M100 4v192M4 100h192"/></svg>
     <div class="install-head rv">
       <h2 data-i18n="installTitle">วิธีติดตั้ง</h2>
-      <a class="btn light" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
-        <span data-i18n="download">ดาวน์โหลด APK</span>
+      <a class="dl ink" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
+        <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="req">Android 10 ขึ้นไป</small></span>
       </a>
     </div>
     <ol class="steps rv" style="--d:100ms">
