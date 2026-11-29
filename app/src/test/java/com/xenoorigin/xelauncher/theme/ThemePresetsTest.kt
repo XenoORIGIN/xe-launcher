@@ -16,10 +16,9 @@ class ThemePresetsTest {
             "xe_black", "garden_glass", "blossom_glass", "city_night", "xe_blue", "aurora", "sunset", "mono_wave", "ocean", "violet_glass", "ember", "rose", "mint",
             "liquid_azure", "frost_aurora", "chrome_night",
         ).inOrder()
-        // The website (not updated yet) lists the same themes in the same order, plus the retired "nothing" theme.
-        val site = java.io.File("../website/play.js").readText()
-        val ids = Regex("""\{ id: "([a-z_]+)", name""").findAll(site.substringAfter("const THEMES").substringBefore("];")).map { it.groupValues[1] }.toList()
-        assertThat(ids.filter { it != "nothing" }).containsExactlyElementsIn(XeThemes.map { it.id }).inOrder()
+        // The website no longer lists themes, but it states how many there are: keep that number true.
+        val site = java.io.File("../website/index.html").readText()
+        assertThat(site).contains("ธีมสำเร็จรูป ${XeThemes.size} แบบ")
     }
 
     @Test fun everyThemeUsesARealWallpaper() {
