@@ -76,7 +76,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,4.2vw,46px);lin
 .sea .drift{display:block;animation:drift 60s linear infinite;will-change:transform}
 .sea .ship{transform-origin:50% 88%;animation:rock 4.4s ease-in-out infinite,heave 11s ease-in-out infinite}
 .sea .ship svg{display:block;width:100%;height:auto;filter:saturate(.85) contrast(.94) drop-shadow(0 2px 2px rgba(30,30,50,.25))}
-.sea .ascii{opacity:.75;-webkit-mask:linear-gradient(transparent,#000 34%,#000 58%,rgba(0,0,0,.22) 92%);mask:linear-gradient(transparent,#000 34%,#000 58%,rgba(0,0,0,.22) 92%)}
+.sea .ascii{opacity:.9;-webkit-mask:linear-gradient(transparent,#000 10%,#000 62%,rgba(0,0,0,.3) 94%);mask:linear-gradient(transparent,#000 10%,#000 62%,rgba(0,0,0,.3) 94%)}
 .sea .fade{top:auto;right:0;bottom:0;height:62%;background:linear-gradient(rgba(21,19,26,0),rgba(21,19,26,.55) 45%,var(--night) 92%)}
 .sea .grain{right:0;bottom:0;opacity:.22;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes drift{to{transform:translateX(calc(-1 * var(--w)))}}
@@ -331,3 +331,6 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
   .cta{margin-top:24px}
   .hero-copy{padding-bottom:6vh}
 }
+
+/* Keep the words clear of the ASCII water behind them */
+.hero-copy :is(h1,p){text-shadow:0 1px 2px rgba(21,19,26,.55),0 0 18px rgba(21,19,26,.75)}

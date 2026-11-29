@@ -227,10 +227,17 @@
       }
     }
     // The near water is also written out in characters, rising out of the paint toward the viewer.
-    const aTop = Math.round(horizon + (H - horizon) * .16), aH = H - aTop;
+    const aTop = Math.round(horizon - 4), aH = H - aTop;
     const [ac, ag] = canvas(W, aH, Math.min(dpr, 1.25));
     layer(ac, "ascii", 41); ac.style.top = aTop + "px";
-    ascii = { g: ag, W, H: aH }; drawAscii(performance.now() / 1000);
+    ascii = { g: ag, W, H: aH };
+    // ASCII rain over the painted sky, the same slant as the painted streaks
+    const [rc, rg] = canvas(W, horizon, Math.min(dpr, 1.25));
+    layer(rc, "rain", 3);
+    const drops = [];
+    for (let i = 0, n = Math.round(W / 7); i < n; i++) drops.push([rnd() * W, rnd() * horizon, 40 + rnd() * 70, rnd()]);
+    rain = { g: rg, W, H: horizon, drops };
+    drawAscii(performance.now() / 1000);
     layer(document.createElement("div"), "fade", 40);
     layer(document.createElement("div"), "grain", 41);
     host.classList.toggle("still", still);
@@ -239,7 +246,7 @@
   // ASCII water: rows of characters whose crests roll like the painted swell. Far rows are small and
   // tightly spaced, near rows large; each crest picks a heavier character, foam on top.
   const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
-  const WAVE = " .-~=*";
+  const WAVE = " .,-~=+*#";
   function rows(H, min, max, fn) {
     for (let y = 0, r = 0; y < H; r++) {
       const z = y / H, size = lerp(min, max, z * z * .6 + z * .4);
@@ -258,17 +265,26 @@
       const cw = size * .62, shift = (t * lerp(4, 22, z)) % cw;
       for (let x = -shift; x < W; x += cw) {
         const v = swell(x + t * lerp(4, 22, z), z, r, t);
-        const k = Math.max(0, Math.min(WAVE.length - 1, Math.floor((v - .28) * 1.35 * WAVE.length)));
+        const k = Math.max(0, Math.min(WAVE.length - 1, Math.floor((v - .06) * 1.12 * WAVE.length)));
         if (!k) continue;
-        const crest = k >= WAVE.length - 2;
+        const crest = k >= WAVE.length - 3;
         g.fillStyle = crest ? `rgba(236,228,211,${(alpha * (.6 + z * .3)).toFixed(3)})` : `rgba(157,180,200,${(alpha * (.3 + v * .45)).toFixed(3)})`;
         g.fillText(WAVE[k], x, y);
       }
     });
   }
-  let ascii = null;
+  let ascii = null, rain = null;
   function drawAscii(t) {
     if (!ascii) return;
+    if (rain) {
+      const { g, W, H, drops } = rain;
+      g.clearRect(0, 0, W, H); g.textBaseline = "top"; g.font = `12px ${MONO}`;
+      for (const [x0, y0, sp, k] of drops) {
+        const y = (y0 + t * sp) % H, x = ((x0 - y * .18) % W + W) % W;
+        g.fillStyle = `rgba(92,94,128,${(.22 + k * .3) * Math.min(1, (H - y) / 40)})`;
+        g.fillText(k < .55 ? "'" : k < .85 ? "/" : ",", x, y);
+      }
+    }
     const { g, W, H } = ascii;
     g.clearRect(0, 0, W, H);
     waterText(g, W, H, t, W < 700 ? 9 : 11, W < 700 ? 22 : 30, .85);
