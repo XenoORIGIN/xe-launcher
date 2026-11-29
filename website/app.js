@@ -1,7 +1,7 @@
 (() => {
   // Thai lives in the page; English is swapped in from here.
   const EN = {
-    navFeatures: "Features", navInstall: "Install", navFaq: "FAQ", downloadShort: "Download",
+    navFeatures: "Features", navInstall: "Install", navFaq: "FAQ", downloadShort: "Download", inDev: "In Dev",
     name: "ξένιον, a gift given to a guest who has travelled far",
     title: "A Home screen as clear as glass, for Android",
     lead: "Calm, tidy, and see-through: your wallpaper shows through Liquid Glass.",
