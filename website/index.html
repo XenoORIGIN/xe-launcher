@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/icon.png">
 <link rel="preload" href="assets/fonts/anuphan-thai-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
 
@@ -33,9 +34,9 @@
 <main>
   <section class="hero">
     <div class="hero-copy">
-      <h1 data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก</h1>
-      <p class="lead" data-i18n="lead">Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์แบบ Liquid Glass ใช้ฟรี ไม่มีโฆษณา</p>
-      <div class="cta">
+      <h1 class="rv" data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก</h1>
+      <p class="lead rv" style="--d:90ms" data-i18n="lead">Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์แบบ Liquid Glass ใช้ฟรี ไม่มีโฆษณา</p>
+      <div class="cta rv" style="--d:180ms">
         <a id="download" class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
           <span data-i18n="download">ดาวน์โหลด APK</span>
@@ -43,50 +44,41 @@
         <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span> <span id="version"></span></p>
       </div>
     </div>
-    <figure class="stage">
+    <figure class="stage rv" style="--d:120ms">
       <img class="device" src="assets/shot-widgets.webp" alt="Xenion home screen with glass widgets" width="585" height="1266">
     </figure>
   </section>
 
-  <section class="screens" aria-labelledby="screens-h">
-    <h2 id="screens-h" class="vh" data-i18n="screensTitle">ภาพหน้าจอ</h2>
-    <ul class="rail">
-      <li><img src="assets/shot-home.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capHome">หน้าโฮมและ Dock</p></li>
-      <li><img src="assets/shot-drawer.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capDrawer">แอปแยกตามหมวด</p></li>
-      <li><img src="assets/shot-folder.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capFolder">โฟลเดอร์</p></li>
-      <li><img src="assets/shot-settings.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capSettings">ตั้งค่า</p></li>
-    </ul>
-  </section>
 
   <section class="features" id="features">
-    <h2 data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
+    <h2 class="rv" data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
     <div class="list">
-      <article>
+      <article class="rv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 9c1.5-1.5 3.5-2 5-1.5"/></svg>
         <h3>Liquid Glass</h3>
         <p data-i18n="f1">Dock โฟลเดอร์ และวิดเจ็ตเป็นกระจกใสที่บิดภาพพื้นหลังตามขอบ บน Android 13 ขึ้นไปวาดด้วย GPU ส่วนเครื่องรุ่นเก่ากว่าหรือตอนประหยัดแบตจะเป็นกระจกฝ้า</p>
       </article>
-      <article>
+      <article class="rv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
         <h3 data-i18n="f2t">แอปแยกหมวดให้เอง</h3>
         <p data-i18n="f2">ปัดขึ้นเพื่อดูแอปทั้งหมด จัดเป็นหมวดให้อัตโนมัติ เปลี่ยนชื่อ เรียงลำดับ หรือซ่อนหมวดได้ ค้นหาแอปได้แม้พิมพ์ผิดหรือลืมเปลี่ยนภาษาแป้น</p>
       </article>
-      <article>
+      <article class="rv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="14" rx="3"/><rect x="16" y="5" width="5" height="6" rx="2"/><rect x="16" y="13" width="5" height="6" rx="2"/></svg>
         <h3 data-i18n="f3t">วิดเจ็ต</h3>
         <p data-i18n="f3">นาฬิกา ปฏิทิน ค้นหา แบตเตอรี่ โน้ต และ Termi สัตว์เลี้ยงพิกเซล ปรับขนาดได้ตั้งแต่ 1×1 ถึง 4×4 และใช้วิดเจ็ตของแอปอื่นได้ด้วย</p>
       </article>
-      <article>
+      <article class="rv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/></svg>
         <h3 data-i18n="f4t">ไอคอนและธีม</h3>
         <p data-i18n="f4">ไอคอนกระจก ขาวดำ หรือแบบต้นฉบับ เลือกได้ 5 ทรง มีธีมสำเร็จรูป 16 แบบ เปลี่ยนวอลเปเปอร์และไอคอนพร้อมกันในแตะเดียว</p>
       </article>
-      <article>
+      <article class="rv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-4 3 3 4-5 5 6"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
         <h3 data-i18n="f5t">วอลเปเปอร์</h3>
         <p data-i18n="f5">ท้องฟ้าที่เปลี่ยนตามเวลาจริง ภาพ ASCII 7 ฉาก หรือใช้รูปของคุณเอง ปรับความมืดและความเบลอได้ ตั้งเป็นหน้าโฮมหรือหน้าล็อกก็ได้</p>
       </article>
-      <article>
+      <article class="rv">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>
         <h3 data-i18n="f6t">อัปเดตง่าย</h3>
         <p data-i18n="f6">มีเวอร์ชันใหม่ แอปจะแจ้งเตือนให้ ติดตั้งทับของเดิมได้เลย การตั้งค่าไม่หาย เจอปัญหาก็ส่งรายงานทางอีเมลได้จากในแอป</p>
@@ -95,24 +87,24 @@
   </section>
 
   <section class="install" id="install">
-    <div class="install-head">
+    <div class="install-head rv">
       <h2 data-i18n="installTitle">วิธีติดตั้ง</h2>
       <a class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
         <span data-i18n="download">ดาวน์โหลด APK</span>
       </a>
     </div>
-    <ol class="steps">
+    <ol class="steps rv" style="--d:100ms">
       <li data-i18n="s1">กดดาวน์โหลด APK แล้วเปิดไฟล์</li>
       <li data-i18n="s2">อนุญาตให้เบราว์เซอร์ “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง</li>
       <li data-i18n="s3">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือก Xenion</li>
     </ol>
-    <p class="note" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
+    <p class="note rv" style="--d:160ms" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
   </section>
 
   <section class="faq" id="faq">
-    <h2 data-i18n="faqTitle">คำถามที่พบบ่อย</h2>
-    <div class="qa">
+    <h2 class="rv" data-i18n="faqTitle">คำถามที่พบบ่อย</h2>
+    <div class="qa rv" style="--d:80ms">
       <details><summary data-i18n="q1">มือถือเตือนว่าแอปไม่ปลอดภัย</summary><p data-i18n="a1">มือถือจะเตือนทุกแอปที่ไม่ได้มาจาก Play Store กด “ติดตั้งต่อ” ได้เลย Xenion ไม่ขอสิทธิ์อ่านข้อมูลส่วนตัว และโค้ดทั้งหมดเปิดให้ดูบน GitHub</p></details>
       <details><summary data-i18n="q2">อยากกลับไปใช้หน้าโฮมเดิม</summary><p data-i18n="a2">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือกหน้าโฮมเดิม บน Samsung คือ One UI Home</p></details>
       <details><summary data-i18n="q3">เปลืองแบตไหม</summary><p data-i18n="a3">กระจกใช้แรงเครื่องบ้าง ถ้าอยากประหยัด เลือกคุณภาพกระจกเป็น “ประหยัด” ในหน้ารูปลักษณ์ และปิดแสงขยับตามการเอียง</p></details>

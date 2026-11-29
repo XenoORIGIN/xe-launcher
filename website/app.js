@@ -5,7 +5,7 @@
     title: "A Home screen as clear as glass",
     lead: "Xenion turns your Android Home screen into something calm, tidy and see-through, with Liquid Glass over your wallpaper. Free, with no ads.",
     download: "Download APK", req: "Android 10 or newer", version: "Latest %s",
-    screensTitle: "Screenshots", capHome: "Home and dock", capDrawer: "Apps by category", capFolder: "Folders", capSettings: "Settings",
+
     featuresTitle: "Everything a Home screen should have",
     f1: "The dock, folders and widgets are clear glass that bends the wallpaper at its edges. On Android 13 and newer it's drawn on the GPU; older phones and battery saver get frosted glass.",
     f2t: "Apps sorted for you", f2: "Swipe up to see every app, sorted into categories automatically. Rename, reorder or hide categories. Search finds apps even with typos or the wrong keyboard language.",
@@ -44,6 +44,28 @@
   }
   btn.addEventListener("click", () => { lang = lang === "en" ? "th" : "en"; try { localStorage.setItem("xe-lang", lang); } catch (e) {} apply(); });
   apply();
+
+  // Content rises into view once; features follow each other in a short wave.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const items = [...document.querySelectorAll(".rv")];
+  document.querySelectorAll(".list article").forEach((a, i) => a.style.setProperty("--d", (i % 3) * 90 + "ms"));
+  if (still || !("IntersectionObserver" in window)) items.forEach(el => el.classList.add("in"));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    items.forEach(el => io.observe(el));
+  }
+
+  // The phone leans a little toward the pointer.
+  const stage = document.querySelector(".stage");
+  if (!still && stage && matchMedia("(hover: hover)").matches) {
+    stage.addEventListener("pointermove", e => {
+      const r = stage.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      stage.style.setProperty("--ry", (x * 10).toFixed(2) + "deg");
+      stage.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg");
+    });
+    stage.addEventListener("pointerleave", () => { stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg"); });
+  }
 
   const top = document.querySelector(".top");
   const onScroll = () => top.classList.toggle("scrolled", scrollY > 8);
