@@ -12,10 +12,10 @@
   --text:#2E3238;    /* body */
   --soft:#646B75;    /* secondary */
   --line:#E1E4E8;    /* hairlines */
-  --accent:#5B4CF0;  /* the one thing to press: violet from the Xenion wallpaper */
-  --accent-hi:#4A3BDF;
-  --night:#16133F;   /* the deep band */
-  --lilac:#A99BFF;   /* accent on the deep band */
+  --accent:#0071E3;  /* the one thing to press: iOS blue */
+  --accent-hi:#0077ED;
+  --night:#000000;   /* the black band */
+  --lilac:#2997FF;   /* blue on black */
   --wrap:1120px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -30,10 +30,10 @@ img{display:block;max-width:100%;height:auto}
 /* Buttons */
 .btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:12px;font:inherit;font-weight:600;font-size:16px;line-height:1;text-decoration:none;cursor:pointer;padding:16px 22px;transition:background .15s,transform .1s}
 .btn:active{transform:scale(.98)}
-.btn.dark{background:var(--accent);color:#fff;box-shadow:0 10px 24px -10px rgba(91,76,240,.7)}
+.btn.dark{background:var(--accent);color:#fff;box-shadow:none}
 .btn.dark:hover{background:var(--accent-hi)}
-.btn.light{background:#fff;color:var(--night)}
-.btn.light:hover{background:#ECEAFF}
+.btn.light{background:#fff;color:#000}
+.btn.light:hover{background:#E8E8ED}
 .btn.small{padding:10px 14px;font-size:14px;border-radius:10px;box-shadow:none}
 .btn.quiet{background:transparent;color:var(--soft);padding:10px 12px;font-size:14px;font-weight:500}
 .btn.quiet:hover{color:var(--ink)}
@@ -41,17 +41,17 @@ img{display:block;max-width:100%;height:auto}
 
 /* Header */
 /* Liquid Glass: bends what is behind it (glass.js), no blur. Bright rim from the light above. */
-.lg{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 1px rgba(20,16,60,.07),0 12px 32px -14px rgba(20,16,60,.35)}
+.lg{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 1px rgba(0,0,0,.06),0 12px 32px -14px rgba(0,0,0,.3)}
 
 /* Header: a floating glass bar the page scrolls under */
 .top{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;pointer-events:none;--fade:244,245,247}
 /* Scroll edge: what passes under the bar fades softly, so the glass bends it but the bar stays readable */
 .top::before{content:"";position:absolute;z-index:-1;inset:0 0 -28px;background:linear-gradient(rgba(var(--fade),.92) 45%,rgba(var(--fade),0));transition:background .3s}
-.top.dark{--fade:22,19,63}
+.top.dark{--fade:0,0,0}
 .bar{pointer-events:auto;max-width:980px;height:58px;margin:0 auto;padding:0 8px 0 18px;border-radius:999px;display:flex;align-items:center;gap:24px;background:rgba(255,255,255,.42);transition:background .3s}
 .lg-off .bar{background:rgba(255,255,255,.86)}
-.top.dark .bar{background:rgba(22,19,63,.3)}
-.lg-off .top.dark .bar{background:rgba(22,19,63,.86)}
+.top.dark .bar{background:rgba(40,40,44,.35)}
+.lg-off .top.dark .bar{background:rgba(29,29,31,.88)}
 .top.dark .brand,.top.dark .nav a{color:#fff}
 .top.dark .btn.quiet{color:rgba(255,255,255,.78)}
 .brand,.nav a,.btn.quiet{transition:color .3s}
@@ -74,17 +74,17 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.18;letter-spacing:-.02em;max-wid
 .lead{margin-top:24px;font-size:20px;line-height:1.65;color:var(--text);max-width:34ch}
 .cta{margin-top:36px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
 .req{font-size:15px;color:var(--soft)}
-.hero::before{content:"";position:absolute;z-index:-1;right:-10%;top:-10%;width:70%;height:120%;background:radial-gradient(closest-side,rgba(124,108,255,.18),transparent);pointer-events:none}
+
 #version{margin-left:14px}
 .stage{position:relative;border-radius:32px;aspect-ratio:4/5;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding-top:9%;
-  box-shadow:0 50px 110px -40px rgba(91,76,240,.65);
+  box-shadow:0 40px 80px -40px rgba(0,0,0,.35);
   background:#3b3fc4 url(assets/wall/xe_blue.webp) 50% 40%/125% auto;animation:drift 22s ease-in-out infinite alternate}
 @keyframes drift{to{background-position:50% 62%}}
 @keyframes float{50%{translate:0 -10px}}
 /* A glass lens drifting over the phone, like holding a drop of glass above it */
 .lens{position:absolute;z-index:2;width:132px;height:132px;border-radius:50%;left:var(--lx,62%);top:var(--ly,30%);translate:-50% -50%;pointer-events:none;
   background:rgba(255,255,255,.04);animation:wander 16s ease-in-out infinite alternate;
-  box-shadow:inset 0 2px 1px -1px rgba(255,255,255,.95),inset 0 -2px 2px -1px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 14px 22px -14px rgba(255,255,255,.55),0 16px 34px -10px rgba(20,10,80,.5)}
+  box-shadow:inset 0 2px 1px -1px rgba(255,255,255,.95),inset 0 -2px 2px -1px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 14px 22px -14px rgba(255,255,255,.55),0 16px 34px -10px rgba(0,0,0,.45)}
 .lg-off .lens{background:rgba(255,255,255,.1)}
 .stage.follow .lens{animation:none;transition:left .25s ease-out,top .25s ease-out}
 @keyframes wander{0%{left:66%;top:24%}35%{left:38%;top:44%}70%{left:60%;top:64%}100%{left:40%;top:30%}}
@@ -111,12 +111,12 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.18;letter-spacing:-.02em;max-wid
 .install-head{grid-row:span 2}
 .install-head h2{margin-bottom:28px}
 .steps{list-style:none;counter-reset:s;display:grid;gap:0}
-.install::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:radial-gradient(60% 90% at 85% 0%,rgba(124,108,255,.35),transparent 70%),var(--night)}
+.install::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:var(--night)}
 .install h2{color:#fff}
 .steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px 0;border-top:1px solid rgba(255,255,255,.14);font-size:17px;color:#fff}
 .steps li:last-child{border-bottom:1px solid rgba(255,255,255,.14)}
 .steps li::before{content:counter(s);font-weight:600;color:var(--lilac);font-variant-numeric:tabular-nums}
-.note{margin-top:20px;font-size:15px;color:#B9B4E6;max-width:48ch}
+.note{margin-top:20px;font-size:15px;color:rgba(255,255,255,.62);max-width:48ch}
 .install :focus-visible{outline-color:#fff}
 @media (max-width:860px){.install{grid-template-columns:1fr}.install-head{grid-row:auto;margin-bottom:28px}}
 
