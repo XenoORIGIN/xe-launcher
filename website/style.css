@@ -76,6 +76,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,4.2vw,46px);lin
 .sea .drift{display:block;animation:drift 60s linear infinite;will-change:transform}
 .sea .ship{transform-origin:50% 88%;animation:rock 4.4s ease-in-out infinite,heave 11s ease-in-out infinite}
 .sea .ship svg{display:block;width:100%;height:auto;filter:saturate(.85) contrast(.94) drop-shadow(0 2px 2px rgba(30,30,50,.25))}
+.sea .ascii{opacity:.75;-webkit-mask:linear-gradient(transparent,#000 34%,#000 58%,rgba(0,0,0,.22) 92%);mask:linear-gradient(transparent,#000 34%,#000 58%,rgba(0,0,0,.22) 92%)}
 .sea .fade{top:auto;right:0;bottom:0;height:62%;background:linear-gradient(rgba(21,19,26,0),rgba(21,19,26,.55) 45%,var(--night) 92%)}
 .sea .grain{right:0;bottom:0;opacity:.22;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes drift{to{transform:translateX(calc(-1 * var(--w)))}}
@@ -206,6 +207,7 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
   transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1);animation:float 7s ease-in-out infinite}
 .screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;color:#fff;display:flex;flex-direction:column;padding:4.5cqw 5cqw;font-size:4cqw;container-type:inline-size}
 .screen .wall{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.screen>canvas.asc{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:0;pointer-events:none}
 .screen>*:not(.wall){position:relative;z-index:1}
 .status{display:flex;justify-content:space-between;align-items:center;padding:.5cqw 3cqw 0;font-size:4.4cqw;font-weight:600;color:var(--ink)}
 .sys{display:flex;gap:4px;align-items:center}.sys i{width:12px;height:8px;border-radius:2px;background:currentColor;opacity:.8}.sys b{width:20px;height:9px;border-radius:3px;border:1.4px solid currentColor;opacity:.85}
@@ -276,7 +278,8 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
 .sc-note img{width:10cqw;height:10cqw;border-radius:2.6cqw;flex:none}
 .sc-note b{display:block;font-size:4.2cqw}
 @keyframes iconset{0%,26%{border-radius:5.2cqw}34%,58%{border-radius:50%;background:rgba(236,228,211,.94);color:#1B1820}66%,92%{border-radius:2.4cqw;background:rgba(20,18,26,.78);color:#ECE4D3}100%{border-radius:5.2cqw}}
-@keyframes tod{0%,22%{filter:none}34%,58%{filter:brightness(.48) saturate(.75) hue-rotate(18deg)}70%,90%{filter:brightness(1.12) saturate(.7) hue-rotate(-28deg)}100%{filter:none}}
+@keyframes tod{0%,14%{filter:none}22%,38%{filter:brightness(.48) saturate(.75) hue-rotate(18deg)}46%,62%{filter:brightness(1.12) saturate(.7) hue-rotate(-28deg)}70%,100%{filter:none}}
+@keyframes asc{0%,66%{opacity:0}72%,94%{opacity:1}100%{opacity:0}}
 
 /* Wide screens: the painting fills the window, and the phone stays beside the text all the way down the features */
 @media (min-width:960px) and (min-height:620px){
@@ -318,7 +321,8 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
   .stage[data-scene=drawer] .screen>:is(.w-clock,.w-search,.apps,.dots,.dock){opacity:.18}
   .stage[data-scene=widgets] .screen>.apps{opacity:0}
   .stage[data-scene=icons] :is(.apps,.dock) i{animation:iconset 7s ease-in-out infinite}
-  .stage[data-scene=wall] .screen .wall{animation:tod 10s ease-in-out infinite}
+  .stage[data-scene=wall] .screen .wall{animation:tod 14s ease-in-out infinite}
+  .stage[data-scene=wall] .screen>.asc{animation:asc 14s ease-in-out infinite}
 }
 @media (prefers-reduced-motion:reduce){.pet svg,.stage :is(.apps,.dock) i,.stage .screen .wall{animation:none!important}}
 @media (min-width:960px) and (min-height:620px) and (max-height:820px){

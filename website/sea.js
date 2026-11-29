@@ -226,10 +226,90 @@
         ship.innerHTML = SHIP;
       }
     }
+    // The near water is also written out in characters, rising out of the paint toward the viewer.
+    const aTop = Math.round(horizon + (H - horizon) * .16), aH = H - aTop;
+    const [ac, ag] = canvas(W, aH, Math.min(dpr, 1.25));
+    layer(ac, "ascii", 41); ac.style.top = aTop + "px";
+    ascii = { g: ag, W, H: aH }; drawAscii(performance.now() / 1000);
     layer(document.createElement("div"), "fade", 40);
     layer(document.createElement("div"), "grain", 41);
     host.classList.toggle("still", still);
   }
+
+  // ASCII water: rows of characters whose crests roll like the painted swell. Far rows are small and
+  // tightly spaced, near rows large; each crest picks a heavier character, foam on top.
+  const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
+  const WAVE = " .-~=*";
+  function rows(H, min, max, fn) {
+    for (let y = 0, r = 0; y < H; r++) {
+      const z = y / H, size = lerp(min, max, z * z * .6 + z * .4);
+      fn(y, size, z, r); y += size * 1.05;
+    }
+  }
+  function swell(x, z, r, t) {
+    const len = lerp(46, 190, z);
+    return .5 + .38 * Math.sin(x / len * 6.283 - t * lerp(.9, 1.6, z) + r * 1.9)
+              + .12 * Math.sin(x / (len * .37) + t * 2.1 + r * 3.3);
+  }
+  function waterText(g, W, H, t, min, max, alpha) {
+    g.textBaseline = "top";
+    rows(H, min, max, (y, size, z, r) => {
+      g.font = `${size.toFixed(1)}px ${MONO}`;
+      const cw = size * .62, shift = (t * lerp(4, 22, z)) % cw;
+      for (let x = -shift; x < W; x += cw) {
+        const v = swell(x + t * lerp(4, 22, z), z, r, t);
+        const k = Math.max(0, Math.min(WAVE.length - 1, Math.floor((v - .28) * 1.35 * WAVE.length)));
+        if (!k) continue;
+        const crest = k >= WAVE.length - 2;
+        g.fillStyle = crest ? `rgba(236,228,211,${(alpha * (.6 + z * .3)).toFixed(3)})` : `rgba(157,180,200,${(alpha * (.3 + v * .45)).toFixed(3)})`;
+        g.fillText(WAVE[k], x, y);
+      }
+    });
+  }
+  let ascii = null;
+  function drawAscii(t) {
+    if (!ascii) return;
+    const { g, W, H } = ascii;
+    g.clearRect(0, 0, W, H);
+    waterText(g, W, H, t, W < 700 ? 9 : 11, W < 700 ? 22 : 30, .85);
+  }
+
+  // The phone's wallpaper scene: the same sea as an ASCII wallpaper, the way Xenion draws its ASCII scenes.
+  const wallAsc = document.querySelector(".screen .asc");
+  function drawWallAscii(t) {
+    const c = wallAsc, W = c.clientWidth, H = c.clientHeight; if (!W || !H) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.ceil(W * dpr)) { c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr); }
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const hz = Math.round(H * .44), sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#1E2233"); sky.addColorStop(.44, "#3A3B52"); sky.addColorStop(1, "#141621");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.textBaseline = "top"; const fs = Math.max(7, W / 34); g.font = `${fs}px ${MONO}`;
+    seed = 5;
+    for (let i = 0; i < 46; i++) {
+      const x = rnd() * W, y = rnd() * hz * .9, tw = .35 + .65 * Math.abs(Math.sin(t * (.6 + rnd()) + i));
+      g.fillStyle = `rgba(236,228,211,${(.25 + .6 * tw).toFixed(2)})`; g.fillText(rnd() < .15 ? "*" : rnd() < .4 ? "+" : ".", x, y);
+    }
+    g.fillStyle = "rgba(236,228,211,.9)"; g.fillText("( )", W * .7, hz * .3);
+    g.fillStyle = "rgba(236,228,211,.35)";
+    for (let x = 0; x < W; x += fs * .62) g.fillText("_", x, hz - fs * .9);
+    g.save(); g.translate(0, hz); waterText(g, W, H - hz, t, fs * .7, fs * 1.6, 1); g.restore();
+  }
+
+  // One small clock for both: about 14 frames a second, only while they can be seen.
+  let heroOn = true;
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => (heroOn = es[0].isIntersecting)).observe(host);
+  const stageEl = document.querySelector(".stage");
+  let last = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden || now - last < 70) return;
+    last = now; const t = now / 1000;
+    if (heroOn) drawAscii(t);
+    if (wallAsc && stageEl && stageEl.dataset.scene === "wall" && wallAsc.clientWidth) drawWallAscii(t);
+  }
+  if (!still) requestAnimationFrame(frame);
+  else if (wallAsc) addEventListener("load", () => drawWallAscii(0));
 
   // The same sea as one still picture, for the panel behind the phone.
   function paintStill(c) {
@@ -265,7 +345,11 @@
       const x = rnd() * W, y = Math.pow(rnd(), 1.4) * H, r = rnd() < .06 ? 1.3 + rnd() : .35 + rnd() * .6;
       g.fillStyle = `rgba(236,228,211,${(.25 + rnd() * .6) * (1 - y / H * .7)})`;
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-      if (r > 1.3) { g.fillStyle = "rgba(236,228,211,.08)"; g.beginPath(); g.arc(x, y, r * 4, 0, Math.PI * 2); g.fill(); }
+      if (r > 1.3) {
+        g.fillStyle = "rgba(236,228,211,.08)"; g.beginPath(); g.arc(x, y, r * 4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "rgba(236,228,211,.7)"; g.font = `${Math.round(r * 7)}px ${MONO}`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(rnd() < .5 ? "+" : "*", x, y);
+      }
     }
   }
 
