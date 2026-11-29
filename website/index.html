@@ -3,149 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Xe Launcher — Liquid Glass สำหรับ Android</title>
-<meta name="description" content="Xe Launcher: หน้าหลัก Android แบบ Liquid Glass มินิมอล ไอคอนกระจกดำ หมวดแอปอัตโนมัติ Widget กระจก ดาวน์โหลดไฟล์ APK">
-<meta name="theme-color" content="#000000">
+<title>Xenion — หน้าโฮม Liquid Glass สำหรับ Android</title>
+<meta name="description" content="Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และใสแบบ Liquid Glass ฟรี ไม่มีโฆษณา ดาวน์โหลดไฟล์ APK">
+<meta name="theme-color" content="#F4F5F7">
 <link rel="icon" href="assets/favicon.png">
-<meta property="og:title" content="Xe Launcher">
-<meta property="og:description" content="Liquid Glass launcher for Android">
+<meta property="og:title" content="Xenion">
+<meta property="og:description" content="A clear Liquid Glass Home screen for Android">
 <meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/icon.png">
+<link rel="preload" href="assets/fonts/anuphan-thai-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>try{if(!sessionStorage.getItem("xe-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro")}catch(e){}</script>
 </head>
 <body>
-<div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
-<div id="intro" aria-hidden="true"><div class="ilogo"><div class="shards"></div><img src="assets/icon.png" alt=""><i class="sweep"></i></div><b class="iname">Xe Launcher</b></div>
 
 <header class="top">
-  <a class="brand" href="#"><img src="assets/icon.png" alt="" width="34" height="34"><span>Xe Launcher</span></a>
-  <button id="lang" class="glass pill small" type="button" aria-label="Switch language">EN</button>
+  <div class="bar">
+    <a class="brand" href="#"><img src="assets/icon.png" alt="" width="28" height="28"><span>Xenion</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#features" data-i18n="navFeatures">ฟีเจอร์</a>
+      <a href="#install" data-i18n="navInstall">วิธีติดตั้ง</a>
+      <a href="#faq" data-i18n="navFaq">คำถาม</a>
+    </nav>
+    <div class="actions">
+      <button id="lang" class="btn quiet" type="button" aria-label="Switch language">EN</button>
+      <a class="btn dark small" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk" data-i18n="downloadShort">ดาวน์โหลด</a>
+    </div>
+  </div>
 </header>
 
 <main>
   <section class="hero">
-    <p class="eyebrow glass pill small reveal" data-i18n="eyebrow">Android 10 ขึ้นไป · ไฟล์ APK</p>
-    <h1 class="reveal" data-i18n="title">หน้าหลักแบบ Liquid Glass</h1>
-    <p class="lead reveal" data-i18n="lead">คลีน มินิมอล ไอคอนกระจกดำ จัดหมวดแอปให้อัตโนมัติ Widget กระจก และแอนิเมชันลื่นทุกการแตะ</p>
-    <div class="cta reveal">
-      <a id="download" class="glass pill primary" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5M12 4v12"/></svg>
-        <span data-i18n="download">ดาวน์โหลด APK</span>
-      </a>
-      <a id="studio" class="glass pill" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-studio.apk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1.2-4.4L15.5 5.3a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L9.4 17.8L5 19zM13.5 7.3l3.2 3.2"/></svg>
-        <span data-i18n="studioDl">โหลด Xe Studio</span>
-        <span class="dev-badge" data-i18n="inDev">กำลังพัฒนา</span>
-      </a>
-      <p class="muted dev-note" data-i18n="studioNote">Xe Studio ยังอยู่ระหว่างพัฒนา ตอนนี้สร้างธีมไอคอนได้ วอลเปเปอร์ วิดเจ็ต และร้านธีมกำลังตามมา</p>
-      <span id="version" class="muted"></span>
-    </div>
-    <div class="phones reveal">
-      <div class="phone side left"><img src="assets/shot-drawer.webp" alt="" width="585" height="1266"></div>
-      <div class="phone main"><img src="assets/shot-home.webp" alt="Xe Launcher home screen" width="585" height="1266"></div>
-      <div class="phone side right"><img src="assets/shot-widgets.webp" alt="" width="585" height="1266"></div>
-    </div>
-  </section>
-
-  <section class="play" id="play">
-    <h2 class="reveal" data-i18n="playTitle">ลองเล่นเลย</h2>
-    <p class="sub muted reveal" data-i18n="playSub">ปัดขึ้นดูหมวด ปัดซ้ายขวาเปลี่ยนหมวด แตะเปิดแอป กดค้างดูเมนู</p>
-    <div class="playwrap">
-      <div class="dev" id="dev"><div class="scr"></div></div>
-      <div class="controls glass">
-        <p class="lbl" data-i18n="cTheme">ธีม</p><div class="chips" id="themeChips"></div>
-        <p class="lbl" data-i18n="cStyle">สไตล์ไอคอน</p><div class="chips" id="styleChips"></div>
-        <p class="lbl" data-i18n="cShape">ทรงไอคอน</p><div class="chips" id="shapeChips"></div>
-        <div class="chips extra"><button id="lensToggle" class="chip on" type="button"><span data-i18n="lens">กระจกตามนิ้ว</span></button></div>
-        <p class="tip muted" data-i18n="tilt">ลองเอียงมือถือ แสงบนขอบกระจกจะขยับตาม</p>
+    <div class="hero-copy">
+      <h1 data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก</h1>
+      <p class="lead" data-i18n="lead">Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์แบบ Liquid Glass ใช้ฟรี ไม่มีโฆษณา</p>
+      <div class="cta">
+        <a id="download" class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+          <span data-i18n="download">ดาวน์โหลด APK</span>
+        </a>
+        <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span> <span id="version"></span></p>
       </div>
     </div>
+    <figure class="stage">
+      <img class="device" src="assets/shot-widgets.webp" alt="Xenion home screen with glass widgets" width="585" height="1266">
+    </figure>
   </section>
 
-  <section class="features">
-    <h2 class="reveal" data-i18n="featuresTitle">ทำมาเพื่อความสวยงาม</h2>
-    <div class="grid">
-      <article class="glass card reveal"><i>◐</i><h3>Liquid Glass</h3><p data-i18n="f1">Dock แถบหมวด ปุ่ม และเมนูเป็นกระจกเบลอ มีขอบสะท้อนแสงและหักเหภาพด้านหลัง</p></article>
-      <article class="glass card reveal"><i>▢</i><h3 data-i18n="f2t">ไอคอนแบบที่ชอบ</h3><p data-i18n="f2">กระจกดำ ขาวดำ กระจกสี Liquid Glass หรือต้นฉบับ เลือกทรงได้ 5 แบบ เปลี่ยนชื่อแอปและใส่รูปไอคอนเองได้</p></article>
-      <article class="glass card reveal"><i>☰</i><h3 data-i18n="f3t">หมวดแอปอัตโนมัติ</h3><p data-i18n="f3">ปัดขึ้นเพื่อดูแอปแยกหมวด จัดลำดับ ซ่อน เพิ่ม ลบ หรือให้ระบบจัดแอปใหม่ให้</p></article>
-      <article class="glass card reveal"><i>◷</i><h3 data-i18n="f4t">Widget กระจก</h3><p data-i18n="f4">Widget ของ Xe 10 แบบ นาฬิกา ปฏิทิน ค้นหา รูปภาพ โน้ต แบตเตอรี่ และใช้ Widget ของแอปอื่นได้</p></article>
-      <article class="glass card reveal"><i>✦</i><h3 data-i18n="f5t">วอลเปเปอร์ของคุณ</h3><p data-i18n="f5">นำเข้ารูป ลากและซูมให้พอดี ปรับความมืดและความเบลอ แล้วตั้งเป็นหน้าหลักหรือหน้าล็อก</p></article>
-      <article class="glass card reveal"><i>↻</i><h3 data-i18n="f6t">แจ้งเตือนอัปเดต</h3><p data-i18n="f6">มีเวอร์ชันใหม่ แอปเด้งเตือนภายในไม่กี่นาที แตะครั้งเดียวก็ดาวน์โหลดได้ ติดตั้งทับได้ การตั้งค่าไม่หาย</p></article>
-      <article class="glass card reveal"><i>❖</i><h3 data-i18n="f7t">ธีมแตะเดียว</h3><p data-i18n="f7">13 ธีมในแอป เปลี่ยนวอลเปเปอร์ สไตล์ไอคอน และทรงไอคอนพร้อมกันในครั้งเดียว</p></article>
-      <article class="glass card reveal"><i>◉</i><h3 data-i18n="f8t">ลูกเล่นกระจก</h3><p data-i18n="f8">แสงบนกระจกขยับตามการเอียงมือถือ กดค้างที่ว่างบนหน้าโฮมแล้วลาก จะมีเลนส์กระจกตามนิ้ว</p></article>
-      <article class="glass card reveal"><i>✉</i><h3 data-i18n="f9t">แจ้งบัคในแอป</h3><p data-i18n="f9">เขียนบอกปัญหาแล้วส่งอีเมลได้จากในแอป ถ้าแอปปิดเอง ครั้งหน้าจะถามว่าจะส่งรายงานไหม</p></article>
+  <section class="screens" aria-labelledby="screens-h">
+    <h2 id="screens-h" class="vh" data-i18n="screensTitle">ภาพหน้าจอ</h2>
+    <ul class="rail">
+      <li><img src="assets/shot-home.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capHome">หน้าโฮมและ Dock</p></li>
+      <li><img src="assets/shot-drawer.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capDrawer">แอปแยกตามหมวด</p></li>
+      <li><img src="assets/shot-folder.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capFolder">โฟลเดอร์</p></li>
+      <li><img src="assets/shot-settings.webp" alt="" loading="lazy" width="585" height="1266"><p data-i18n="capSettings">ตั้งค่า</p></li>
+    </ul>
+  </section>
+
+  <section class="features" id="features">
+    <h2 data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
+    <div class="list">
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 9c1.5-1.5 3.5-2 5-1.5"/></svg>
+        <h3>Liquid Glass</h3>
+        <p data-i18n="f1">Dock โฟลเดอร์ และวิดเจ็ตเป็นกระจกใสที่บิดภาพพื้นหลังตามขอบ บน Android 13 ขึ้นไปวาดด้วย GPU ส่วนเครื่องรุ่นเก่ากว่าหรือตอนประหยัดแบตจะเป็นกระจกฝ้า</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+        <h3 data-i18n="f2t">แอปแยกหมวดให้เอง</h3>
+        <p data-i18n="f2">ปัดขึ้นเพื่อดูแอปทั้งหมด จัดเป็นหมวดให้อัตโนมัติ เปลี่ยนชื่อ เรียงลำดับ หรือซ่อนหมวดได้ ค้นหาแอปได้แม้พิมพ์ผิดหรือลืมเปลี่ยนภาษาแป้น</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="14" rx="3"/><rect x="16" y="5" width="5" height="6" rx="2"/><rect x="16" y="13" width="5" height="6" rx="2"/></svg>
+        <h3 data-i18n="f3t">วิดเจ็ต</h3>
+        <p data-i18n="f3">นาฬิกา ปฏิทิน ค้นหา แบตเตอรี่ โน้ต และ Termi สัตว์เลี้ยงพิกเซล ปรับขนาดได้ตั้งแต่ 1×1 ถึง 4×4 และใช้วิดเจ็ตของแอปอื่นได้ด้วย</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/></svg>
+        <h3 data-i18n="f4t">ไอคอนและธีม</h3>
+        <p data-i18n="f4">ไอคอนกระจก ขาวดำ หรือแบบต้นฉบับ เลือกได้ 5 ทรง มีธีมสำเร็จรูป 16 แบบ เปลี่ยนวอลเปเปอร์และไอคอนพร้อมกันในแตะเดียว</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-4 3 3 4-5 5 6"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
+        <h3 data-i18n="f5t">วอลเปเปอร์</h3>
+        <p data-i18n="f5">ท้องฟ้าที่เปลี่ยนตามเวลาจริง ภาพ ASCII 7 ฉาก หรือใช้รูปของคุณเอง ปรับความมืดและความเบลอได้ ตั้งเป็นหน้าโฮมหรือหน้าล็อกก็ได้</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>
+        <h3 data-i18n="f6t">อัปเดตง่าย</h3>
+        <p data-i18n="f6">มีเวอร์ชันใหม่ แอปจะแจ้งเตือนให้ ติดตั้งทับของเดิมได้เลย การตั้งค่าไม่หาย เจอปัญหาก็ส่งรายงานทางอีเมลได้จากในแอป</p>
+      </article>
     </div>
   </section>
 
-  <section class="themes">
-    <h2 class="reveal" data-i18n="themesTitle">ธีม</h2>
-    <p class="sub muted reveal" data-i18n="themesSub">13 ธีมเดียวกับในแอป (ตั้งค่า › ธีม) แตะเพื่อลองบนมือถือด้านบน</p>
-    <div class="gallery" id="gallery"></div>
-  </section>
-
-  <section class="shots" aria-label="Screenshots">
-    <h2 class="reveal" data-i18n="shotsTitle">ภาพหน้าจอ</h2>
-    <div class="rail">
-      <img src="assets/shot-home.webp" alt="Home" loading="lazy" width="585" height="1266">
-      <img src="assets/shot-widgets.webp" alt="Widgets" loading="lazy" width="585" height="1266">
-      <img src="assets/shot-drawer.webp" alt="App categories" loading="lazy" width="585" height="1266">
-      <img src="assets/shot-edit.webp" alt="Edit mode" loading="lazy" width="585" height="1266">
-      <img src="assets/shot-folder.webp" alt="Folder" loading="lazy" width="585" height="1266">
-      <img src="assets/shot-menu.webp" alt="Long-press menu" loading="lazy" width="585" height="1266">
-      <img src="assets/shot-settings.webp" alt="Settings" loading="lazy" width="585" height="1266">
-    </div>
-  </section>
-
-  <section class="news" id="news">
-    <h2 class="reveal" data-i18n="newsTitle">มีอะไรใหม่</h2>
-    <div class="timeline" id="timeline"></div>
-    <p class="center"><a class="more" href="https://github.com/XenoORIGIN/xe-launcher/releases" data-i18n="allVersions">ทุกเวอร์ชัน</a></p>
-  </section>
-
-  <section class="install">
-    <h2 class="reveal" data-i18n="installTitle">ติดตั้งบน Samsung</h2>
-    <ol>
-      <li class="glass card reveal"><b>1</b><span data-i18n="s1">กดปุ่มดาวน์โหลด APK ด้านบน</span></li>
-      <li class="glass card reveal"><b>2</b><span data-i18n="s2">เปิดไฟล์ แล้วอนุญาต “ติดตั้งแอปที่ไม่รู้จัก” ให้เบราว์เซอร์</span></li>
-      <li class="glass card reveal"><b>3</b><span data-i18n="s3">กดติดตั้ง เวอร์ชันใหม่ติดตั้งทับได้เลย การตั้งค่าไม่หาย</span></li>
-      <li class="glass card reveal"><b>4</b><span data-i18n="s4">ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก › Xe Launcher</span></li>
-    </ol>
-    <p class="muted center" data-i18n="androidOnly">รองรับ Android 10 ขึ้นไป · ทดสอบบนเครื่องจริง Samsung Galaxy A16 5G</p>
-    <div class="cta again reveal">
-      <a class="glass pill primary" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5M12 4v12"/></svg>
+  <section class="install" id="install">
+    <div class="install-head">
+      <h2 data-i18n="installTitle">วิธีติดตั้ง</h2>
+      <a class="btn dark" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
         <span data-i18n="download">ดาวน์โหลด APK</span>
       </a>
     </div>
+    <ol class="steps">
+      <li data-i18n="s1">กดดาวน์โหลด APK แล้วเปิดไฟล์</li>
+      <li data-i18n="s2">อนุญาตให้เบราว์เซอร์ “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง</li>
+      <li data-i18n="s3">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือก Xenion</li>
+    </ol>
+    <p class="note" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
   </section>
 
-  <section class="faq">
-    <h2 class="reveal" data-i18n="faqTitle">คำถามที่พบบ่อย</h2>
+  <section class="faq" id="faq">
+    <h2 data-i18n="faqTitle">คำถามที่พบบ่อย</h2>
     <div class="qa">
-      <details class="glass card reveal"><summary data-i18n="q1">ติดตั้งแล้วมือถือเตือนว่าไม่ปลอดภัย?</summary><p data-i18n="a1">มือถือเตือนทุกแอปที่ไม่ได้มาจาก Play Store กด “ติดตั้งต่อ” ได้เลย Xe Launcher ไม่ขอสิทธิ์อ่านข้อมูลส่วนตัว และโค้ดทั้งหมดเปิดให้ดูบน GitHub</p></details>
-      <details class="glass card reveal"><summary data-i18n="q2">อัปเดตยังไง?</summary><p data-i18n="a2">มีเวอร์ชันใหม่ แอปจะเด้งแจ้งเตือน แตะแจ้งเตือนเพื่อดาวน์โหลด แล้วติดตั้งทับ ทุกอย่างอยู่ครบ หรือเข้า ตั้งค่า › เกี่ยวกับ › ตรวจหาอัปเดต</p></details>
-      <details class="glass card reveal"><summary data-i18n="q3">ใช้กับมือถือยี่ห้ออื่นได้ไหม?</summary><p data-i18n="a3">น่าจะใช้ได้กับ Android 10 ขึ้นไปทุกยี่ห้อที่ให้เปลี่ยนแอปหน้าหลักได้ เช่น Samsung, Xiaomi, OPPO, vivo, realme และ Pixel แต่ตอนนี้ทดสอบบนเครื่องจริงแค่ Samsung Galaxy A16 5G ถ้าเจออะไรแปลกบนเครื่องคุณ ช่วยแจ้งบัคได้เลย</p></details>
-      <details class="glass card reveal"><summary data-i18n="q4">อยากกลับไปใช้หน้าโฮมเดิม?</summary><p data-i18n="a4">ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือกหน้าโฮมเดิม (บน Samsung คือ One UI Home)</p></details>
-      <details class="glass card reveal"><summary data-i18n="q5">เปลืองแบตไหม?</summary><p data-i18n="a5">กระจกเบลอและลูกเล่นใช้แรงเครื่องบ้าง ถ้าอยากประหยัด ตั้งค่า › รูปลักษณ์ › คุณภาพกระจก › ประหยัด และปิดแสงตามการเอียงได้</p></details>
-    </div>
-  </section>
-
-  <section class="contact">
-    <div class="glass card reveal bug">
-      <h2 data-i18n="bugTitle">เจอบัค?</h2>
-      <p class="muted" data-i18n="bugText">ในแอป: ตั้งค่า › แจ้งบัค แอปจะแนบข้อมูลเครื่องให้เอง หรือส่งอีเมลมาที่</p>
-      <a class="glass pill" href="mailto:xenodevg@gmail.com?subject=Xe%20Launcher%20bug%20report">xenodevg@gmail.com</a>
+      <details><summary data-i18n="q1">มือถือเตือนว่าแอปไม่ปลอดภัย</summary><p data-i18n="a1">มือถือจะเตือนทุกแอปที่ไม่ได้มาจาก Play Store กด “ติดตั้งต่อ” ได้เลย Xenion ไม่ขอสิทธิ์อ่านข้อมูลส่วนตัว และโค้ดทั้งหมดเปิดให้ดูบน GitHub</p></details>
+      <details><summary data-i18n="q2">อยากกลับไปใช้หน้าโฮมเดิม</summary><p data-i18n="a2">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือกหน้าโฮมเดิม บน Samsung คือ One UI Home</p></details>
+      <details><summary data-i18n="q3">เปลืองแบตไหม</summary><p data-i18n="a3">กระจกใช้แรงเครื่องบ้าง ถ้าอยากประหยัด เลือกคุณภาพกระจกเป็น “ประหยัด” ในหน้ารูปลักษณ์ และปิดแสงขยับตามการเอียง</p></details>
+      <details><summary data-i18n="q4">อัปเดตยังไง</summary><p data-i18n="a4">เมื่อมีเวอร์ชันใหม่ แอปจะแจ้งเตือน แตะเพื่อดาวน์โหลดแล้วติดตั้งทับ หรือเข้าไปที่ ตั้งค่า › เกี่ยวกับ › ตรวจหาอัปเดต</p></details>
     </div>
   </section>
 </main>
 
-<footer>
-  <a href="https://github.com/XenoORIGIN/xe-launcher">GitHub</a> · <a href="https://github.com/XenoORIGIN/xe-launcher/releases" data-i18n="allVersions">ทุกเวอร์ชัน</a>
-  <p class="muted secret-hint" data-i18n="secret">✦ มีความลับซ่อนอยู่ในหน้านี้</p>
-  <p class="muted">Inter, Noto Sans Thai (OFL) · Tabler Icons (MIT)</p>
+<footer class="foot">
+  <div class="foot-in">
+    <p class="meaning"><b>Xenion</b> <span data-i18n="meaning">มาจากภาษากรีก ξένιον แปลว่าของขวัญที่มอบให้แขก</span></p>
+    <p class="links">
+      <a href="https://github.com/XenoORIGIN/xe-launcher">GitHub</a>
+      <a href="https://github.com/XenoORIGIN/xe-launcher/releases" data-i18n="allVersions">ทุกเวอร์ชัน</a>
+      <a href="mailto:xenodevg@gmail.com?subject=Xenion%20bug%20report" data-i18n="bug">แจ้งปัญหา</a>
+    </p>
+    <p class="credit" data-i18n="credit">ฟอนต์ Anuphan (OFL)</p>
+  </div>
 </footer>
 <script src="app.js"></script>
-<script src="play.js"></script>
-<script src="motion.js"></script>
 </body>
 </html>
