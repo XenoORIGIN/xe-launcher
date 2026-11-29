@@ -74,13 +74,14 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,4.2vw,46px);lin
 .sea .bank,.sea .row{width:100%}
 .sea .row{animation:bob 7s ease-in-out infinite alternate}
 .sea .drift{display:block;animation:drift 60s linear infinite;will-change:transform}
-.sea .ship{transform-origin:50% 88%;animation:rock 6.5s ease-in-out infinite alternate}
+.sea .ship{transform-origin:50% 88%;animation:rock 4.4s ease-in-out infinite,heave 11s ease-in-out infinite}
 .sea .ship svg{display:block;width:100%;height:auto;filter:saturate(.85) contrast(.94) drop-shadow(0 2px 2px rgba(30,30,50,.25))}
 .sea .fade{top:auto;right:0;bottom:0;height:62%;background:linear-gradient(rgba(21,19,26,0),rgba(21,19,26,.55) 45%,var(--night) 92%)}
 .sea .grain{right:0;bottom:0;opacity:.22;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes drift{to{transform:translateX(calc(-1 * var(--w)))}}
 @keyframes bob{from{translate:0 calc(-1 * var(--bob,2px))}to{translate:0 var(--bob,2px)}}
-@keyframes rock{from{transform:translateY(-2px) rotate(-1.4deg)}to{transform:translateY(2px) rotate(1.2deg)}}
+@keyframes rock{0%,100%{transform:translateY(-6px) rotate(-3.2deg)}30%{transform:translateY(2px) rotate(.6deg)}55%{transform:translateY(6px) rotate(2.8deg)}80%{transform:translateY(0) rotate(-.8deg)}}
+@keyframes heave{0%,100%{translate:-14px 0}50%{translate:16px 0}}
 .sea.still *{animation:none!important}
 
 .hero-copy{position:relative;z-index:2;width:100%;max-width:var(--wrap);margin:0 auto;padding:0 24px calc(env(safe-area-inset-bottom) + 64px)}

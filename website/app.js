@@ -7,7 +7,7 @@
     lead: "Calm, tidy, and see-through: your wallpaper shows through Liquid Glass.",
     showTitle: "Glass that really bends the light",
     showText: "The dock, folders and widgets bend what's behind them at the edges, like a pane of glass resting on your wallpaper.",
-    download: "Download APK", dlSub: "Free, no ads", searchHint: "Search apps and the web", req: "Android 10 or newer", version: "Latest %s",
+    download: "Download APK", searchHint: "Search apps and the web", req: "Android 10 or newer", version: "Latest %s",
 
     featuresTitle: "Everything a Home screen should have",
     f1: "The dock, folders and widgets are clear glass that bends the wallpaper at its edges. On Android 13 and newer it's drawn on the GPU; older phones and battery saver get frosted glass.",

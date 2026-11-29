@@ -210,11 +210,11 @@
       const [c, h, base] = paintRow(W, top, amp, z, dpr);
       const wrap = layer(document.createElement("div"), "row", 4 + i * 2);
       wrap.style.top = top - base + amp * .4 + "px"; wrap.style.height = h + "px";
-      wrap.style.setProperty("--bob", (amp * .22).toFixed(1) + "px");
-      wrap.style.animationDuration = (lerp(9, 5.5, z) + rnd() * 2).toFixed(1) + "s";
+      wrap.style.setProperty("--bob", (amp * .55 + 1.5).toFixed(1) + "px");
+      wrap.style.animationDuration = (lerp(5.5, 3.2, z) + rnd() * 1.2).toFixed(1) + "s";
       wrap.style.animationDelay = (-rnd() * 6).toFixed(1) + "s";
       c.classList.add("drift"); c.style.setProperty("--w", W + "px");
-      c.style.animationDuration = lerp(160, 46, z).toFixed(0) + "s";
+      c.style.animationDuration = lerp(80, 20, z).toFixed(0) + "s";
       if (i % 2) c.style.animationDirection = "reverse";
       wrap.appendChild(c);
       if (i === 1) {
