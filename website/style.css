@@ -247,3 +247,83 @@ main h2::after{content:"";display:block;width:64px;height:10px;margin-top:16px;b
 .dl.soon::after{display:none}
 .dl.soon .dl-icon svg{animation:none}
 .dl.ink.soon:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 34px -18px rgba(27,24,32,.8)}
+
+/* Scenes the phone acts out beside each feature (shown on wide screens only) */
+.screen>.sc{position:absolute;z-index:3;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility 0s linear .6s}
+.sc .ic{display:grid;place-items:center;width:14cqw;height:14cqw;border-radius:4.6cqw;background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.22)}
+.sc svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sc .ic svg{width:6.6cqw;height:6.6cqw}
+.sc-folder{left:50%;top:46%;width:66cqw;translate:-50% -50%;transform:scale(.82);border-radius:10cqw;padding:5cqw 5cqw 6cqw;background:rgba(255,255,255,.1)}
+.sc-folder p{font-weight:600;font-size:4.6cqw;text-align:center;margin-bottom:4cqw;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.g3,.g4{display:grid;justify-items:center;gap:4cqw 0}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.sc-drawer{left:2.5cqw;right:2.5cqw;bottom:2.5cqw;top:15%;border-radius:10cqw;padding:5cqw 4cqw;background:rgba(24,22,34,.42);transform:translateY(112%)}
+.d-search{height:11cqw;border-radius:999px;display:flex;align-items:center;gap:2.5cqw;padding:0 4cqw;background:rgba(255,255,255,.12);font-size:3.8cqw}
+.d-search svg{width:4.8cqw;height:4.8cqw}
+.sc-drawer p{margin:6cqw 0 3cqw 2cqw;font-size:3.6cqw;font-weight:600;opacity:.8}
+.sc-widgets{left:5cqw;right:5cqw;top:74cqw;display:grid;grid-template-columns:1fr 1fr;gap:4cqw;transform:translateY(8cqw)}
+.wg{border-radius:8cqw;background:rgba(30,28,44,.26);padding:4cqw;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.wg small{font-size:3.4cqw;opacity:.85}
+.bat svg{width:24cqw;height:24cqw;stroke-width:3.4;rotate:-90deg}
+.bat circle{stroke:rgba(255,255,255,.22)}
+.bat .arc{stroke:#fff;stroke-dasharray:82 100}
+.bat text{rotate:90deg;transform-origin:20px 20px;fill:#fff;stroke:none;font:600 10px Anuphan,sans-serif;text-anchor:middle}
+.pet svg{width:22cqw;fill:#fff;stroke:none;animation:hop 1.6s ease-in-out infinite}
+@keyframes hop{0%,60%,100%{translate:0 0}30%{translate:0 -1.6cqw}}
+.wg.wg-note{grid-column:1/-1;aspect-ratio:auto;align-items:flex-start;padding:4.5cqw 6cqw;font-size:4cqw}
+.sc-note{left:3cqw;right:3cqw;top:11cqw;border-radius:7cqw;padding:3.5cqw 4cqw;display:flex;gap:3cqw;align-items:center;background:rgba(30,28,44,.42);font-size:3.7cqw;line-height:1.35;transform:translateY(-170%);text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.sc-note img{width:10cqw;height:10cqw;border-radius:2.6cqw;flex:none}
+.sc-note b{display:block;font-size:4.2cqw}
+@keyframes iconset{0%,26%{border-radius:5.2cqw}34%,58%{border-radius:50%;background:rgba(236,228,211,.94);color:#1B1820}66%,92%{border-radius:2.4cqw;background:rgba(20,18,26,.78);color:#ECE4D3}100%{border-radius:5.2cqw}}
+@keyframes tod{0%,22%{filter:none}34%,58%{filter:brightness(.48) saturate(.75) hue-rotate(18deg)}70%,90%{filter:brightness(1.12) saturate(.7) hue-rotate(-28deg)}100%{filter:none}}
+
+/* Wide screens: the painting fills the window, and the phone stays beside the text all the way down the features */
+@media (min-width:1100px) and (min-height:620px){
+  :root{--dw:min(1240px,calc(100vw - 128px));--ph:min(76vh,720px);--rail:calc(var(--ph) * 9 / 19.3 + 120px)}
+  .bar{max-width:var(--dw)}
+  .hero{min-height:max(680px,100svh)}
+  .hero-copy{max-width:var(--dw);padding:0 var(--rail) 8vh 0}
+  .hero h1{font-size:max(88px,min(9.5vw,15vh,150px))}
+  main{max-width:var(--dw);padding:0}
+
+  .stage{position:fixed;z-index:5;top:50%;right:max(64px,calc((100vw - 1240px) / 2));translate:0 -50%;height:var(--ph);width:auto;aspect-ratio:9/19.3;
+    background:none;box-shadow:none;border-radius:0;overflow:visible;transition:opacity .5s ease,translate .7s cubic-bezier(.2,.7,.2,1)}
+  html.js .stage.rv{transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1),translate .7s cubic-bezier(.2,.7,.2,1)}
+  .stage>.stage-sea{display:none}
+  .stage .phone{height:100%}
+  html.rail-off .stage,html.rail-off .stage.rv.in{opacity:0;translate:80px -50%;pointer-events:none}
+  .lens{transition:opacity .4s}
+  .stage:not([data-scene=home]) .lens{opacity:0}
+
+  .show{display:flex;align-items:center;min-height:86vh;padding:0 var(--rail) 0 0}
+  .show-copy h2{font-size:52px;max-width:14ch}
+  .show-copy p{font-size:20px}
+
+  .features{padding-right:var(--rail);padding-bottom:12vh}
+  .features h2{font-size:52px;margin-bottom:0}
+  .list{display:block}
+  .list article{min-height:74vh;display:flex;flex-direction:column;justify-content:center;padding:0;background:none;box-shadow:none;transition:opacity .5s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+  .list article:hover{transform:none;box-shadow:none}
+  html.js .list article.rv.in:not(.on){opacity:.24}
+  .list svg{width:56px;height:56px;border-radius:16px;padding:12px;margin-bottom:22px}
+  .list h3{font-size:38px;font-weight:500;margin-bottom:14px}
+  .list p{font-size:19px;line-height:1.8;max-width:34ch}
+  .stars{height:100%}
+
+  .screen>:is(.w-clock,.w-search,.apps,.dots,.dock){transition:opacity .45s ease}
+  .stage[data-scene=folder] .sc-folder,.stage[data-scene=drawer] .sc-drawer,
+  .stage[data-scene=widgets] .sc-widgets,.stage[data-scene=update] .sc-note{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+  .stage[data-scene=folder] .screen>:is(.w-clock,.w-search,.apps,.dots,.dock){opacity:.3}
+  .stage[data-scene=drawer] .screen>:is(.w-clock,.w-search,.apps,.dots,.dock){opacity:.18}
+  .stage[data-scene=widgets] .screen>.apps{opacity:0}
+  .stage[data-scene=icons] :is(.apps,.dock) i{animation:iconset 7s ease-in-out infinite}
+  .stage[data-scene=wall] .screen .wall{animation:tod 10s ease-in-out infinite}
+}
+@media (prefers-reduced-motion:reduce){.pet svg,.stage :is(.apps,.dock) i,.stage .screen .wall{animation:none!important}}
+@media (min-width:1100px) and (min-height:620px) and (max-height:820px){
+  .hero .lead{display:none}
+  .tag{margin-top:18px}
+  .cta{margin-top:24px}
+  .hero-copy{padding-bottom:6vh}
+}

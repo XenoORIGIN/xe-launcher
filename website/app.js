@@ -2,6 +2,7 @@
   // Thai lives in the page; English is swapped in from here.
   const EN = {
     navFeatures: "Features", navInstall: "Install", navFaq: "FAQ", downloadShort: "Download", inDev: "In Dev",
+    scFolder: "Work", scSearch: "Search apps", scSocial: "Social", scTools: "Tools", scMedia: "Photos & music", scBattery: "Battery", scNoteT: "Note", scNote: "Water the plants before you leave", scUpdate: "A new version is ready. Tap to update.",
     name: "ξένιον, a gift given to a guest who has travelled far",
     title: "A Home screen as clear as glass, for Android",
     lead: "Calm, tidy, and see-through: your wallpaper shows through Liquid Glass.",
@@ -90,6 +91,22 @@
     top.classList.toggle("dark", !paper && !sky);
     top.classList.toggle("scrolled", scrollY > 8);
   };
+  // On a wide screen the phone stays beside the text and acts out each feature as you read it,
+  // then steps aside before the paper band.
+  const rail = matchMedia("(min-width: 1100px) and (min-height: 620px)");
+  const stageEl = document.querySelector(".stage");
+  const steps = [...document.querySelectorAll(".hero[data-scene], .show[data-scene], .list article[data-step]")];
+  if ("IntersectionObserver" in window && stageEl) {
+    const sio = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      stageEl.dataset.scene = e.target.dataset.step || e.target.dataset.scene;
+      steps.forEach(s => s.classList.toggle("on", s === e.target));
+    }), { rootMargin: "-48% 0px -48% 0px" });
+    steps.forEach(s => sio.observe(s));
+  }
+  const railOff = () => document.documentElement.classList.toggle("rail-off", rail.matches && band.getBoundingClientRect().top < innerHeight * .8);
+  addEventListener("scroll", railOff, { passive: true }); rail.addEventListener("change", railOff); railOff();
+
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   fetch("https://api.github.com/repos/XenoORIGIN/xe-launcher/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
