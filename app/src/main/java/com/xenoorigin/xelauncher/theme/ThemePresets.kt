@@ -4,43 +4,27 @@ import com.xenoorigin.xelauncher.icons.IconShape
 import com.xenoorigin.xelauncher.icons.IconStyle
 import com.xenoorigin.xelauncher.settings.XeSettings
 
-/** A ready-made look: one wallpaper with an icon style and shape. Same set as the website. */
+/** A ready-made look: one of the three seas with an icon style, shape and accent that suit it. Same set as the website. */
 data class ThemePreset(
     val id: String,
     val name: String,
     val wallpaperId: String,
     val style: IconStyle,
     val shape: IconShape,
+    val accent: Long,
     val light: Boolean = false,
-    val secret: Boolean = false,
 )
 
 val XeThemes: List<ThemePreset> = listOf(
-    ThemePreset("xe_black", "Xe Black", "xe_black", IconStyle.GLASS_DARK, IconShape.SQUIRCLE),
-    ThemePreset("garden_glass", "Garden Glass", "bokeh_garden", IconStyle.GLASS_CLEAR, IconShape.SQUIRCLE),
-    ThemePreset("blossom_glass", "Blossom Glass", "bokeh_blossom", IconStyle.GLASS_CLEAR, IconShape.CIRCLE),
-    ThemePreset("city_night", "City Night", "bokeh_night", IconStyle.GLASS_CLEAR, IconShape.ROUNDED),
-    ThemePreset("xe_blue", "Xe Blue", "xe_blue", IconStyle.GLASS_CLEAR, IconShape.SQUIRCLE),
-    ThemePreset("aurora", "Aurora", "aurora", IconStyle.GLASS_COLOR, IconShape.CIRCLE),
-    ThemePreset("sunset", "Sunset", "sunset", IconStyle.GLASS_COLOR, IconShape.ROUNDED),
-    ThemePreset("mono_wave", "Mono Wave", "mono_wave", IconStyle.MONO, IconShape.SQUARE),
-    ThemePreset("ocean", "Ocean", "ocean", IconStyle.GLASS_CLEAR, IconShape.TEARDROP),
-    ThemePreset("violet_glass", "Violet Glass", "violet_glass", IconStyle.GLASS_CLEAR, IconShape.SQUIRCLE),
-    ThemePreset("ember", "Ember", "ember", IconStyle.GLASS_DARK, IconShape.CIRCLE),
-    ThemePreset("rose", "Rose", "rose", IconStyle.ORIGINAL, IconShape.CIRCLE, light = true),
-    ThemePreset("mint", "Mint", "mint", IconStyle.ORIGINAL, IconShape.ROUNDED, light = true),
-    ThemePreset("liquid_azure", "Liquid Azure", "liquid_azure", IconStyle.GLASS_CLEAR, IconShape.SQUIRCLE),
-    ThemePreset("frost_aurora", "Frost Aurora", "frost_aurora", IconStyle.GLASS_COLOR, IconShape.CIRCLE),
-    ThemePreset("chrome_night", "Chrome Night", "chrome_night", IconStyle.MONO, IconShape.SQUIRCLE),
+    ThemePreset("sea_dusk", "Dusk Sea", com.xenoorigin.xelauncher.wallpaper.SEA_DUSK_ID, IconStyle.GLASS_CLEAR, IconShape.SQUIRCLE, 0xFF9DB4C8),
+    ThemePreset("sea_night", "Night Sea", com.xenoorigin.xelauncher.wallpaper.SEA_NIGHT_ID, IconStyle.MONO, IconShape.CIRCLE, 0xFFECE4D3),
+    ThemePreset("sea_storm", "Storm", com.xenoorigin.xelauncher.wallpaper.SEA_STORM_ID, IconStyle.GLASS_DARK, IconShape.ROUNDED, 0xFFE2C98F),
 )
 
-val Supernova = ThemePreset("nova", "Supernova", "supernova", IconStyle.GLASS_COLOR, IconShape.TEARDROP, secret = true)
+fun themesFor(@Suppress("UNUSED_PARAMETER") s: XeSettings): List<ThemePreset> = XeThemes
 
-/** Themes to list: the secret one only after the easter egg was found. */
-fun themesFor(s: XeSettings): List<ThemePreset> = if (s.novaUnlocked) XeThemes + Supernova else XeThemes
-
-fun ThemePreset.applyTo(s: XeSettings): XeSettings = s.copy(iconStyle = style, iconShape = shape, wallpaperId = wallpaperId)
+fun ThemePreset.applyTo(s: XeSettings): XeSettings = s.copy(iconStyle = style, iconShape = shape, wallpaperId = wallpaperId, accent = accent)
 
 /** The theme the settings currently match exactly, or null when the look was customised. */
 fun currentTheme(s: XeSettings, themes: List<ThemePreset>): ThemePreset? =
-    themes.firstOrNull { it.wallpaperId == s.wallpaperId && it.style == s.iconStyle && it.shape == s.iconShape }
+    themes.firstOrNull { it.wallpaperId == s.wallpaperId && it.style == s.iconStyle && it.shape == s.iconShape && it.accent == s.accent }

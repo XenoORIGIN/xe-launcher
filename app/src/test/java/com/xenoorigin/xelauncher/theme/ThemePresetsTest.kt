@@ -6,42 +6,35 @@ import com.xenoorigin.xelauncher.icons.IconStyle
 import com.xenoorigin.xelauncher.settings.XeSettings
 import com.xenoorigin.xelauncher.wallpaper.allWallpapers
 import com.xenoorigin.xelauncher.wallpaper.byId
-import com.xenoorigin.xelauncher.wallpaper.allWallpapers
-import com.xenoorigin.xelauncher.wallpaper.byId
 import org.junit.Test
 
 class ThemePresetsTest {
-    @Test fun sixteenThemes_startingWithXeBlack() {
-        assertThat(XeThemes.map { it.id }).containsExactly(
-            "xe_black", "garden_glass", "blossom_glass", "city_night", "xe_blue", "aurora", "sunset", "mono_wave", "ocean", "violet_glass", "ember", "rose", "mint",
-            "liquid_azure", "frost_aurora", "chrome_night",
-        ).inOrder()
-        // The website no longer lists themes, but it states how many there are: keep that number true.
-        val site = java.io.File("../website/index.html").readText()
-        assertThat(site).contains("ธีมสำเร็จรูป ${XeThemes.size} แบบ")
-    }
-
-    @Test fun everyThemeUsesARealWallpaper() {
+    @Test fun threeThemesOnTheThreeSeas() {
+        assertThat(XeThemes.map { it.id }).containsExactly("sea_dusk", "sea_night", "sea_storm").inOrder()
         XeThemes.forEach { assertThat(allWallpapers().byId(it.wallpaperId)).isNotNull() }
     }
 
-    @Test fun applying_setsIconStyleShapeAndWallpaper() {
-        val t = XeThemes.first { it.id == "aurora" }
-        val s = t.applyTo(XeSettings())
-        assertThat(s.iconStyle).isEqualTo(IconStyle.GLASS_COLOR)
-        assertThat(s.iconShape).isEqualTo(IconShape.CIRCLE)
-        assertThat(s.wallpaperId).isEqualTo("aurora")
+    @Test fun websiteCountsThem() {
+        // The website states how many ready-made themes there are: keep that number true.
+        assertThat(java.io.File("../website/index.html").readText()).contains("ธีมสำเร็จรูป ${XeThemes.size} แบบ")
+    }
+
+    @Test fun applying_setsIconStyleShapeWallpaperAndAccent() {
+        val s = XeThemes[2].applyTo(XeSettings())
+        assertThat(s.iconStyle).isEqualTo(IconStyle.GLASS_DARK)
+        assertThat(s.iconShape).isEqualTo(IconShape.ROUNDED)
+        assertThat(s.wallpaperId).isEqualTo("sea_storm")
+        assertThat(s.accent).isEqualTo(0xFFE2C98F)
     }
 
     @Test fun currentTheme_isFoundFromSettings_orNullWhenCustomised() {
-        val t = XeThemes.first { it.id == "ocean" }
+        val t = XeThemes[1]
         assertThat(currentTheme(t.applyTo(XeSettings()), XeThemes)).isEqualTo(t)
-        assertThat(currentTheme(t.applyTo(XeSettings()).copy(iconShape = IconShape.SQUARE), XeThemes)).isNull()
+        assertThat(currentTheme(t.applyTo(XeSettings()).copy(accent = 0xFF8592AC), XeThemes)).isNull()
     }
 
-    @Test fun secretTheme_onlyListedOnceUnlocked() {
-        assertThat(themesFor(XeSettings())).doesNotContain(Supernova)
-        assertThat(themesFor(XeSettings(novaUnlocked = true)).last()).isEqualTo(Supernova)
+    @Test fun noSecretThemeAnyMore() {
+        assertThat(themesFor(XeSettings(novaUnlocked = true))).isEqualTo(XeThemes)
     }
 }
 

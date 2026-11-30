@@ -45,6 +45,8 @@ private fun hhmm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
 fun TermiScreen(
     store: TermiStore, apps: List<Pair<String, String>>, usageAccess: Boolean, onGrantUsage: () -> Unit, onClose: () -> Unit,
     accent: Long, ascii: AsciiColor, animate: Boolean,
+    /** The About easter egg was found: the captain's hat is in the wardrobe. */
+    eggFound: Boolean = false,
 ) {
     BackHandler(onBack = onClose)
     val scheme = LocalXeScheme.current
@@ -82,8 +84,8 @@ fun TermiScreen(
                 Text(stringResource(title), style = XeType.Caption, color = scheme.textSecondary, modifier = Modifier.padding(start = 14.dp, top = 10.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WearChip(stringResource(R.string.termi_none), s.equipped[slot] == null, true, "wear_none_$slot") { store.equip(null, slot) }
-                    for (item in Item.entries.filter { it.slot == slot }) {
-                        val open = TermiRules.isUnlocked(s, item)
+                    for (item in Item.entries.filter { it.slot == slot && (!it.secret || eggFound || s.unlockAll) }) {
+                        val open = TermiRules.isUnlocked(s, item, eggFound)
                         WearChip(if (open) itemName(item) else stringResource(R.string.termi_locked, item.level), s.equipped[slot] == item, open, "wear_${item.name}") {
                             if (open) store.equip(item, slot)
                         }
@@ -115,7 +117,7 @@ private fun itemName(i: Item): String = stringResource(
         Item.CAP -> R.string.item_CAP; Item.COFFEE -> R.string.item_COFFEE; Item.SUNGLASSES -> R.string.item_SUNGLASSES
         Item.BEANIE -> R.string.item_BEANIE; Item.KEYBOARD -> R.string.item_KEYBOARD; Item.ROUND -> R.string.item_ROUND
         Item.PARTY -> R.string.item_PARTY; Item.DUCK -> R.string.item_DUCK; Item.VR -> R.string.item_VR
-        Item.PHONE -> R.string.item_PHONE; Item.WIZARD -> R.string.item_WIZARD
+        Item.PHONE -> R.string.item_PHONE; Item.WIZARD -> R.string.item_WIZARD; Item.CAPTAIN -> R.string.item_CAPTAIN
     },
 )
 

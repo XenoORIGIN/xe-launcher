@@ -250,8 +250,6 @@
     <string name="tilt_shine_desc">แสงบนขอบกระจกขยับตามมุมที่ถือมือถือ</string>
     <string name="glass_lens">เลนส์กระจก</string>
     <string name="glass_lens_desc">กดค้างที่ว่างบนหน้าโฮม แล้วลากนิ้ว</string>
-    <string name="nova_found">เจอโหมดลับ Supernova แล้ว! ธีมลับอยู่ใน ตั้งค่า › ธีม</string>
-    <string name="nova_again">Supernova!</string>
     <string name="onb_next">ถัดไป</string>
     <string name="onb_try">ลองทำจริง</string>
     <string name="onb_skip">ข้าม</string>
@@ -418,4 +416,7 @@
     <string name="dev_mode_desc">ปิดเพื่อซ่อนหน้านี้</string>
     <string name="wallpaper_motion">วอลเปเปอร์ขยับ</string>
     <string name="wallpaper_motion_desc">คลื่น เรือ และฝนจะขยับตอนอยู่หน้าโฮม</string>
+    <string name="item_CAPTAIN">หมวกกัปตัน</string>
+    <string name="egg_captain">Termi ได้หมวกกัปตันแล้ว! อยู่ในตู้เสื้อผ้าของ Termi</string>
+    <string name="egg_again">อะฮอย!</string>
 </resources>

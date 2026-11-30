@@ -51,6 +51,8 @@ object TermiSprite {
     const val HOOD = 0xFF6E6E7C.toInt()
     const val MONITOR = 0xFF3C3C48.toInt()
     const val CAP_RED = 0xFFFF5A6E.toInt()
+    const val NAVY = 0xFF2A3350.toInt()
+    const val CAPTAIN_GOLD = 0xFFE2C98F.toInt()
     const val DUCK_YELLOW = 0xFFFFD34D.toInt()
 
     private const val E = 'E'; private const val P = 'P'; private const val R = 'R'
@@ -203,6 +205,11 @@ object TermiSprite {
         // Head: worn hat, else the stage's headphones or crown.
         when (hat) {
             Item.CAP -> { b(4, -3, 10, 3, CAP_RED, x = lean); b(3, -1, 15, 1, CAP_RED, x = lean); b(8, -4, 2, 1, CAP_RED, x = lean); b(5, -2, 2, 1, 0xFFFF8C96.toInt(), x = lean) }
+            Item.CAPTAIN -> {
+                // navy peaked cap, gold band, a white badge, the peak dark
+                b(4, -4, 12, 3, NAVY, x = lean); b(3, -1, 14, 1, CAPTAIN_GOLD, x = lean); b(9, -3, 2, 1, WHITE, x = lean)
+                b(2, 0, 16, 1, 0xFF171B2C.toInt(), x = lean)
+            }
             Item.BEANIE -> {
                 b(4, -3, 12, 3, 0xFF468CFF.toInt(), x = lean); b(3, -1, 14, 1, 0xFF326EDC.toInt(), x = lean); b(9, -5, 2, 2, WHITE, x = lean)
                 for (k in 0..4) b(5 + 2 * k, -3, 1, 2, 0xFF5AA0FF.toInt(), x = lean)

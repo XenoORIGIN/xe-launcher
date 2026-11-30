@@ -168,7 +168,7 @@ fun DeveloperScreen(back: () -> Unit, s: XeSettings, update: Update, termi: com.
                 }
             }
             XeRow(stringResource(R.string.dev_unlock_all), icon = R.drawable.ti_lock_open, iconTint = RowColors.Orange, subtitle = stringResource(R.string.dev_unlock_all_desc)) {
-                GlassSwitch(saved.unlockAll, { termi.setUnlockAll(it) }, Modifier.testTag("dev_unlock_all"))
+                GlassSwitch(saved.unlockAll, { termi.setUnlockAll(it, eggFound = s.novaUnlocked) }, Modifier.testTag("dev_unlock_all"))
             }
             XeRow(
                 stringResource(if (done) R.string.dev_reset_done else if (confirm) R.string.dev_reset_confirm else R.string.dev_reset),
@@ -511,7 +511,7 @@ fun AboutScreen(back: () -> Unit, s: XeSettings? = null, update: Update = {}, no
     var burstAt by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var nameCenter by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val spin = remember { androidx.compose.animation.core.Animatable(0f) }
-    val found = stringResource(R.string.nova_found); val again = stringResource(R.string.nova_again)
+    val found = stringResource(R.string.egg_captain); val again = stringResource(R.string.egg_again)
     var taps by remember { mutableStateOf(0) }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {

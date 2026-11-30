@@ -131,9 +131,9 @@ class TermiStore(
     fun setLevel(level: Int) = change { it.copy(xp = (level.coerceIn(1, TermiRules.MAX_LEVEL) - 1) * TermiRules.XP_PER_LEVEL) }
 
     /** Developer mode: let every item be worn whatever the level. */
-    fun setUnlockAll(on: Boolean) = change { s ->
-        // Turning it off takes off what the level doesn't allow yet.
-        val kept = if (on) s.equipped else s.equipped.filterValues { it.level <= TermiRules.level(s.xp) }
+    fun setUnlockAll(on: Boolean, eggFound: Boolean = false) = change { s ->
+        // Turning it off takes off what the level (or the egg, for the captain's hat) doesn't allow yet.
+        val kept = if (on) s.equipped else s.equipped.filterValues { TermiRules.isUnlocked(s.copy(unlockAll = false), it, eggFound) }
         s.copy(unlockAll = on, equipped = kept)
     }
 

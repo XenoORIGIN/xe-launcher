@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 class FunScreensTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun tappingTheNameSevenTimes_unlocksSupernova() {
+    @Test fun tappingTheNameSevenTimes_findsTheEgg() {
         var s = XeSettings()
         rule.setContent { XeTheme { AboutScreen({}, s, { f -> s = f(s) }) } }
         repeat(6) { rule.onNodeWithText("Xenion").performClick() }

@@ -671,6 +671,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                     onGrantUsage = { com.xenoorigin.xelauncher.apps.UsageTime.requestAccess(ctx) },
                     onClose = { termiOpen = false },
                     accent = settings.accent, ascii = settings.asciiColor, animate = speed != AnimationSpeed.OFF,
+                    eggFound = settings.novaUnlocked,
                 )
             }
         }

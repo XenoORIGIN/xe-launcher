@@ -99,7 +99,6 @@ data class XeSettings(
     val tiltShine: Boolean = true,
     /** Hold an empty spot on Home and drag to move a glass lens over the wallpaper. */
     val glassLens: Boolean = true,
-    /** Found the Supernova easter egg: its secret theme is listed. */
     /** The About easter egg was found (it gives Termi the captain's hat). Name kept from 2.x for saved files. */
     val novaUnlocked: Boolean = false,
     /** Which settings migrations have run (see Migration.kt); 0 = saved by 2.2 or earlier. */

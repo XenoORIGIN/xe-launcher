@@ -5,11 +5,12 @@ import kotlinx.serialization.Serializable
 enum class Stage { JUNIOR, SENIOR, LEAD }
 enum class Slot { HEAD, EYES, HAND }
 
-/** Wearable things, each unlocked at a level. */
-enum class Item(val slot: Slot, val level: Int) {
+/** Wearable things, each unlocked at a level; a [secret] one is unlocked by the About easter egg instead. */
+enum class Item(val slot: Slot, val level: Int, val secret: Boolean = false) {
     CAP(Slot.HEAD, 2), COFFEE(Slot.HAND, 3), SUNGLASSES(Slot.EYES, 4), BEANIE(Slot.HEAD, 5),
     KEYBOARD(Slot.HAND, 6), ROUND(Slot.EYES, 7), PARTY(Slot.HEAD, 8), DUCK(Slot.HAND, 9),
     VR(Slot.EYES, 10), PHONE(Slot.HAND, 11), WIZARD(Slot.HEAD, 12),
+    CAPTAIN(Slot.HEAD, 0, secret = true),
 }
 
 enum class Mood { HAPPY, OKAY, HUNGRY, LONELY, SLEEPY, ASLEEP }
@@ -127,10 +128,12 @@ object TermiRules {
 
     fun wake(s: TermiState, now: Long, wakeUntil: Long = 0L): TermiState = s.copy(napUntil = 0, awakeUntil = maxOf(s.awakeUntil, wakeUntil))
 
-    fun unlocked(xp: Int): List<Item> = Item.entries.filter { it.level <= level(xp) }.sortedBy { it.level }
+    fun unlocked(xp: Int, eggFound: Boolean = false): List<Item> =
+        Item.entries.filter { if (it.secret) eggFound else it.level <= level(xp) }.sortedBy { it.level }
 
-    /** Whether [item] can be worn now: its level is reached, or developer mode unlocked everything. */
-    fun isUnlocked(s: TermiState, item: Item): Boolean = s.unlockAll || item.level <= level(s.xp)
+    /** Whether [item] can be worn now: its level is reached (or the egg found, for a secret one), or developer mode unlocked everything. */
+    fun isUnlocked(s: TermiState, item: Item, eggFound: Boolean = false): Boolean =
+        s.unlockAll || if (item.secret) eggFound else item.level <= level(s.xp)
 
     fun equip(s: TermiState, item: Item?, slot: Slot): TermiState = when {
         item == null -> s.copy(equipped = s.equipped - slot)
