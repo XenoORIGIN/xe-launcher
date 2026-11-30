@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -90,19 +91,15 @@ internal fun WallpaperPage(
     // picked, then framed (pinch and drag), then where it goes
     var photo by remember { mutableStateOf<android.net.Uri?>(null) }
     var framed by remember { mutableStateOf<Pair<android.net.Uri, androidx.compose.ui.geometry.Rect>?>(null) }
-    // Some phones close the new system photo picker at once, with no picture. Then the gallery chooser opens instead.
-    val gallery = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { if (it != null) photo = it }
-    val launchedAt = remember { longArrayOf(0L) }
-    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) {
-        when {
-            it != null -> photo = it
-            android.os.SystemClock.elapsedRealtime() - launchedAt[0] < 1500 -> runCatching { gallery.launch("image/*") }
-        }
+    // Home can't receive the picker's answer itself, so a small screen in its own task asks and hands the picture back.
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) {
+        com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.collect { u -> if (u != null) { com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value = null; photo = u } }
     }
     val onPickPhoto = {
-        launchedAt[0] = android.os.SystemClock.elapsedRealtime()
-        runCatching { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            .onFailure { runCatching { gallery.launch("image/*") } }
+        runCatching {
+            ctx.startActivity(android.content.Intent(ctx, com.xenoorigin.xelauncher.wallpaper.PhotoPickActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         Unit
     }
     SettingsPage(stringResource(R.string.wallpaper), back) {

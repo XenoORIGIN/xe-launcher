@@ -29,28 +29,29 @@ class WallpaperPageTest {
     private var s = XeSettings()
     private val applied = mutableListOf<Pair<WallpaperPreset, WallpaperTarget>>()
 
-    private var launched = 0
-    private var pickerAnswers: (Int) -> android.net.Uri? = { picture }
     private val photos = mutableListOf<Triple<android.net.Uri, WallpaperTarget, androidx.compose.ui.geometry.Rect>>()
+    private val app get() = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
     private val picture: android.net.Uri by lazy {
-        val f = java.io.File(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "pick.png")
+        val f = java.io.File(app.cacheDir, "pick.png")
         android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }
             .let { b -> f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
         android.net.Uri.fromFile(f)
     }
-    /** Stands in for the system photo picker: answers every launch with [picture] at once. */
-    private val registry = object : androidx.activity.result.ActivityResultRegistry() {
-        override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
-            launched++
-            dispatchResult(requestCode, pickerAnswers(launched))
-        }
+
+    @org.junit.Before fun clear() { com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value = null }
+
+    /** Opens the gallery and answers with [picture], as the picking screen does on a phone. */
+    private fun pickPhoto() {
+        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
+        val started = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
+        assertThat(started.component?.className).isEqualTo(com.xenoorigin.xelauncher.wallpaper.PhotoPickActivity::class.java.name)
+        assertThat(started.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK).isNotEqualTo(0)
+        com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value = picture
+        rule.waitForIdle()
     }
-    private val owner = object : androidx.activity.result.ActivityResultRegistryOwner { override val activityResultRegistry = registry }
 
     private fun show() = rule.setContent {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) {
-            XeTheme { WallpaperPage(s, { f -> s = f(s) }, { p, t -> applied += p to t }, {}) { u: android.net.Uri, t: WallpaperTarget, crop: androidx.compose.ui.geometry.Rect -> photos += Triple(u, t, crop) } }
-        }
+        XeTheme { WallpaperPage(s, { f -> s = f(s) }, { p, t -> applied += p to t }, {}) { u: android.net.Uri, t: WallpaperTarget, crop: androidx.compose.ui.geometry.Rect -> photos += Triple(u, t, crop) } }
     }
 
     @Test fun showsThreeCards() {
@@ -80,9 +81,9 @@ class WallpaperPageTest {
 
     @Test fun aPickedPhotoIsFramedThenAsksWhereThenIsUsed() {
         show()
-        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
-        assertThat(launched).isEqualTo(1)
+        pickPhoto()
         rule.onNodeWithTag("photo_frame").assertExists()
+        assertThat(com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value).isNull()
         rule.onNodeWithText("Set as wallpaper").performClick()
         rule.onNodeWithTag("target_HOME").performClick()
         val (u, t, crop) = photos.single()
@@ -92,19 +93,10 @@ class WallpaperPageTest {
 
     @Test fun cancellingTheFrameUsesNothing() {
         show()
-        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
+        pickPhoto()
         rule.onNodeWithText("Cancel").performClick()
         rule.onNodeWithTag("photo_frame").assertDoesNotExist()
         assertThat(photos).isEmpty()
-    }
-
-    // Some phones close the new photo picker at once without a picture: then the gallery chooser opens instead.
-    @Test fun aPickerThatClosesAtOnceFallsBackToTheGallery() {
-        pickerAnswers = { n -> if (n == 1) null else picture }
-        show()
-        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
-        assertThat(launched).isEqualTo(2)
-        rule.onNodeWithTag("photo_frame").assertExists()
     }
 
     @Test fun aPhotoInUseIsShownAsChosen() {
