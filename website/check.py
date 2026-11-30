@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 360, "height": 780}, device_scale_factor=2)
     pg.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"tag_name":"v1.0.7"}'))
     pg.goto(page_url); pg.wait_for_timeout(600)
-    check(pg.locator("a[href$='.apk']").count() == 0 and "In Dev" in (pg.text_content("#download") or ""), "download is paused: no APK links, hero says In Dev")
+    check(pg.get_attribute("#download", "href") == STABLE, "download button points at the stable APK URL")
     check(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "no horizontal overflow at 360px")
     check("1.0.7" in (pg.text_content("#version") or ""), "version label filled from GitHub")
     th = pg.text_content(".tag")

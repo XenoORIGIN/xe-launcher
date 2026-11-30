@@ -1,13 +1,12 @@
-## Xe Launcher 2.1.2
+## Xenion 2.3.0-a
 
-**อัปเดต:** โหลด `xe-launcher.apk` ด้านล่าง ติดตั้งทับของเดิมได้ การตั้งค่ายังอยู่ครบ
+**อัปเดต:** โหลด `xe-launcher.apk` ด้านล่าง ติดตั้งทับของเดิมได้ การตั้งค่าย้ายมาให้เอง
 
-- **Termi ขยับตลอดเวลา:** ท่าปกติเปลี่ยนเป็นชุดท่ายาว 8 วินาที เดินไปขวาทีซ้ายทีแบบเด้งๆ แกว่งแขน มองซ้ายมองขวา เท้าสะเอว กระโดด โยกตัว และกะพริบตา ทั้งในวิดเจ็ตและหน้า Termi
-- **ทำท่าสายโค้ดบ่อยขึ้น:** เขียนโค้ด จิบกาแฟ ฟังเพลง แก้บั๊ก ทุก 6–14 วินาที (เดิม 20–40 วินาที)
-- **ขยับแม้เปิดโหมดประหยัดแบต:** จะหยุดเฉพาะตอนที่ไม่ได้อยู่หน้า Xe หรือปิดอนิเมชันในการตั้งค่า
+- **ทะเลชุดใหม่:** วอลเปเปอร์เหลือ 3 อันแบบเดียวกับเว็บ คือ ทะเลพลบค่ำกับเรือใบ, ทะเลกลางคืน ASCII และทะเลพายุฝน คลื่น เรือ และฝนขยับได้ ปิดได้ในหน้าวอลเปเปอร์
+- **หน้าตาใหม่:** สีและฟอนต์ชุดเดียวกับเว็บ (Trirong + Anuphan) โหมดสว่างเป็นกระดาษแผนที่
+- **ธีมสำเร็จรูป 3 แบบ:** ธีมละหนึ่งทะเล
+- **ไข่อีสเตอร์:** ตอนนี้ให้หมวกกัปตันกับ Termi
 
-**Update:** download `xe-launcher.apk` below and install over the old one; your settings stay.
+วอลเปเปอร์เก่าทั้งหมดถูกลบ ใครใช้อยู่จะเปลี่ยนเป็นทะเลพลบค่ำ
 
-- **Termi is always on the move:** its everyday pose is now an 8-second routine: strolling left and right with bouncy steps and swinging arms, looking around, hands on hips, a hop, swaying and blinking, in the widget and on Termi's page
-- **Coder routines more often:** coding, coffee, music and bug squashing every 6–14 seconds (was 20–40)
-- **Moves in battery saver too:** it only stops when Xe isn't on screen or animations are turned off in settings
+**English:** three sea wallpapers matching the website (dusk with a tall ship, night sea in ASCII, storm), with optional motion; the website's colours and fonts across the app; 3 themes; the easter egg now gives Termi a captain's hat.
