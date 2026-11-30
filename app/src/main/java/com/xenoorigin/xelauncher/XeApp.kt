@@ -468,6 +468,8 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             // A moving sea only when it is wanted and it is what Home shows; otherwise the still picture alone.
             sea = if (settings.wallpaperMotion && settings.liveOnHome && speed != AnimationSpeed.OFF) com.xenoorigin.xelauncher.wallpaper.sceneFor(settings) else null,
             tint = remember(settings.asciiColor, settings.accent) { com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(settings.asciiColor, settings.accent.toInt()) },
+            // Liquid Glass bends the sea as it is now, not the still picture (else a second, still ship shows in the glass).
+            onGlassFrame = run { val gb = com.xenoorigin.xelauncher.design.LocalGlassBackdrop.current; { img: androidx.compose.ui.graphics.ImageBitmap? -> gb?.live = img } },
         )
         val lens = remember(settings.glassLens, settings.wallpaperParallax) {
             if (settings.glassLens) com.xenoorigin.xelauncher.home.LensState({ graph.wallpaper.current.value }, parallax) else null

@@ -57,4 +57,25 @@ class SeaPainterTest {
             assertThat(pixels(frame(l, 0f))).isNotEqualTo(pixels(frame(l, 1f)))
         }
     }
+
+    // Liquid Glass bends a small copy of the moving sea; it must line up with the still picture it replaces.
+    @Test fun glassFrameLinesUpWithTheStillPicture() {
+        val l = SeaPainter.layers(ctx, SeaScene.DUSK, 404, 874) // the moving sea is drawn 1.12x the screen
+        val glass = Bitmap.createBitmap(180, 389, Bitmap.Config.ARGB_8888)
+        SeaPainter.drawGlassFrame(glass, l, 0f, tint)
+        val still = Bitmap.createScaledBitmap(SeaPainter.still(ctx, SeaScene.DUSK, 404, 874, tint), 180, 389, true)
+        var far = 0
+        for (y in 0 until 389 step 13) for (x in 0 until 180 step 11) {
+            val a = glass.getPixel(x, y); val b = still.getPixel(x, y)
+            if (Math.abs(luma(a) - luma(b)) > 40) far++
+        }
+        assertThat(far).isLessThan(30) // a few ASCII glyphs land differently at small sizes; the scene must match
+    }
+
+    @Test fun glassFrameMovesWithTheSea() {
+        val l = SeaPainter.layers(ctx, SeaScene.DUSK, 404, 874)
+        val a = Bitmap.createBitmap(180, 389, Bitmap.Config.ARGB_8888); SeaPainter.drawGlassFrame(a, l, 0f, tint)
+        val b = Bitmap.createBitmap(180, 389, Bitmap.Config.ARGB_8888); SeaPainter.drawGlassFrame(b, l, 2f, tint)
+        assertThat(pixels(a)).isNotEqualTo(pixels(b))
+    }
 }

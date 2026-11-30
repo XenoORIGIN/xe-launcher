@@ -332,20 +332,21 @@ private fun Modifier.lensDrag(lens: LensState, touch: HomeTouch, onPlainLongPres
 }
 
 @Composable
-private fun PageGrid(
+internal fun PageGrid(
     cells: List<HomeCell>, look: HomeLook, editMode: Boolean, draggingId: Long?,
     callbacksFor: (HomeCell, () -> LayoutCoordinates?, AppEntry?) -> ItemGestureCallbacks,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cw = maxWidth / look.columns; val ch = maxHeight / look.rows
-        cells.forEach { cell ->
+        // Keyed by id: when an item is removed or moved, the others keep their own state (icon, widget view).
+        cells.forEach { cell -> androidx.compose.runtime.key(cell.id) {
             val w = cell as? WidgetCell
             Box(
                 Modifier.offset(cw * cell.x, ch * cell.y).size(cw * (w?.spanX ?: 1), ch * (w?.spanY ?: 1))
                     .then(if (w != null) Modifier.padding(6.dp) else Modifier),
                 contentAlignment = Alignment.TopCenter,
             ) { HomeItem(cell, look, editMode, draggingId == cell.id, label = look.labels, callbacksFor) }
-        }
+        } }
     }
 }
 

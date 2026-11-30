@@ -55,6 +55,9 @@ class SeaLayers internal constructor(
     internal val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.LEFT }
     internal val dst = RectF()
 
+    /** The same layers with their own pens, for drawing on another thread at the same time. Never recycle a twin. */
+    internal fun twin() = SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, bank, bankTop, rows, ship, drops, stars)
+
     /** Frees the bitmaps; the layers can't be drawn afterwards. */
     fun recycle() {
         sky?.recycle(); bank?.recycle(); rows.forEach { it.bmp.recycle() }; ship?.bmp?.recycle()
@@ -178,6 +181,18 @@ object SeaPainter {
         c.scale(l.unit, l.unit)
         if (l.scene == SeaScene.NIGHT) drawNight(c, l, t, ascii) else drawSea(c, l, t, ascii)
         c.restore()
+    }
+
+    /**
+     * Draws the sea at time [t] into [dst], a small copy of the whole picture for Liquid Glass to bend, so the glass
+     * shows the waves and the ship where they are now. A touch brighter, like Clear glass. [l] should be a
+     * [SeaLayers.twin] when the main thread is drawing the same layers.
+     */
+    fun drawGlassFrame(dst: Bitmap, l: SeaLayers, t: Float, ascii: AsciiTint) {
+        val c = Canvas(dst)
+        c.scale(dst.width / l.w.toFloat(), dst.height / l.h.toFloat())
+        drawFrame(c, l, t, ascii)
+        c.drawColor(Color.argb(10, 255, 255, 255))
     }
 
     // ---- frame ----

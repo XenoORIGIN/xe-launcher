@@ -43,4 +43,22 @@ class SeaLayerTest {
     @Test fun stillWhenMotionOff() = assertThat(framesIn2s(moving = false)).isEqualTo(0)
 
     @Test fun movesWhenMotionOn() = assertThat(framesIn2s(moving = true)).isAtLeast(10)
+
+    @Test fun movingSeaHandsGlassItsFrames() {
+        val frames = mutableListOf<androidx.compose.ui.graphics.ImageBitmap?>()
+        rule.setContent {
+            SeaLayer(SeaScene.DUSK, { Offset.Zero }, true, AsciiTint(AsciiColor.SKY, 0), Modifier.size(120.dp, 260.dp), onGlassFrame = { frames += it })
+        }
+        rule.waitUntil(20_000) { frames.count { it != null } >= 3 }
+        assertThat(frames.filterNotNull().first().width).isEqualTo(720)
+    }
+
+    @Test fun stillSeaLeavesGlassToTheStillCopy() {
+        val frames = mutableListOf<androidx.compose.ui.graphics.ImageBitmap?>()
+        rule.setContent {
+            SeaLayer(SeaScene.DUSK, { Offset.Zero }, false, AsciiTint(AsciiColor.SKY, 0), Modifier.size(120.dp, 260.dp), onGlassFrame = { frames += it })
+        }
+        rule.waitForIdle(); Thread.sleep(500); rule.waitForIdle()
+        assertThat(frames.filterNotNull()).isEmpty()
+    }
 }

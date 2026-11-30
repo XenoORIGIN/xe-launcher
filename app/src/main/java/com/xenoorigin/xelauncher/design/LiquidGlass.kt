@@ -43,7 +43,13 @@ import kotlin.math.roundToInt
  * currently sits ([parallaxPx]) and the size of the screen it covers ([screen]).
  * Lambdas so the draw phase, not composition, reads them.
  */
-class GlassBackdrop(val image: () -> ImageBitmap?, var parallaxPx: () -> Offset, var screen: () -> Size)
+class GlassBackdrop(private val still: () -> ImageBitmap?, var parallaxPx: () -> Offset, var screen: () -> Size) {
+    /** A copy of the moving sea as it is now (set by the sea on Home while it moves); null = use the still copy. */
+    var live: ImageBitmap? by androidx.compose.runtime.mutableStateOf(null)
+
+    /** What the glass bends: the moving sea while it moves, else the still copy of the wallpaper. */
+    fun image(): ImageBitmap? = still()?.let { live ?: it }
+}
 
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -47,6 +48,11 @@ fun SeaLayer(
     tint: AsciiTint,
     modifier: Modifier = Modifier,
     onFrame: () -> Unit = {},
+    /**
+     * While the sea moves, a 720 px wide copy of each new picture for Liquid Glass to bend (so the glass shows the
+     * sea as it is now); null when it stops, and the glass goes back to the still copy.
+     */
+    onGlassFrame: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     BoxWithConstraints(modifier) {
@@ -75,6 +81,28 @@ fun SeaLayer(
                 t = (t + (now - last) / 1e9f) % 3600f
                 last = now
                 frame()
+            }
+        }
+        val glassOut by rememberUpdatedState(onGlassFrame)
+        LaunchedEffect(run, layers) {
+            val l = layers
+            if (!run || l == null) { glassOut(null); return@LaunchedEffect }
+            val twin = l.twin()
+            val gw = 720
+            val gh = (gw * l.h / l.w.toFloat()).roundToInt().coerceAtLeast(1)
+            // three pictures in turn, so one is never drawn into while the screen still shows it
+            val bufs = List(3) { android.graphics.Bitmap.createBitmap(gw, gh, android.graphics.Bitmap.Config.ARGB_8888) }
+            var next = 0
+            try {
+                while (true) {
+                    val now = t
+                    val b = bufs[next]; next = (next + 1) % bufs.size
+                    withContext(Dispatchers.Default) { SeaPainter.drawGlassFrame(b, twin, now, tint) }
+                    glassOut(b.asImageBitmap())
+                    delay(FRAME_MS)
+                }
+            } finally {
+                glassOut(null)
             }
         }
         Canvas(Modifier.fillMaxSize().graphicsLayer { val p = parallaxPx(); translationX = p.x; translationY = p.y }) {
