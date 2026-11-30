@@ -1,0 +1,92 @@
+package com.xenoorigin.xelauncher.wallpaper.sea
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import com.xenoorigin.xelauncher.design.rememberPowerSave
+import com.xenoorigin.xelauncher.wallpaper.WALL_SCALE
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+/** The sea only moves while it is wanted, Xenion is on screen, and the battery saver is off. */
+fun seaLoopRuns(moving: Boolean, visible: Boolean, powerSave: Boolean): Boolean = moving && visible && !powerSave
+
+/** About 15 pictures a second: smooth enough for slow water, light on the battery. */
+private const val FRAME_MS = 66L
+
+/**
+ * The sea on Home. Its layers are painted once off the main thread (at the enlarged size the parallax needs);
+ * then, while [seaLoopRuns], the waves roll, the ship rocks and the rain falls about 15 times a second. When it
+ * stops, the last picture stays. [onFrame] is called each time a new picture is due (for tests).
+ */
+@Composable
+fun SeaLayer(
+    scene: SeaScene,
+    parallaxPx: () -> Offset,
+    moving: Boolean,
+    tint: AsciiTint,
+    modifier: Modifier = Modifier,
+    onFrame: () -> Unit = {},
+) {
+    val ctx = LocalContext.current
+    BoxWithConstraints(modifier) {
+        val cw = constraints.maxWidth
+        val ch = constraints.maxHeight
+        if (cw <= 0 || ch <= 0 || cw == Int.MAX_VALUE || ch == Int.MAX_VALUE) return@BoxWithConstraints
+        val w = (cw * WALL_SCALE).roundToInt()
+        val h = (ch * WALL_SCALE).roundToInt()
+        val layers by produceState<SeaLayers?>(null, scene, w, h) {
+            val made = withContext(Dispatchers.Default) { runCatching { SeaPainter.layers(ctx, scene, w, h) }.getOrNull() }
+            value = made
+            awaitDispose { made?.recycle() }
+        }
+        var t by remember { mutableFloatStateOf(0f) }
+        val frame by rememberUpdatedState(onFrame)
+        LaunchedEffect(layers) { if (layers != null) frame() }
+        val life by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val run = seaLoopRuns(moving, life.isAtLeast(Lifecycle.State.STARTED), rememberPowerSave())
+        LaunchedEffect(run, layers) {
+            if (!run || layers == null) return@LaunchedEffect
+            var last = withFrameNanos { it }
+            while (true) {
+                delay(FRAME_MS)
+                val now = withFrameNanos { it }
+                // keep a modest number so the float never loses precision
+                t = (t + (now - last) / 1e9f) % 3600f
+                last = now
+                frame()
+            }
+        }
+        Canvas(Modifier.fillMaxSize().graphicsLayer { val p = parallaxPx(); translationX = p.x; translationY = p.y }) {
+            val l = layers ?: return@Canvas
+            val now = t
+            drawIntoCanvas { c ->
+                val nc = c.nativeCanvas
+                nc.save()
+                nc.translate((size.width - l.w) / 2f, (size.height - l.h) / 2f)
+                SeaPainter.drawFrame(nc, l, now, tint)
+                nc.restore()
+            }
+        }
+    }
+}

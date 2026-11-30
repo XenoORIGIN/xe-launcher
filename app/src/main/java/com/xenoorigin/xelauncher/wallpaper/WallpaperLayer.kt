@@ -20,6 +20,9 @@ import dev.chrisbanes.haze.hazeSource
 fun WallpaperLayer(
     controller: WallpaperController, parallaxPx: () -> androidx.compose.ui.geometry.Offset, modifier: Modifier = Modifier,
     animate: Boolean = true,
+    /** The moving sea to draw over the still picture (null = the still picture only). */
+    sea: com.xenoorigin.xelauncher.wallpaper.sea.SeaScene? = null,
+    tint: com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint? = null,
 ) {
     val bmp by controller.current.collectAsState()
     val haze = LocalHazeState.current
@@ -32,5 +35,7 @@ fun WallpaperLayer(
                 modifier = Modifier.fillMaxSize().graphicsLayer { val p = parallaxPx(); translationX = p.x; translationY = p.y; scaleX = WALL_SCALE; scaleY = WALL_SCALE },
             )
         }
+        // Drawn over the still picture, which shows until the moving layers are painted.
+        if (sea != null && tint != null) com.xenoorigin.xelauncher.wallpaper.sea.SeaLayer(sea, parallaxPx, animate, tint, Modifier.fillMaxSize())
     }
 }

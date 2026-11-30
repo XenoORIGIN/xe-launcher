@@ -465,6 +465,9 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         com.xenoorigin.xelauncher.wallpaper.WallpaperLayer(
             graph.wallpaper, parallaxPx = parallax,
             animate = speed != AnimationSpeed.OFF && !powerSave,
+            // A moving sea only when it is wanted and it is what Home shows; otherwise the still picture alone.
+            sea = if (settings.wallpaperMotion && settings.liveOnHome && speed != AnimationSpeed.OFF) com.xenoorigin.xelauncher.wallpaper.sceneFor(settings) else null,
+            tint = remember(settings.asciiColor, settings.accent) { com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(settings.asciiColor, settings.accent.toInt()) },
         )
         val lens = remember(settings.glassLens, settings.wallpaperParallax) {
             if (settings.glassLens) com.xenoorigin.xelauncher.home.LensState({ graph.wallpaper.current.value }, parallax) else null
