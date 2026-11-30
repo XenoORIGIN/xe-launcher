@@ -420,4 +420,8 @@
     <string name="item_CAPTAIN">Captain\'s hat</string>
     <string name="egg_captain">Termi found a captain\'s hat! It\'s in Termi\'s wardrobe</string>
     <string name="egg_again">Ahoy!</string>
+    <string name="photo_pick">Choose from gallery</string>
+    <string name="photo_pick_desc">Use one of your own photos</string>
+    <string name="photo_in_use">Your photo is the wallpaper</string>
+    <string name="photo_failed">Couldn\'t open that picture</string>
 </resources>

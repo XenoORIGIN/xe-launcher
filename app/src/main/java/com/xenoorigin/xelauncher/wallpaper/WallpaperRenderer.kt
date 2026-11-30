@@ -66,4 +66,15 @@ object WallpaperRenderer {
         }
     }
 
+
+    /** [src] scaled to cover [w]×[h] and cut to it from the middle, like a photo set as wallpaper. */
+    fun centerCrop(src: Bitmap, w: Int, h: Int): Bitmap {
+        val scale = maxOf(w / src.width.toFloat(), h / src.height.toFloat())
+        val sw = (w / scale).toInt().coerceIn(1, src.width)
+        val sh = (h / scale).toInt().coerceIn(1, src.height)
+        val x = (src.width - sw) / 2; val y = (src.height - sh) / 2
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(out).drawBitmap(src, android.graphics.Rect(x, y, x + sw, y + sh), android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return out
+    }
 }

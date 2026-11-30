@@ -46,6 +46,17 @@ class WallpaperController(
         return WallpaperRenderer.render(context, p, w, h, com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(s.asciiColor, s.accent.toInt()))
     }
 
+    /** The picture the settings name: the chosen sea, or the saved photo. A photo that's gone becomes the dusk sea. */
+    private suspend fun pictureFor(id: String, w: Int, h: Int): Bitmap {
+        if (isPhoto(id)) {
+            val f = File(dir, id.removePrefix(PHOTO_PREFIX))
+            BitmapFactory.decodeFile(f.path)?.let { return WallpaperRenderer.centerCrop(it, w, h) }
+            settings.update { it.copy(wallpaperId = SEA_DUSK_ID) }
+            return render(allWallpapers().byId(SEA_DUSK_ID)!!, w, h)
+        }
+        return render(allWallpapers().byId(resolveWallpaperId(id))!!, w, h)
+    }
+
     private fun show(bmp: Bitmap) {
         _current.value = bmp.asImageBitmap()
         _backdrop.value = runCatching { WallpaperRenderer.backdrop(bmp).asImageBitmap() }.getOrNull()
@@ -64,7 +75,7 @@ class WallpaperController(
             settings.update { it.copy(wallpaperArtVersion = ART_VERSION) }
             if (file.exists()) {
                 val (w, h) = screenSize()
-                val art = render(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, w, h)
+                val art = pictureFor(s.wallpaperId, w, h)
                 // Never overwrite a wallpaper the person has since set in another app.
                 if (isOurs()) applyBitmap(art, WallpaperTarget.HOME) else { save(art); show(art) }
                 return@withContext
@@ -73,7 +84,7 @@ class WallpaperController(
         val saved = if (file.exists()) BitmapFactory.decodeFile(file.path) else null
         if (saved != null) { show(saved); return@withContext }
         val (w, h) = screenSize()
-        val bmp = render(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, w, h)
+        val bmp = pictureFor(s.wallpaperId, w, h)
         save(bmp)
         show(bmp)
     }
@@ -89,16 +100,47 @@ class WallpaperController(
 
     /** Draws the wallpaper the settings name and sets it on Home (after restoring a backup). */
     suspend fun applyCurrent() = withContext(Dispatchers.IO) {
-        val s = settings.current()
-        apply(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, WallpaperTarget.HOME)
+        val (w, h) = screenSize()
+        applyBitmap(pictureFor(settings.current().wallpaperId, w, h), WallpaperTarget.HOME)
+        settings.update { it.copy(wallpaperArtVersion = ART_VERSION, liveOnHome = true) }
+    }
+
+    /**
+     * Makes a picture from the gallery the wallpaper: cropped to fill the screen and kept in Xe's folder, so it
+     * survives restarts. Home, lock screen or both, like the seas. False when the picture can't be read.
+     */
+    suspend fun importPhoto(uri: android.net.Uri, target: WallpaperTarget): Boolean = withContext(Dispatchers.IO) {
+        val (w, h) = screenSize()
+        val src = runCatching { decodeScaled(uri, w, h) }.getOrNull() ?: return@withContext false
+        val bmp = WallpaperRenderer.centerCrop(src, w, h)
+        applyBitmap(bmp, target)
+        if (target == WallpaperTarget.LOCK) return@withContext true
+        val name = "photo_${System.currentTimeMillis()}.jpg"
+        dir.mkdirs()
+        File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        dir.listFiles { f -> f.name.startsWith("photo_") && f.name != name }?.forEach { it.delete() }
+        settings.update { it.copy(wallpaperId = PHOTO_PREFIX + name, liveOnHome = true, wallpaperArtVersion = ART_VERSION) }
+        true
+    }
+
+    /** Reads [uri] at no more than about twice the screen size, so a 50-megapixel photo doesn't run out of memory. */
+    private fun decodeScaled(uri: android.net.Uri, w: Int, h: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= w && bounds.outHeight / (sample * 2) >= h) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
     }
 
     /** Redraws the wallpaper in use (after the ASCII colours or the accent changed), where Xe set it. */
     suspend fun redraw() = withContext(Dispatchers.IO) {
         val s = settings.current()
-        if (!s.liveOnHome) return@withContext
+        // A photo has no ASCII to recolour.
+        if (!s.liveOnHome || isPhoto(s.wallpaperId)) return@withContext
         val (w, h) = screenSize()
-        val bmp = render(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, w, h)
+        val bmp = pictureFor(s.wallpaperId, w, h)
         if (isOurs()) applyBitmap(bmp, WallpaperTarget.HOME) else { save(bmp); show(bmp) }
     }
 

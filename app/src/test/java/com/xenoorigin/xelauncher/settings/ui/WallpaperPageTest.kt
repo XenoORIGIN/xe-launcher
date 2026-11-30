@@ -29,7 +29,8 @@ class WallpaperPageTest {
     private var s = XeSettings()
     private val applied = mutableListOf<Pair<WallpaperPreset, WallpaperTarget>>()
 
-    private fun show() = rule.setContent { XeTheme { WallpaperPage(s, { f -> s = f(s) }, { p, t -> applied += p to t }, {}) } }
+    private var picked = 0
+    private fun show() = rule.setContent { XeTheme { WallpaperPage(s, { f -> s = f(s) }, { p, t -> applied += p to t }, { picked++ }, {}) } }
 
     @Test fun showsThreeCards() {
         show()
@@ -56,9 +57,20 @@ class WallpaperPageTest {
         assertThat(applied.single().second).isEqualTo(WallpaperTarget.BOTH)
     }
 
-    @Test fun noImportOrLiveSky() {
+    @Test fun galleryRowOpensThePicker() {
         show()
-        rule.onAllNodesWithText("From gallery").assertCountEquals(0)
+        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
+        assertThat(picked).isEqualTo(1)
+    }
+
+    @Test fun aPhotoInUseIsShownAsChosen() {
+        s = XeSettings(wallpaperId = "photo:photo_1.jpg")
+        show()
+        rule.onNodeWithText("Your photo is the wallpaper").assertExists()
+    }
+
+    @Test fun noLiveSky() {
+        show()
         rule.onAllNodesWithText("Live Sky").assertCountEquals(0)
     }
 }

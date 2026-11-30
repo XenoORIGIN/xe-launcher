@@ -419,4 +419,8 @@
     <string name="item_CAPTAIN">หมวกกัปตัน</string>
     <string name="egg_captain">Termi ได้หมวกกัปตันแล้ว! อยู่ในตู้เสื้อผ้าของ Termi</string>
     <string name="egg_again">อะฮอย!</string>
+    <string name="photo_pick">เลือกรูปจากคลังภาพ</string>
+    <string name="photo_pick_desc">ใช้รูปของคุณเองเป็นวอลเปเปอร์</string>
+    <string name="photo_in_use">ตอนนี้ใช้รูปของคุณเป็นวอลเปเปอร์</string>
+    <string name="photo_failed">เปิดรูปนี้ไม่ได้</string>
 </resources>

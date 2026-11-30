@@ -124,4 +124,73 @@ class WallpaperControllerTest {
         assertThat(c.systemWallpaperSetCount).isEqualTo(1)
         sc.cancel()
     }
+
+    private fun redPhoto(): android.net.Uri {
+        val f = File(ctx.cacheDir, "pick-${System.nanoTime()}.jpg")
+        android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }
+            .let { b -> f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) } }
+        return android.net.Uri.fromFile(f)
+    }
+
+    @Test fun aGalleryPhotoBecomesTheWallpaperAndSurvivesARestart() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_photo-${System.nanoTime()}")
+        val dir = File(ctx.filesDir, "wp-${System.nanoTime()}")
+        val c = WallpaperController(ctx, settings, dir, size)
+        assertThat(c.importPhoto(redPhoto(), WallpaperTarget.HOME)).isTrue()
+        val id = settings.current().wallpaperId
+        assertThat(isPhoto(id)).isTrue()
+        assertThat(File(dir, id.removePrefix("photo:")).exists()).isTrue()
+        // fills the screen, cropped, not stretched
+        val shown = c.current.value!!.asAndroidBitmap()
+        assertThat(shown.width to shown.height).isEqualTo(90 to 195)
+        assertThat(android.graphics.Color.red(shown.getPixel(45, 97))).isGreaterThan(200)
+        // a later start (and the 2.3 redraw of built-in art) keeps the photo
+        settings.update { it.copy(wallpaperArtVersion = 2) }
+        val again = WallpaperController(ctx, settings, dir, size, systemWallpaperIsOurs = { true })
+        again.restore()
+        assertThat(android.graphics.Color.red(again.current.value!!.asAndroidBitmap().getPixel(45, 97))).isGreaterThan(200)
+        assertThat(settings.current().wallpaperId).isEqualTo(id)
+        sc.cancel()
+    }
+
+    @Test fun aNewPhotoReplacesTheOldFile() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_photo2-${System.nanoTime()}")
+        val dir = File(ctx.filesDir, "wp-${System.nanoTime()}")
+        val c = WallpaperController(ctx, settings, dir, size)
+        c.importPhoto(redPhoto(), WallpaperTarget.HOME); c.importPhoto(redPhoto(), WallpaperTarget.HOME)
+        assertThat(dir.list()!!.count { it.startsWith("photo_") }).isEqualTo(1)
+        sc.cancel()
+    }
+
+    @Test fun lockOnlyPhotoLeavesHomeAlone() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_photo3-${System.nanoTime()}")
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), size)
+        c.importPhoto(redPhoto(), WallpaperTarget.LOCK)
+        assertThat(settings.current().wallpaperId).isEqualTo("sea_dusk")
+        sc.cancel()
+    }
+
+    @Test fun aMissingPhotoFallsBackToTheSea() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_photo4-${System.nanoTime()}")
+        settings.update { it.copy(wallpaperId = "photo:photo_gone.jpg") }
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), size)
+        c.applyCurrent()
+        assertThat(c.current.value).isNotNull()
+        assertThat(settings.current().wallpaperId).isEqualTo("sea_dusk")
+        sc.cancel()
+    }
+
+    @Test fun anUnreadablePickIsRefused() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_photo5-${System.nanoTime()}")
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), size)
+        val junk = File(ctx.cacheDir, "junk.jpg").apply { writeText("not a picture") }
+        assertThat(c.importPhoto(android.net.Uri.fromFile(junk), WallpaperTarget.HOME)).isFalse()
+        assertThat(settings.current().wallpaperId).isEqualTo("sea_dusk")
+        sc.cancel()
+    }
 }

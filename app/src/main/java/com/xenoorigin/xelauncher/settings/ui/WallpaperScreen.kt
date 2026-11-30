@@ -44,6 +44,7 @@ import com.xenoorigin.xelauncher.wallpaper.WallpaperPreset
 import com.xenoorigin.xelauncher.wallpaper.WallpaperRenderer
 import com.xenoorigin.xelauncher.wallpaper.WallpaperTarget
 import com.xenoorigin.xelauncher.wallpaper.allWallpapers
+import com.xenoorigin.xelauncher.wallpaper.isPhoto
 import com.xenoorigin.xelauncher.wallpaper.resolveWallpaperId
 import com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +55,34 @@ import kotlinx.coroutines.withContext
 @Composable
 fun WallpaperScreen(graph: AppGraph, back: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
     val current by graph.settings.settings.collectAsState(initial = null)
-    WallpaperPage(current, { f -> scope.launch { graph.settings.update(f) } }, { p, t -> scope.launch { graph.wallpaper.apply(p, t) } }, back)
+    var photo by remember { mutableStateOf<android.net.Uri?>(null) }
+    // The system photo picker: no permission needed, the person picks one picture.
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { photo = it }
+    WallpaperPage(
+        current, { f -> scope.launch { graph.settings.update(f) } }, { p, t -> scope.launch { graph.wallpaper.apply(p, t) } },
+        { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        back,
+    )
+    val failed = stringResource(R.string.photo_failed)
+    TargetSheet(photo != null, { photo = null }) { t ->
+        val uri = photo ?: return@TargetSheet
+        photo = null
+        scope.launch { if (!graph.wallpaper.importPhoto(uri, t)) android.widget.Toast.makeText(ctx, failed, android.widget.Toast.LENGTH_SHORT).show() }
+    }
+}
+
+/** Asks where a wallpaper goes: Home, the lock screen, or both. */
+@Composable
+private fun TargetSheet(visible: Boolean, dismiss: () -> Unit, onTarget: (WallpaperTarget) -> Unit) {
+    com.xenoorigin.xelauncher.design.GlassSheet(visible, dismiss) {
+        val scheme = LocalXeScheme.current
+        Text(stringResource(R.string.apply_wallpaper_to), style = XeType.Title, color = scheme.text, modifier = Modifier.padding(vertical = 8.dp))
+        listOf(WallpaperTarget.HOME to R.string.apply_home, WallpaperTarget.LOCK to R.string.apply_lock, WallpaperTarget.BOTH to R.string.apply_both).forEach { (t, l) ->
+            Box(Modifier.testTag("target_$t")) { ChoiceRow(stringResource(l), false) { onTarget(t) } }
+        }
+    }
 }
 
 @Composable
@@ -63,12 +90,22 @@ internal fun WallpaperPage(
     s: XeSettings?,
     update: ((XeSettings) -> XeSettings) -> Unit,
     onApply: (WallpaperPreset, WallpaperTarget) -> Unit,
+    onPickPhoto: () -> Unit,
     back: () -> Unit,
 ) {
     var choosing by remember { mutableStateOf<WallpaperPreset?>(null) }
     SettingsPage(stringResource(R.string.wallpaper), back) {
         if (s == null) return@SettingsPage
         SeaCards(s) { choosing = it }
+        SettingsGroup {
+            Box(Modifier.testTag("wallpaper_gallery")) {
+                XeRow(
+                    stringResource(R.string.photo_pick),
+                    subtitle = if (isPhoto(s.wallpaperId)) stringResource(R.string.photo_in_use) else stringResource(R.string.photo_pick_desc),
+                    onClick = onPickPhoto,
+                ) {}
+            }
+        }
         SettingsGroup {
             Box(Modifier.testTag("wallpaper_motion")) {
                 XeRow(stringResource(R.string.wallpaper_motion), subtitle = stringResource(R.string.wallpaper_motion_desc), onClick = { update { it.copy(wallpaperMotion = !it.wallpaperMotion) } }) {
@@ -82,18 +119,10 @@ internal fun WallpaperPage(
             }
         }
     }
-    com.xenoorigin.xelauncher.design.GlassSheet(choosing != null, { choosing = null }) {
-        val scheme = LocalXeScheme.current
-        Text(stringResource(R.string.apply_wallpaper_to), style = XeType.Title, color = scheme.text, modifier = Modifier.padding(vertical = 8.dp))
-        listOf(WallpaperTarget.HOME to R.string.apply_home, WallpaperTarget.LOCK to R.string.apply_lock, WallpaperTarget.BOTH to R.string.apply_both).forEach { (t, l) ->
-            Box(Modifier.testTag("target_$t")) {
-                ChoiceRow(stringResource(l), false) {
-                    val p = choosing ?: return@ChoiceRow
-                    choosing = null
-                    onApply(p, t)
-                }
-            }
-        }
+    TargetSheet(choosing != null, { choosing = null }) { t ->
+        val p = choosing ?: return@TargetSheet
+        choosing = null
+        onApply(p, t)
     }
 }
 

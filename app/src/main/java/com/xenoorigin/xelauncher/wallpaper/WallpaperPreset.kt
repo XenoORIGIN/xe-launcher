@@ -25,10 +25,16 @@ fun allWallpapers(): List<WallpaperPreset.Sea> = SEAS
 
 fun List<WallpaperPreset.Sea>.byId(id: String): WallpaperPreset.Sea? = firstOrNull { it.id == id }
 
-/** A saved wallpaper id that no longer exists (2.2's gradients, ASCII scenes, photos) becomes the dusk sea. */
-fun resolveWallpaperId(id: String): String = if (SEAS.any { it.id == id }) id else SEA_DUSK_ID
+/** A photo from the gallery is saved as "photo:<file name>" (the file sits in the wallpaper folder). */
+const val PHOTO_PREFIX = "photo:"
 
-fun sceneFor(s: XeSettings): SeaScene = SEAS.first { it.id == resolveWallpaperId(s.wallpaperId) }.scene
+fun isPhoto(id: String): Boolean = id.startsWith(PHOTO_PREFIX)
+
+/** A saved wallpaper id that no longer exists (2.2's gradients, ASCII scenes, old imports) becomes the dusk sea. */
+fun resolveWallpaperId(id: String): String = if (isPhoto(id) || SEAS.any { it.id == id }) id else SEA_DUSK_ID
+
+/** The sea on Home, or null when the wallpaper is a photo (a photo doesn't move). */
+fun sceneFor(s: XeSettings): SeaScene? = SEAS.firstOrNull { it.id == resolveWallpaperId(s.wallpaperId) }?.scene
 
 /** What Liquid Glass may bend: Xe's copy of the wallpaper, or nothing (a lock-screen-only wallpaper isn't on Home). */
 enum class GlassCopy { WALLPAPER, NONE }

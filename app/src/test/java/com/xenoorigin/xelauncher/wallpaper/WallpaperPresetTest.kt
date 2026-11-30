@@ -36,4 +36,11 @@ class WallpaperPresetTest {
         assertThat(glassCopyFor(XeSettings(liveOnHome = true))).isEqualTo(GlassCopy.WALLPAPER)
         assertThat(glassCopyFor(XeSettings(liveOnHome = false))).isEqualTo(GlassCopy.NONE)
     }
+
+    @Test fun aPhotoIsKeptAndHasNoSea() {
+        assertThat(resolveWallpaperId("photo:photo_17.jpg")).isEqualTo("photo:photo_17.jpg")
+        assertThat(isPhoto("photo:photo_17.jpg")).isTrue()
+        assertThat(isPhoto("sea_dusk")).isFalse()
+        assertThat(sceneFor(XeSettings(wallpaperId = "photo:photo_17.jpg"))).isNull()
+    }
 }
