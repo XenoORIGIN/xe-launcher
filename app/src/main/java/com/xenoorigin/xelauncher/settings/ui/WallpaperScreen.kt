@@ -55,23 +55,30 @@ import kotlinx.coroutines.withContext
 fun WallpaperScreen(graph: AppGraph, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val current by graph.settings.settings.collectAsState(initial = null)
+    WallpaperPage(current, { f -> scope.launch { graph.settings.update(f) } }, { p, t -> scope.launch { graph.wallpaper.apply(p, t) } }, back)
+}
+
+@Composable
+internal fun WallpaperPage(
+    s: XeSettings?,
+    update: ((XeSettings) -> XeSettings) -> Unit,
+    onApply: (WallpaperPreset, WallpaperTarget) -> Unit,
+    back: () -> Unit,
+) {
     var choosing by remember { mutableStateOf<WallpaperPreset?>(null) }
-    val s = current
     SettingsPage(stringResource(R.string.wallpaper), back) {
         if (s == null) return@SettingsPage
         SeaCards(s) { choosing = it }
         SettingsGroup {
             Box(Modifier.testTag("wallpaper_motion")) {
-                XeRow(stringResource(R.string.wallpaper_motion), subtitle = stringResource(R.string.wallpaper_motion_desc)) {
-                    GlassSwitch(s.wallpaperMotion, { v -> scope.launch { graph.settings.update { it.copy(wallpaperMotion = v) } } })
+                XeRow(stringResource(R.string.wallpaper_motion), subtitle = stringResource(R.string.wallpaper_motion_desc), onClick = { update { it.copy(wallpaperMotion = !it.wallpaperMotion) } }) {
+                    GlassSwitch(s.wallpaperMotion, { v -> update { it.copy(wallpaperMotion = v) } })
                 }
             }
         }
         SettingsGroup(stringResource(R.string.ascii_color)) {
             listOf(AsciiColor.MONO to R.string.ascii_mono, AsciiColor.SKY to R.string.ascii_sky, AsciiColor.ACCENT to R.string.ascii_accent).forEach { (c, label) ->
-                Box(Modifier.testTag("ascii_color_${c.name}")) {
-                    ChoiceRow(stringResource(label), s.asciiColor == c) { scope.launch { graph.settings.update { it.copy(asciiColor = c) } } }
-                }
+                Box(Modifier.testTag("ascii_color_${c.name}")) { ChoiceRow(stringResource(label), s.asciiColor == c) { update { it.copy(asciiColor = c) } } }
             }
         }
     }
@@ -83,7 +90,7 @@ fun WallpaperScreen(graph: AppGraph, back: () -> Unit) {
                 ChoiceRow(stringResource(l), false) {
                     val p = choosing ?: return@ChoiceRow
                     choosing = null
-                    scope.launch { graph.wallpaper.apply(p, t) }
+                    onApply(p, t)
                 }
             }
         }
