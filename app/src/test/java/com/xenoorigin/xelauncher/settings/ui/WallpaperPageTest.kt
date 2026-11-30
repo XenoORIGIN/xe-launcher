@@ -38,15 +38,15 @@ class WallpaperPageTest {
         android.net.Uri.fromFile(f)
     }
 
-    @org.junit.Before fun clear() { com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value = null }
+    @org.junit.Before fun clear() { com.xenoorigin.xelauncher.wallpaper.Picks.pending.value = null }
 
     /** Opens the gallery and answers with [picture], as the picking screen does on a phone. */
     private fun pickPhoto() {
         rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
         val started = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
-        assertThat(started.component?.className).isEqualTo(com.xenoorigin.xelauncher.wallpaper.PhotoPickActivity::class.java.name)
+        assertThat(started.component?.className).isEqualTo(com.xenoorigin.xelauncher.wallpaper.PickActivity::class.java.name)
         assertThat(started.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK).isNotEqualTo(0)
-        com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value = picture
+        com.xenoorigin.xelauncher.wallpaper.Picks.pending.value = com.xenoorigin.xelauncher.wallpaper.Picked(com.xenoorigin.xelauncher.wallpaper.PICK_WALLPAPER, picture)
         rule.waitForIdle()
     }
 
@@ -83,7 +83,7 @@ class WallpaperPageTest {
         show()
         pickPhoto()
         rule.onNodeWithTag("photo_frame").assertExists()
-        assertThat(com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value).isNull()
+        assertThat(com.xenoorigin.xelauncher.wallpaper.Picks.pending.value).isNull()
         rule.onNodeWithText("Set as wallpaper").performClick()
         rule.onNodeWithTag("target_HOME").performClick()
         val (u, t, crop) = photos.single()
@@ -97,6 +97,15 @@ class WallpaperPageTest {
         rule.onNodeWithText("Cancel").performClick()
         rule.onNodeWithTag("photo_frame").assertDoesNotExist()
         assertThat(photos).isEmpty()
+    }
+
+    @Test fun aPictureMeantForSomethingElseIsLeftAlone() {
+        show()
+        val other = com.xenoorigin.xelauncher.wallpaper.Picked(com.xenoorigin.xelauncher.wallpaper.PICK_ICON, picture)
+        com.xenoorigin.xelauncher.wallpaper.Picks.pending.value = other
+        rule.waitForIdle()
+        rule.onNodeWithTag("photo_frame").assertDoesNotExist()
+        assertThat(com.xenoorigin.xelauncher.wallpaper.Picks.pending.value).isEqualTo(other)
     }
 
     @Test fun aPhotoInUseIsShownAsChosen() {

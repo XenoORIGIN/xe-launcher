@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -93,15 +92,8 @@ internal fun WallpaperPage(
     var framed by remember { mutableStateOf<Pair<android.net.Uri, androidx.compose.ui.geometry.Rect>?>(null) }
     // Home can't receive the picker's answer itself, so a small screen in its own task asks and hands the picture back.
     val ctx = LocalContext.current
-    LaunchedEffect(Unit) {
-        com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.collect { u -> if (u != null) { com.xenoorigin.xelauncher.wallpaper.PhotoPicks.pending.value = null; photo = u } }
-    }
-    val onPickPhoto = {
-        runCatching {
-            ctx.startActivity(android.content.Intent(ctx, com.xenoorigin.xelauncher.wallpaper.PhotoPickActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-        Unit
-    }
+    com.xenoorigin.xelauncher.wallpaper.OnPicked(com.xenoorigin.xelauncher.wallpaper.PICK_WALLPAPER) { u -> if (u != null) photo = u }
+    val onPickPhoto = { com.xenoorigin.xelauncher.wallpaper.Picks.start(ctx, com.xenoorigin.xelauncher.wallpaper.PickKind.PHOTO, com.xenoorigin.xelauncher.wallpaper.PICK_WALLPAPER) }
     SettingsPage(stringResource(R.string.wallpaper), back) {
         if (s == null) return@SettingsPage
         SeaCards(s) { choosing = it }

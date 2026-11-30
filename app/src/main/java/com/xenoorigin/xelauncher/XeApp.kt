@@ -199,7 +199,8 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     var photoVersion by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val launchStats by graph.db.launches().observe().collectAsState(initial = emptyList())
     val photoDir = remember { java.io.File(ctx.filesDir, "widget_photos") }
-    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+    // The chosen picture comes back through PickActivity: Android cancels pickers opened by Home itself.
+    com.xenoorigin.xelauncher.wallpaper.OnPicked(com.xenoorigin.xelauncher.wallpaper.PICK_WIDGET_PHOTO) { uri ->
         val id = photoFor; photoFor = null
         if (uri != null && id != null) scope.launch {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -285,7 +286,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             }
         }
     }
-    val iconPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+    com.xenoorigin.xelauncher.wallpaper.OnPicked(com.xenoorigin.xelauncher.wallpaper.PICK_ICON) { uri ->
         val app = pictureFor
         pictureFor = null
         if (uri != null && app != null) scope.launch {
@@ -488,7 +489,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                     style = styleOf, shape = settings.iconShape,
                     photo = { id -> java.io.File(photoDir, "$id.jpg").takeIf { it.exists() } },
                     pickPhoto = { id ->
-                        if (!editMode) { photoFor = id; photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        if (!editMode) { photoFor = id; com.xenoorigin.xelauncher.wallpaper.Picks.start(ctx, com.xenoorigin.xelauncher.wallpaper.PickKind.PHOTO, com.xenoorigin.xelauncher.wallpaper.PICK_WIDGET_PHOTO) }
                     },
                     note = { id -> settings.widgetNotes[id.toString()].orEmpty() },
                     editNote = { id -> if (!editMode) noteFor = id },
@@ -781,7 +782,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             },
             onPickImage = {
                 pictureFor = editing
-                iconPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                com.xenoorigin.xelauncher.wallpaper.Picks.start(ctx, com.xenoorigin.xelauncher.wallpaper.PickKind.PHOTO, com.xenoorigin.xelauncher.wallpaper.PICK_ICON)
             },
             onResetImage = { editing?.let { a -> scope.launch(kotlinx.coroutines.Dispatchers.IO) { graph.customIcons.clear(a.key) } } },
             onDismiss = { editFor = null },

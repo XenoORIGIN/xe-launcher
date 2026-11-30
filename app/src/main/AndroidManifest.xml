@@ -58,9 +58,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Asks for a wallpaper photo from a task of its own: Android cancels pickers started by Home at once. -->
+        <!-- Asks for photos and files from a task of its own: Android cancels pickers started by Home at once. -->
         <activity
-            android:name=".wallpaper.PhotoPickActivity"
+            android:name=".wallpaper.PickActivity"
             android:exported="false"
             android:taskAffinity="${applicationId}.pick"
             android:excludeFromRecents="true"

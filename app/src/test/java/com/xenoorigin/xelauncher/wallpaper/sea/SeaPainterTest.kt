@@ -78,4 +78,14 @@ class SeaPainterTest {
         val b = Bitmap.createBitmap(180, 389, Bitmap.Config.ARGB_8888); SeaPainter.drawGlassFrame(b, l, 2f, tint)
         assertThat(pixels(a)).isNotEqualTo(pixels(b))
     }
+
+    // The glass copy is drawn off the main thread; the sea may be put away meanwhile. That must not crash Home.
+    @Test fun aGlassFrameAfterTheSeaIsPutAwayDrawsNothing() {
+        val l = SeaPainter.layers(ctx, SeaScene.DUSK, 360, 780)
+        val twin = l.twin()
+        l.recycle()
+        val b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888)
+        SeaPainter.drawGlassFrame(b, twin, 1f, tint)
+        assertThat(b.getPixel(90, 200)).isEqualTo(0)
+    }
 }
