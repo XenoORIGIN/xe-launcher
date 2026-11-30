@@ -87,6 +87,12 @@ class WallpaperController(
         settings.update { it.copy(wallpaperId = preset.id, liveOnHome = true) }
     }
 
+    /** Draws the wallpaper the settings name and sets it on Home (after restoring a backup). */
+    suspend fun applyCurrent() = withContext(Dispatchers.IO) {
+        val s = settings.current()
+        apply(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, WallpaperTarget.HOME)
+    }
+
     /** Redraws the wallpaper in use (after the ASCII colours or the accent changed), where Xe set it. */
     suspend fun redraw() = withContext(Dispatchers.IO) {
         val s = settings.current()

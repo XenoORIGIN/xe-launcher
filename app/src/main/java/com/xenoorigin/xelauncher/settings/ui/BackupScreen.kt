@@ -26,9 +26,8 @@ fun BackupScreen(graph: AppGraph, back: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val manager = remember {
-        BackupManager(graph.db, graph.settings, { graph.wallpaper.currentFile() }, { f ->
-            BitmapFactory.decodeFile(f.path)?.let { graph.wallpaper.applyBitmap(it, WallpaperTarget.HOME) }
-        })
+        // The restored settings name one of the seas: draw that, not the picture in the backup (2.2's may be a removed wallpaper).
+        BackupManager(graph.db, graph.settings, { graph.wallpaper.currentFile() }, { graph.wallpaper.applyCurrent() })
     }
     val saved = stringResource(R.string.backup_done); val restored = stringResource(R.string.restore_done); val failed = stringResource(R.string.restore_failed)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->

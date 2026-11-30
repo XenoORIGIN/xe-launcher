@@ -111,4 +111,17 @@ class WallpaperControllerTest {
         assertThat(dir.list()!!.toList()).containsExactly("current.png")
         sc.cancel()
     }
+
+    // A 2.2 backup carries a picture of an old wallpaper; after restoring, Home must show the sea its settings name.
+    @Test fun applyCurrentDrawsTheSettingsWallpaper() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_cur-${System.nanoTime()}")
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), size)
+        settings.update { it.copy(wallpaperId = "sea_night") }
+        c.applyCurrent()
+        val top = c.current.value!!.asAndroidBitmap().getPixel(45, 10)
+        assertThat(android.graphics.Color.red(top) + android.graphics.Color.green(top) + android.graphics.Color.blue(top)).isLessThan(240)
+        assertThat(c.systemWallpaperSetCount).isEqualTo(1)
+        sc.cancel()
+    }
 }
