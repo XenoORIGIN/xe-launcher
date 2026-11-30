@@ -38,6 +38,6 @@ class SettingsStore(context: Context, scope: CoroutineScope, fileName: String = 
     companion object {
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefaults = true }
         fun decode(text: String?): XeSettings =
-            if (text.isNullOrBlank()) XeSettings() else runCatching { json.decodeFromString(XeSettings.serializer(), text) }.getOrElse { XeSettings() }
+            (if (text.isNullOrBlank()) XeSettings() else runCatching { json.decodeFromString(XeSettings.serializer(), text) }.getOrElse { XeSettings() }).migrated()
     }
 }

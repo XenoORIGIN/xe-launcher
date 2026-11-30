@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class XeSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val accent: Long = 0xFFFFFFFF,
+    val accent: Long = 0xFF9DB4C8,
     val glassQuality: GlassQuality = GlassQuality.NORMAL,
     val fontScale: Float = 1f,
     val language: AppLanguage = AppLanguage.SYSTEM,
@@ -52,7 +52,7 @@ data class XeSettings(
     val categoryBar: Boolean = true,
     val layoutLocked: Boolean = false,
     val hiddenApps: Set<String> = emptySet(),
-    val wallpaperId: String = "xe_black",
+    val wallpaperId: String = "sea_dusk",
     val firstRunDone: Boolean = false,
     val searchCalculator: Boolean = true,
     val searchWeb: Boolean = true,
@@ -100,7 +100,10 @@ data class XeSettings(
     /** Hold an empty spot on Home and drag to move a glass lens over the wallpaper. */
     val glassLens: Boolean = true,
     /** Found the Supernova easter egg: its secret theme is listed. */
+    /** The About easter egg was found (it gives Termi the captain's hat). Name kept from 2.x for saved files. */
     val novaUnlocked: Boolean = false,
+    /** Which settings migrations have run (see Migration.kt); 0 = saved by 2.2 or earlier. */
+    val schema: Int = 0,
     /** First-run welcome: intro, language, default Home, tutorial. */
     val onboarding: OnboardingStage = OnboardingStage.INTRO,
     /** How unread notification counts look on icons (needs notification access). */

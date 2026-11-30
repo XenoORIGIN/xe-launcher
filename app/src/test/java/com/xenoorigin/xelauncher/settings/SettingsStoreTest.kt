@@ -28,7 +28,7 @@ class SettingsStoreTest {
         assertThat(s.iconStyle).isEqualTo(IconStyle.GLASS_DARK)
         assertThat(s.glassQuality).isEqualTo(GlassQuality.NORMAL)
         assertThat(s.animationSpeed).isEqualTo(AnimationSpeed.NORMAL)
-        assertThat(s.wallpaperId).isEqualTo("xe_black")
+        assertThat(s.wallpaperId).isEqualTo("sea_dusk")
         assertThat(s.swipeDown).isEqualTo(GestureAction.NOTIFICATIONS)
     }
 

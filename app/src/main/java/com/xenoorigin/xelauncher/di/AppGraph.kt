@@ -111,6 +111,7 @@ class AppGraph(val context: Context) {
                 categories.upgradeBuiltIns()
                 settings.update { it.copy(categoriesVersion = 2) }
             }
+            wallpaper.deleteLegacyFiles()
             wallpaper.restore()
             updates.start(scope)
         }
