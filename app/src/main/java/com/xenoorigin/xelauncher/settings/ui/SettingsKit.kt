@@ -54,7 +54,10 @@ fun SettingsPage(title: String, onBack: (() -> Unit)?, content: @Composable Colu
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 18.dp).then(Modifier.appear(0, distance = 30f)), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) GlassIconButton(R.drawable.ti_arrow_left, stringResource(R.string.cancel), onBack, Modifier.padding(end = 14.dp))
-            PageTitle(title)
+            Column {
+                PageTitle(title)
+                com.xenoorigin.xelauncher.design.AsciiWave(Modifier.padding(top = 2.dp))
+            }
         }
         content()
         Spacer(Modifier.height(40.dp))

@@ -19,7 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 @Composable
 fun BlurredBackdrop(controller: WallpaperController, tint: Color, modifier: Modifier = Modifier) {
     val bmp by controller.backdrop.collectAsState()
-    Box(modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier.fillMaxSize().background(com.xenoorigin.xelauncher.design.XeColors.Night)) {
         bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Low) }
         Box(Modifier.fillMaxSize().background(tint))
     }

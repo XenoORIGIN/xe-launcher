@@ -1,22 +1,30 @@
 package com.xenoorigin.xelauncher.design
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
+/** The website's palette: a dusk sea, its night, and chart paper. */
 object XeColors {
     val Black = Color(0xFF000000)
-    val Ink = Color(0xFF0B0B0D)
     val White = Color(0xFFFFFFFF)
-    val TextSecondaryDark = Color(0xB3FFFFFF)
-    val TextSecondaryLight = Color(0x99000000)
-    val Accents = listOf(
-        0xFFFFFFFF, 0xFF0A84FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFFFFD60A, 0xFF30D158, 0xFF40C8E0,
-    ).map { Color(it) }
+    val Night = Color(0xFF15131A)
+    val Ink = Color(0xFF1B1820)
+    val Parch = Color(0xFFECE4D3)
+    val Sea = Color(0xFF9DB4C8)
+    val Gold = Color(0xFFE2C98F)
+    val DuskTop = Color(0xFFB8B4CB)
+    val DuskLow = Color(0xFFE9D3BE)
+    val TextSecondaryDark = Parch.copy(alpha = .72f)
+    val TextSecondaryLight = Ink.copy(alpha = .68f)
+    /** Accent choices: sea, parchment, gold, the pink of the clouds, slate and deep sea. */
+    val Accents = listOf(0xFF9DB4C8, 0xFFECE4D3, 0xFFE2C98F, 0xFFF2CDC6, 0xFF8592AC, 0xFF5E7286).map { Color(it) }
 }
 
 data class XeScheme(val dark: Boolean, val text: Color, val textSecondary: Color, val accent: Color, val background: Color)
 
 fun xeScheme(dark: Boolean, accent: Color): XeScheme = if (dark) {
-    XeScheme(true, XeColors.White, XeColors.TextSecondaryDark, accent, XeColors.Black)
+    XeScheme(true, XeColors.Parch, XeColors.TextSecondaryDark, accent, XeColors.Night)
 } else {
-    XeScheme(false, XeColors.Black, XeColors.TextSecondaryLight, if (accent == XeColors.White) XeColors.Black else accent, Color(0xFFF2F2F7))
+    // On paper a pale accent would vanish: use ink instead.
+    XeScheme(false, XeColors.Ink, XeColors.TextSecondaryLight, if (accent.luminance() > .6f) XeColors.Ink else accent, XeColors.Parch)
 }

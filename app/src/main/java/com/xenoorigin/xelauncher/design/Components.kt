@@ -199,3 +199,13 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 fun BoxScope.CenterText(text: String) {
     Text(text, Modifier.align(Alignment.Center).padding(32.dp), style = XeType.Body, color = LocalXeScheme.current.textSecondary)
 }
+
+/** The website's ASCII swell under a big title: `.-~^~-._.-~^~-.` in the accent colour. */
+@Composable
+fun AsciiWave(modifier: Modifier = Modifier, color: Color = LocalXeScheme.current.accent) {
+    Text(
+        ".-~^~-._.-~^~-.", modifier,
+        style = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        color = color, maxLines = 1,
+    )
+}

@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.xenoorigin.xelauncher.design.paper
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import com.xenoorigin.xelauncher.design.LocalAnimationSpeed
@@ -45,7 +46,8 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit) {
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onClose() }
     BackHandler(onBack = ::pop)
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
-        com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, if (LocalGlassStyle.current.dark) Color.Black.copy(alpha = .55f) else Color.White.copy(alpha = .62f))
+        if (LocalGlassStyle.current.dark) com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .62f))
+        else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().paper())
         val depth = stack.size
         AnimatedContent(
             stack.last() to depth,

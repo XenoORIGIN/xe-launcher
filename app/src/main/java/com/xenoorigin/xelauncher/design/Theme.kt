@@ -11,12 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 
-val LocalXeScheme = staticCompositionLocalOf { xeScheme(true, XeColors.White) }
+val LocalXeScheme = staticCompositionLocalOf { xeScheme(true, XeColors.Sea) }
 
 @Composable
 fun XeTheme(
     dark: Boolean = true,
-    accent: Color = XeColors.White,
+    accent: Color = XeColors.Sea,
     glassQuality: GlassQuality = GlassQuality.NORMAL,
     animationSpeed: AnimationSpeed = AnimationSpeed.NORMAL,
     pressSquish: Boolean = true,
@@ -27,8 +27,8 @@ fun XeTheme(
     val scheme = remember(dark, accent) { xeScheme(dark, accent) }
     val glass = remember(glassQuality, dark, rimTint) { glassStyleFor(glassQuality, dark).copy(rimTint = rimTint) }
     val d = LocalDensity.current
-    val m3 = if (dark) darkColorScheme(primary = scheme.accent, background = Color.Black, surface = Color(0xFF111114))
-    else lightColorScheme(primary = scheme.accent)
+    val m3 = if (dark) darkColorScheme(primary = scheme.accent, background = XeColors.Night, surface = Color(0xFF1E1B24))
+    else lightColorScheme(primary = scheme.accent, background = XeColors.Parch, surface = Color(0xFFF3EDE0))
     MaterialTheme(colorScheme = m3) {
         CompositionLocalProvider(
             LocalXeScheme provides scheme,

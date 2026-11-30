@@ -644,7 +644,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         // ---------- Overlays ----------
         AnimatedVisibility(searchOpen, enter = fadeIn() + scaleIn(initialScale = .96f), exit = fadeOut() + scaleOut(targetScale = .96f)) {
             Box(Modifier.fillMaxSize()) {
-                com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, Color.Black.copy(alpha = .45f))
+                com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .5f))
                 SearchPage(
                     apps.filter { it.key.encode() !in settings.hiddenApps }, graph.apps::allShortcuts, styleOf, settings.iconShape,
                     settings.searchCalculator, settings.searchWeb, settings.searchAutoKeyboard,
@@ -664,7 +664,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
 
         AnimatedVisibility(termiOpen, enter = fadeIn() + scaleIn(initialScale = .96f), exit = fadeOut() + scaleOut(targetScale = .96f)) {
             Box(Modifier.fillMaxSize()) {
-                com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, Color.Black.copy(alpha = .55f))
+                com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .6f))
                 val usageOk = remember(termiOpen) { com.xenoorigin.xelauncher.apps.UsageTime.hasAccess(ctx) }
                 com.xenoorigin.xelauncher.termi.TermiScreen(
                     graph.termi, remember(apps) { apps.map { it.key.packageName to it.label }.distinctBy { it.first } }, usageOk,
@@ -741,7 +741,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                 hidden = settings.hiddenCategories,
                 counts = categories.associate { it.id to it.apps.size },
                 accents = settings.categoryAccent, sorts = settings.categorySort,
-                background = { com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, Color.Black.copy(alpha = .72f)) },
+                background = { com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .74f)) },
             )
         }
         manageCategory?.let { catId ->
@@ -753,7 +753,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                 styleOf, settings.iconShape,
                 onToggle = { a, on -> scope.launch { if (on) graph.categories.moveApp(a.key, catId) else graph.categories.clearOverride(a.key) } },
                 onClose = { manageCategory = null },
-                background = { com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, Color.Black.copy(alpha = .72f)) },
+                background = { com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .74f)) },
             )
         }
         MoveToCategorySheet(moveFor, editable, onPick = { id -> moveFor?.let { a -> scope.launch { graph.categories.moveApp(a.key, id) } }; moveFor = null }, onDismiss = { moveFor = null })
