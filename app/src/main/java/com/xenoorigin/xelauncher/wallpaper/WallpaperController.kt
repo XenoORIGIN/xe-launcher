@@ -109,10 +109,17 @@ class WallpaperController(
      * Makes a picture from the gallery the wallpaper: cropped to fill the screen and kept in Xe's folder, so it
      * survives restarts. Home, lock screen or both, like the seas. False when the picture can't be read.
      */
-    suspend fun importPhoto(uri: android.net.Uri, target: WallpaperTarget): Boolean = withContext(Dispatchers.IO) {
+    suspend fun importPhoto(
+        uri: android.net.Uri,
+        target: WallpaperTarget,
+        /** The part of the photo to use (fractions, from [photoCrop]); null = cover the screen from the middle. */
+        crop: androidx.compose.ui.geometry.Rect? = null,
+    ): Boolean = withContext(Dispatchers.IO) {
         val (w, h) = screenSize()
-        val src = runCatching { decodeScaled(uri, w, h) }.getOrNull() ?: return@withContext false
-        val bmp = WallpaperRenderer.centerCrop(src, w, h)
+        // read enough pixels for the zoomed part to stay sharp, but never more than 3x the screen (big photos run out of memory)
+        val zoom = crop?.let { 1f / minOf(it.width, it.height).coerceIn(.01f, 1f) }?.coerceAtMost(3f) ?: 1f
+        val src = runCatching { decodeScaled(uri, (w * zoom).toInt(), (h * zoom).toInt()) }.getOrNull() ?: return@withContext false
+        val bmp = if (crop == null) WallpaperRenderer.centerCrop(src, w, h) else cropTo(src, crop, w, h)
         applyBitmap(bmp, target)
         if (target == WallpaperTarget.LOCK) return@withContext true
         val name = "photo_${System.currentTimeMillis()}.jpg"
@@ -121,6 +128,17 @@ class WallpaperController(
         dir.listFiles { f -> f.name.startsWith("photo_") && f.name != name }?.forEach { it.delete() }
         settings.update { it.copy(wallpaperId = PHOTO_PREFIX + name, liveOnHome = true, wallpaperArtVersion = ART_VERSION) }
         true
+    }
+
+    /** The [crop] part of [src] (fractions), scaled to [w]×[h]. */
+    private fun cropTo(src: Bitmap, crop: androidx.compose.ui.geometry.Rect, w: Int, h: Int): Bitmap {
+        val r = android.graphics.Rect(
+            (crop.left * src.width).toInt().coerceIn(0, src.width - 1), (crop.top * src.height).toInt().coerceIn(0, src.height - 1),
+            (crop.right * src.width).toInt().coerceIn(1, src.width), (crop.bottom * src.height).toInt().coerceIn(1, src.height),
+        )
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(out).drawBitmap(src, r, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return out
     }
 
     /** Reads [uri] at no more than about twice the screen size, so a 50-megapixel photo doesn't run out of memory. */

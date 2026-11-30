@@ -193,4 +193,20 @@ class WallpaperControllerTest {
         assertThat(settings.current().wallpaperId).isEqualTo("sea_dusk")
         sc.cancel()
     }
+
+    @Test fun aFramedPhotoUsesOnlyThePartChosen() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_frame-${System.nanoTime()}")
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), size)
+        // left half red, right half blue
+        val f = File(ctx.cacheDir, "two-${System.nanoTime()}.png")
+        android.graphics.Bitmap.createBitmap(400, 400, android.graphics.Bitmap.Config.ARGB_8888).apply {
+            android.graphics.Canvas(this).apply { drawColor(android.graphics.Color.RED); drawRect(200f, 0f, 400f, 400f, android.graphics.Paint().apply { color = android.graphics.Color.BLUE }) }
+        }.let { b -> f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        c.importPhoto(android.net.Uri.fromFile(f), WallpaperTarget.HOME, androidx.compose.ui.geometry.Rect(.55f, 0f, .95f, 1f))
+        val px = c.current.value!!.asAndroidBitmap().getPixel(45, 97)
+        assertThat(android.graphics.Color.blue(px)).isGreaterThan(200)
+        assertThat(android.graphics.Color.red(px)).isLessThan(60)
+        sc.cancel()
+    }
 }

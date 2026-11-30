@@ -423,4 +423,6 @@
     <string name="photo_pick_desc">ใช้รูปของคุณเองเป็นวอลเปเปอร์</string>
     <string name="photo_in_use">ตอนนี้ใช้รูปของคุณเป็นวอลเปเปอร์</string>
     <string name="photo_failed">เปิดรูปนี้ไม่ได้</string>
+    <string name="photo_set">ตั้งเป็นวอลเปเปอร์</string>
+    <string name="photo_hint">หนีบเพื่อซูม ลากเพื่อเลื่อนรูป</string>
 </resources>

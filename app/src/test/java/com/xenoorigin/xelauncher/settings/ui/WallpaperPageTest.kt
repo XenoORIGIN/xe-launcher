@@ -29,8 +29,29 @@ class WallpaperPageTest {
     private var s = XeSettings()
     private val applied = mutableListOf<Pair<WallpaperPreset, WallpaperTarget>>()
 
-    private var picked = 0
-    private fun show() = rule.setContent { XeTheme { WallpaperPage(s, { f -> s = f(s) }, { p, t -> applied += p to t }, { picked++ }, {}) } }
+    private var launched = 0
+    private var pickerAnswers: (Int) -> android.net.Uri? = { picture }
+    private val photos = mutableListOf<Triple<android.net.Uri, WallpaperTarget, androidx.compose.ui.geometry.Rect>>()
+    private val picture: android.net.Uri by lazy {
+        val f = java.io.File(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "pick.png")
+        android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }
+            .let { b -> f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        android.net.Uri.fromFile(f)
+    }
+    /** Stands in for the system photo picker: answers every launch with [picture] at once. */
+    private val registry = object : androidx.activity.result.ActivityResultRegistry() {
+        override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
+            launched++
+            dispatchResult(requestCode, pickerAnswers(launched))
+        }
+    }
+    private val owner = object : androidx.activity.result.ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+
+    private fun show() = rule.setContent {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) {
+            XeTheme { WallpaperPage(s, { f -> s = f(s) }, { p, t -> applied += p to t }, {}) { u: android.net.Uri, t: WallpaperTarget, crop: androidx.compose.ui.geometry.Rect -> photos += Triple(u, t, crop) } }
+        }
+    }
 
     @Test fun showsThreeCards() {
         show()
@@ -57,10 +78,33 @@ class WallpaperPageTest {
         assertThat(applied.single().second).isEqualTo(WallpaperTarget.BOTH)
     }
 
-    @Test fun galleryRowOpensThePicker() {
+    @Test fun aPickedPhotoIsFramedThenAsksWhereThenIsUsed() {
         show()
         rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
-        assertThat(picked).isEqualTo(1)
+        assertThat(launched).isEqualTo(1)
+        rule.onNodeWithTag("photo_frame").assertExists()
+        rule.onNodeWithText("Set as wallpaper").performClick()
+        rule.onNodeWithTag("target_HOME").performClick()
+        val (u, t, crop) = photos.single()
+        assertThat(u).isEqualTo(picture); assertThat(t).isEqualTo(WallpaperTarget.HOME)
+        assertThat(crop.width).isGreaterThan(0f)
+    }
+
+    @Test fun cancellingTheFrameUsesNothing() {
+        show()
+        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithTag("photo_frame").assertDoesNotExist()
+        assertThat(photos).isEmpty()
+    }
+
+    // Some phones close the new photo picker at once without a picture: then the gallery chooser opens instead.
+    @Test fun aPickerThatClosesAtOnceFallsBackToTheGallery() {
+        pickerAnswers = { n -> if (n == 1) null else picture }
+        show()
+        rule.onNodeWithText("Choose from gallery").performScrollTo().performClick()
+        assertThat(launched).isEqualTo(2)
+        rule.onNodeWithTag("photo_frame").assertExists()
     }
 
     @Test fun aPhotoInUseIsShownAsChosen() {
