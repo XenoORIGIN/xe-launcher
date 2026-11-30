@@ -439,4 +439,6 @@
     <string name="dev_reset_done">Termi starts over</string>
     <string name="dev_mode">Developer mode</string>
     <string name="dev_mode_desc">Turn off to hide this page</string>
+    <string name="wallpaper_motion">Moving wallpaper</string>
+    <string name="wallpaper_motion_desc">Waves, ship and rain move while you\'re on Home</string>
 </resources>

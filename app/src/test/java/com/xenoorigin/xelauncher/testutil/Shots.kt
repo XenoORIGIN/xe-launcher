@@ -71,4 +71,8 @@ fun LiquidBackdrop(wall: android.graphics.Bitmap, content: @Composable () -> Uni
 
 /** A Xe wallpaper rendered at phone size, for Liquid Glass screenshots. */
 fun xeWall(id: String, w: Int = 1170, h: Int = 2532): android.graphics.Bitmap =
-    com.xenoorigin.xelauncher.wallpaper.WallpaperRenderer.render(com.xenoorigin.xelauncher.wallpaper.XeCollection.byId(id)!!, w, h)
+    com.xenoorigin.xelauncher.wallpaper.WallpaperRenderer.render(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        com.xenoorigin.xelauncher.wallpaper.allWallpapers().byId(com.xenoorigin.xelauncher.wallpaper.resolveWallpaperId(id))!!, w, h,
+        com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(com.xenoorigin.xelauncher.settings.AsciiColor.SKY, 0),
+    )

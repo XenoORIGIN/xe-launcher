@@ -122,8 +122,13 @@ fun ThemesScreen(graph: AppGraph, s: XeSettings, back: () -> Unit) {
 private fun ThemeCard(t: ThemePreset, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = LocalXeScheme.current
     val src = remember { MutableInteractionSource() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val thumb by produceState<ImageBitmap?>(null, t.wallpaperId) {
-        value = withContext(Dispatchers.Default) { allWallpapers().byId(t.wallpaperId)?.let { WallpaperRenderer.render(it, 270, 480).asImageBitmap() } }
+        value = withContext(Dispatchers.Default) {
+            allWallpapers().byId(t.wallpaperId)?.let {
+                WallpaperRenderer.render(ctx, it, 270, 480, com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(com.xenoorigin.xelauncher.settings.AsciiColor.SKY, 0)).asImageBitmap()
+            }
+        }
     }
     val sel by animateFloatAsState(if (selected) 1f else 0f, label = "sel")
     Column(modifier.clickable(src, null, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {

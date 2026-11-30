@@ -4,8 +4,6 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.net.Uri
 import android.view.WindowManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -25,8 +23,6 @@ class WallpaperController(
     private val settings: SettingsStore,
     private val dir: File = File(context.filesDir, "wallpaper"),
     private val screenSize: () -> Pair<Int, Int> = { defaultScreenSize(context) },
-    /** True while "Xe Live Sky" is the phone's live wallpaper: then it draws the home screen itself. */
-    private val liveWallpaperActive: () -> Boolean = { LiveSkyWallpaper.isActive(context) },
     /** True when the phone's home wallpaper is still the one Xe last set (not changed in another app). */
     private val systemWallpaperIsOurs: (() -> Boolean)? = null,
 ) {
@@ -45,50 +41,9 @@ class WallpaperController(
     /** Frosted wallpaper the Liquid Glass icons, dock, folders and widgets show through. */
     val glassBackdrop: StateFlow<ImageBitmap?> = _glassBackdrop.asStateFlow()
 
-    private var skyShown = -1
-
-    /**
-     * Keeps the phone-wallpaper copy of a time-following wallpaper (Live Sky, ASCII Live) current: redraws it
-     * when the time of day has moved on (every 15 minutes). Inside Xe they are drawn live.
-     * Does nothing unless one is chosen, and leaves Home alone when it was applied to the lock screen only.
-     */
-    suspend fun refreshLiveSky(minute: Int = minuteNow()) = withContext(Dispatchers.IO) {
+    private suspend fun render(p: WallpaperPreset, w: Int, h: Int): Bitmap {
         val s = settings.current()
-        if (!isTimeWallpaper(s.wallpaperId)) return@withContext
-        val bucket = skyBucket(minute)
-        if (bucket == skyShown) return@withContext
-        skyShown = bucket
-        if (!s.liveOnHome) return@withContext
-        val (w, h) = screenSize()
-        val bmp = WallpaperRenderer.render(timePreset(s, minute), w, h)
-        // The phone's live wallpaper already draws the sky: only keep Xe's own copy current.
-        if (s.wallpaperId == LIVE_SKY_ID && liveWallpaperActive()) { save(bmp); show(bmp) } else applyBitmap(bmp, WallpaperTarget.HOME)
-    }
-
-    /** Writes the current time-following wallpaper to the phone's lock screen only (called when the screen turns on). */
-    suspend fun refreshLockSky(minute: Int = minuteNow()) = withContext(Dispatchers.IO) {
-        val s = settings.current()
-        if (!isTimeWallpaper(s.wallpaperId)) return@withContext
-        val (w, h) = screenSize()
-        applyBitmap(WallpaperRenderer.render(timePreset(s, minute), w, h), WallpaperTarget.LOCK)
-    }
-
-    /** Redraws the ASCII wallpaper in use with the current colour settings, where it is shown. */
-    suspend fun reapplyAscii() = withContext(Dispatchers.IO) {
-        val s = settings.current()
-        val p = (allWallpapers().byId(s.wallpaperId) as? WallpaperPreset.Ascii)?.withColors(s) ?: return@withContext
-        val (w, h) = screenSize()
-        val bmp = WallpaperRenderer.render(p, w, h)
-        if (s.liveOnHome) applyBitmap(bmp, WallpaperTarget.HOME)
-        if (p.live && s.liveSkyLock) applyBitmap(bmp, WallpaperTarget.LOCK)
-    }
-
-    private fun timePreset(s: com.xenoorigin.xelauncher.settings.XeSettings, minute: Int): WallpaperPreset =
-        if (s.wallpaperId == ASCII_LIVE_ID) AsciiCollection.first().copy(minute = minute).withColors(s) else WallpaperPreset.Sky(minute = minute)
-
-    /** Liquid Glass copy of an ASCII scene as Xe draws it on Home right now (the live one follows the time). */
-    suspend fun asciiGlass(p: WallpaperPreset.Ascii): ImageBitmap? = withContext(Dispatchers.Default) {
-        runCatching { val (w, h) = screenSize(); WallpaperRenderer.glassBackdrop(WallpaperRenderer.render(p, w, h)).asImageBitmap() }.getOrNull()
+        return WallpaperRenderer.render(context, p, w, h, com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(s.asciiColor, s.accent.toInt()))
     }
 
     private fun show(bmp: Bitmap) {
@@ -104,13 +59,12 @@ class WallpaperController(
 
     suspend fun restore() = withContext(Dispatchers.IO) {
         val s = settings.current()
-        // Built-in wallpapers got a new look: redraw the one in use once. Photos are never touched.
+        // The built-in wallpapers got new art (2.3: the sea): redraw the one in use once.
         if (s.wallpaperArtVersion < ART_VERSION) {
-            val preset = allWallpapers().byId(s.wallpaperId)?.takeIf { it !is WallpaperPreset.Image && it !is WallpaperPreset.Sky }
             settings.update { it.copy(wallpaperArtVersion = ART_VERSION) }
-            if (preset != null && file.exists()) {
+            if (file.exists()) {
                 val (w, h) = screenSize()
-                val art = WallpaperRenderer.render(preset, w, h)
+                val art = render(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, w, h)
                 // Never overwrite a wallpaper the person has since set in another app.
                 if (isOurs()) applyBitmap(art, WallpaperTarget.HOME) else { save(art); show(art) }
                 return@withContext
@@ -119,32 +73,27 @@ class WallpaperController(
         val saved = if (file.exists()) BitmapFactory.decodeFile(file.path) else null
         if (saved != null) { show(saved); return@withContext }
         val (w, h) = screenSize()
-        val preset = allWallpapers().byId(settings.current().wallpaperId) ?: XeCollection.first()
-        val bmp = WallpaperRenderer.render(preset, w, h)
+        val bmp = render(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, w, h)
         save(bmp)
         show(bmp)
     }
 
-    suspend fun apply(preset: WallpaperPreset, target: WallpaperTarget, adjust: WallpaperAdjust = WallpaperAdjust()) = withContext(Dispatchers.IO) {
+    /** Draws [preset] and sets it on the phone; Home, lock screen or both. A lock-only wallpaper leaves Home as it is. */
+    suspend fun apply(preset: WallpaperPreset, target: WallpaperTarget) = withContext(Dispatchers.IO) {
         val (w, h) = screenSize()
-        val drawn = if (preset is WallpaperPreset.Ascii) preset.withColors(settings.current()) else preset
-        val raw = WallpaperRenderer.render(drawn, w, h)
-        val bmp = if (adjust == WallpaperAdjust()) raw else WallpaperRenderer.compose(raw, w, h, adjust)
-        applyBitmap(bmp, target)
+        applyBitmap(render(preset, w, h), target)
         settings.update { it.copy(wallpaperArtVersion = ART_VERSION) }
-        // Remember whether the lock screen shows the live sky, so screen-on can keep it current.
-        val timed = isTimeWallpaper(preset.id)
-        // A still put on the lock screen only: Home keeps its wallpaper (and stays live if it is).
-        if (target == WallpaperTarget.LOCK && !timed) { settings.update { it.copy(liveSkyLock = false) }; return@withContext }
-        settings.update {
-            it.copy(
-                wallpaperId = preset.id,
-                liveOnHome = target != WallpaperTarget.LOCK,
-                liveSkyLock = if (timed) target != WallpaperTarget.HOME else it.liveSkyLock && target == WallpaperTarget.HOME,
-            )
-        }
-        val fixedMinute = (preset as? WallpaperPreset.Sky)?.minute ?: (preset as? WallpaperPreset.Ascii)?.minute
-        skyShown = if (timed) skyBucket(fixedMinute ?: minuteNow()) else -1
+        if (target == WallpaperTarget.LOCK) return@withContext
+        settings.update { it.copy(wallpaperId = preset.id, liveOnHome = true) }
+    }
+
+    /** Redraws the wallpaper in use (after the ASCII colours or the accent changed), where Xe set it. */
+    suspend fun redraw() = withContext(Dispatchers.IO) {
+        val s = settings.current()
+        if (!s.liveOnHome) return@withContext
+        val (w, h) = screenSize()
+        val bmp = render(allWallpapers().byId(resolveWallpaperId(s.wallpaperId))!!, w, h)
+        if (isOurs()) applyBitmap(bmp, WallpaperTarget.HOME) else { save(bmp); show(bmp) }
     }
 
     /** Applies an already-rendered bitmap (used by Xe Studio and imports). */
@@ -165,49 +114,10 @@ class WallpaperController(
             }
     }
 
-    /**
-     * Copies a picture from the gallery into Xe's folder at a sensible size. Big camera photos (50 MP)
-     * are decoded downsampled, in sRGB, without HDR gain maps, so nothing is stretched, banded or
-     * out of memory. The picture keeps its own shape; it is fitted to the screen when applied.
-     */
-    suspend fun importFromUri(uri: Uri): WallpaperPreset.Image = withContext(Dispatchers.IO) {
-        val (w, h) = screenSize()
-        val longest = (maxOf(w, h) * 2.2f).toInt()
-        val src = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
-            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            d.setTargetColorSpace(android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB))
-            d.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
-            val big = maxOf(info.size.width, info.size.height)
-            if (big > longest) {
-                val f = longest.toFloat() / big
-                d.setTargetSize((info.size.width * f).toInt().coerceAtLeast(1), (info.size.height * f).toInt().coerceAtLeast(1))
-            }
-        }
-        // Redraw into a plain 8-bit bitmap: drops any HDR gain map / 16-bit config.
-        val plain = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
-        android.graphics.Canvas(plain).drawBitmap(src, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
-        dir.mkdirs()
-        val out = File(dir, "imported_${System.currentTimeMillis()}.jpg")
-        out.outputStream().use { plain.compress(Bitmap.CompressFormat.JPEG, 94, it) }
-        pruneImports()
-        WallpaperPreset.Image(out)
+    /** Removes what 2.2 kept and 2.3 no longer uses: pictures imported from the gallery. */
+    fun deleteLegacyFiles() {
+        dir.listFiles { f -> f.name.startsWith("imported_") }?.forEach { it.delete() }
     }
-
-    /** Applies a picture with the user's framing, dim and blur. */
-    suspend fun applyImage(file: File, adjust: WallpaperAdjust, target: WallpaperTarget) = withContext(Dispatchers.IO) {
-        val (w, h) = screenSize()
-        val src = BitmapFactory.decodeFile(file.path) ?: return@withContext
-        applyBitmap(WallpaperRenderer.compose(src, w, h, adjust), target)
-        if (target == WallpaperTarget.LOCK) { settings.update { it.copy(liveSkyLock = false) }; return@withContext }
-        settings.update { it.copy(wallpaperId = "image:${file.name}", liveOnHome = true, liveSkyLock = it.liveSkyLock && target == WallpaperTarget.HOME) }
-    }
-
-    /** Recently imported pictures, newest first. */
-    fun imports(): List<File> = dir.listFiles { f -> f.name.startsWith("imported_") }?.sortedByDescending { it.lastModified() }.orEmpty()
-
-    fun deleteImport(f: File) { if (f.parentFile == dir) f.delete() }
-
-    private fun pruneImports() = imports().drop(12).forEach { it.delete() }
 
     fun currentFile(): File? = file.takeIf { it.exists() }
 
@@ -220,7 +130,7 @@ class WallpaperController(
 
     companion object {
         /** Bumped when the built-in wallpapers are redrawn with new art. */
-        const val ART_VERSION = 2
+        const val ART_VERSION = 3
         fun defaultScreenSize(context: Context): Pair<Int, Int> {
             val wm = context.getSystemService(WindowManager::class.java)
             val (w, h) = if (android.os.Build.VERSION.SDK_INT >= 30) {

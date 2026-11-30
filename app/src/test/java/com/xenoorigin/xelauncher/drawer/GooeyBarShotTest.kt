@@ -26,9 +26,7 @@ import com.xenoorigin.xelauncher.design.GlassBackdrop
 import com.xenoorigin.xelauncher.design.LocalGlassBackdrop
 import com.xenoorigin.xelauncher.design.XeTheme
 import com.xenoorigin.xelauncher.testutil.SHOT_DIR
-import com.xenoorigin.xelauncher.wallpaper.WallpaperPreset
 import com.xenoorigin.xelauncher.wallpaper.WallpaperRenderer
-import com.xenoorigin.xelauncher.wallpaper.XeCollection
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +40,7 @@ class GooeyBarShotTest {
     @get:Rule val rule = createComposeRule()
 
     private fun show(wallId: String, name: String) {
-        val wall = WallpaperRenderer.render(XeCollection.first { it.id == wallId }, 1170, 2532)
+        val wall = com.xenoorigin.xelauncher.testutil.xeWall(wallId)
         val backdrop = WallpaperRenderer.glassBackdrop(wall).asImageBitmap()
         rule.setContent {
             XeTheme {

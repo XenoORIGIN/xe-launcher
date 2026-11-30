@@ -72,7 +72,8 @@ data class XeSettings(
     /** Accent colour (ARGB) chosen for a category; categories without one use their built-in hue. */
     val categoryAccent: Map<Long, Long> = emptyMap(),
     /** The live sky was also put on the lock screen; Xe refreshes it there when the screen turns on. */
-    val liveSkyLock: Boolean = false,
+    /** The sea moves on Home (waves, ship, rain); off = a still picture. */
+    val wallpaperMotion: Boolean = true,
     /** Which drawing of the built-in wallpapers is on screen; older art is redrawn once after an update. */
     val wallpaperArtVersion: Int = 1,
     val iconGlass: IconGlass = IconGlass.LIGHT,

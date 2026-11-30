@@ -68,3 +68,6 @@ fun skyAt(minuteOfDay: Int, sun: SunTimes = SunTimes(6 * 60, 18 * 60 + 20)): Sky
 fun skyBucket(minuteOfDay: Int): Int = Math.floorMod(minuteOfDay, 24 * 60) / 15
 
 fun minuteNow(): Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+
+/** Timers that animate Xe (Termi, the sea) only run while Xe is on screen; in the background they would wake the phone for nothing. */
+fun skyLoopRuns(animate: Boolean, state: androidx.lifecycle.Lifecycle.State): Boolean = animate && state.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)

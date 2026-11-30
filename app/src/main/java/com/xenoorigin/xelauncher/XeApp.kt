@@ -122,20 +122,12 @@ fun XeApp(graph: AppGraph) {
         val haze = remember { HazeState() }
         // Liquid Glass looks through a frosted copy of the wallpaper, lined up with where the wallpaper sits now.
         val glassBg by graph.wallpaper.glassBackdrop.collectAsState()
-        // Glass only looks through the copy when it matches what's on Home (not over live ASCII scenes).
-        // Over an ASCII scene the glass bends a still of the same scene, renewed each minute (the live one moves).
-        val asciiScene = com.xenoorigin.xelauncher.wallpaper.homeAscii(settings)
-        var asciiGlass by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-        LaunchedEffect(asciiScene) {
-            if (asciiScene == null) { asciiGlass = null; return@LaunchedEffect }
-            while (true) { asciiGlass = graph.wallpaper.asciiGlass(asciiScene) ?: asciiGlass; kotlinx.coroutines.delay(60_000) }
-        }
+        // Glass only looks through the copy when it matches what's on Home.
         val copy by androidx.compose.runtime.rememberUpdatedState(com.xenoorigin.xelauncher.wallpaper.glassCopyFor(settings))
         val glassBackdrop = remember {
             com.xenoorigin.xelauncher.design.GlassBackdrop({
                 when (copy) {
                     com.xenoorigin.xelauncher.wallpaper.GlassCopy.WALLPAPER -> glassBg
-                    com.xenoorigin.xelauncher.wallpaper.GlassCopy.ASCII_SCENE -> asciiGlass
                     com.xenoorigin.xelauncher.wallpaper.GlassCopy.NONE -> null
                 }
             }, { androidx.compose.ui.geometry.Offset.Zero }, { androidx.compose.ui.geometry.Size(1f, 1f) })
@@ -179,11 +171,11 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     val homePager = rememberPagerState { layout.pages.size + 1 }
     var searchOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { com.xenoorigin.xelauncher.sound.XeSound.init(ctx) }
-    // ASCII in the accent colour follows accent changes on the phone's wallpaper too.
-    val lastSettings = remember { arrayOf(settings) }
-    LaunchedEffect(settings.accent) {
-        val old = lastSettings[0]; lastSettings[0] = settings
-        if (com.xenoorigin.xelauncher.wallpaper.asciiNeedsRedraw(old, settings)) runCatching { graph.wallpaper.reapplyAscii() }
+    // The sea's ASCII takes its colour from these settings: redraw the wallpaper when they change.
+    val lastInk = remember { arrayOf(settings.accent to settings.asciiColor) }
+    LaunchedEffect(settings.accent, settings.asciiColor) {
+        val now = settings.accent to settings.asciiColor
+        if (lastInk[0] != now) { lastInk[0] = now; runCatching { graph.wallpaper.redraw() } }
     }
     androidx.compose.runtime.SideEffect { com.xenoorigin.xelauncher.sound.XeSound.enabled = settings.clickSounds }
     var termiOpen by remember { mutableStateOf(false) }
@@ -398,17 +390,6 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             magnify = settings.barMagnify && speed != AnimationSpeed.OFF,
         )
     }
-    // Outside Xe, a 15-minute job keeps the phone's copy of the live sky fresh.
-    LaunchedEffect(settings.wallpaperId) {
-        com.xenoorigin.xelauncher.wallpaper.LiveSkyWallpaper.schedule(ctx, com.xenoorigin.xelauncher.wallpaper.isTimeWallpaper(settings.wallpaperId))
-    }
-    // The live sky keeps up with the time while Xe is on screen.
-    LaunchedEffect(settings.wallpaperId, lifecycle) {
-        if (!com.xenoorigin.xelauncher.wallpaper.isTimeWallpaper(settings.wallpaperId)) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            while (true) { graph.wallpaper.refreshLiveSky(); delay(60_000) }
-        }
-    }
 
     fun settleDrawer(open: Boolean) = scope.launch {
         // One sound per real change: opening a closed drawer, or closing an open one (not a drag that snaps back).
@@ -483,8 +464,6 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         com.xenoorigin.xelauncher.design.LocalGlassBackdrop.current?.let { it.parallaxPx = parallax; it.screen = { screenSize } }
         com.xenoorigin.xelauncher.wallpaper.WallpaperLayer(
             graph.wallpaper, parallaxPx = parallax,
-            liveSky = settings.wallpaperId == com.xenoorigin.xelauncher.wallpaper.LIVE_SKY_ID && settings.liveOnHome,
-            ascii = remember(settings.wallpaperId, settings.liveOnHome, settings.asciiColor, settings.accent) { com.xenoorigin.xelauncher.wallpaper.homeAscii(settings) },
             animate = speed != AnimationSpeed.OFF && !powerSave,
         )
         val lens = remember(settings.glassLens, settings.wallpaperParallax) {

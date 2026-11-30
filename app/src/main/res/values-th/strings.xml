@@ -438,4 +438,6 @@
     <string name="dev_reset_done">เริ่ม Termi ใหม่แล้ว</string>
     <string name="dev_mode">โหมดนักพัฒนา</string>
     <string name="dev_mode_desc">ปิดเพื่อซ่อนหน้านี้</string>
+    <string name="wallpaper_motion">วอลเปเปอร์ขยับ</string>
+    <string name="wallpaper_motion_desc">คลื่น เรือ และฝนจะขยับตอนอยู่หน้าโฮม</string>
 </resources>

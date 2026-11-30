@@ -4,8 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import com.xenoorigin.xelauncher.icons.IconShape
 import com.xenoorigin.xelauncher.icons.IconStyle
 import com.xenoorigin.xelauncher.settings.XeSettings
-import com.xenoorigin.xelauncher.wallpaper.SecretCollection
-import com.xenoorigin.xelauncher.wallpaper.XeCollection
+import com.xenoorigin.xelauncher.wallpaper.allWallpapers
+import com.xenoorigin.xelauncher.wallpaper.byId
 import com.xenoorigin.xelauncher.wallpaper.allWallpapers
 import com.xenoorigin.xelauncher.wallpaper.byId
 import org.junit.Test
@@ -22,9 +22,7 @@ class ThemePresetsTest {
     }
 
     @Test fun everyThemeUsesARealWallpaper() {
-        XeThemes.forEach { assertThat(XeCollection.byId(it.wallpaperId)).isNotNull() }
-        assertThat(SecretCollection.byId(Supernova.wallpaperId)).isNotNull()
-        assertThat(allWallpapers().byId("supernova")).isNotNull()
+        XeThemes.forEach { assertThat(allWallpapers().byId(it.wallpaperId)).isNotNull() }
     }
 
     @Test fun applying_setsIconStyleShapeAndWallpaper() {
@@ -55,7 +53,7 @@ class ThemeWallpaperExport {
     @org.junit.Test fun exportThemeWallpapersForTheWebsite() {
         val dir = java.io.File("build/site_walls").apply { mkdirs() }
         for (t in XeThemes) {
-            val b = com.xenoorigin.xelauncher.wallpaper.WallpaperRenderer.render(XeCollection.byId(t.wallpaperId)!!, 390, 845)
+            val b = com.xenoorigin.xelauncher.testutil.xeWall(t.wallpaperId, 390, 845)
             java.io.File(dir, "${t.id}.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
