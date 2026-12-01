@@ -58,6 +58,9 @@ class HomePreviewTest {
     @Test fun preview_followsIconShape_instantly() {
         var shape by mutableStateOf(IconShape.SQUARE)
         val repo = sampleRepo()
+        // Render the icons up front: they load off the main thread, and a busy test run can outwait the clock.
+        val px = Math.round((XeSettings().iconSizeDp * .78f).toInt() * androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density)
+        kotlinx.coroutines.runBlocking { (0..3).forEach { repo.icon(sampleEntry(it).key, com.xenoorigin.xelauncher.icons.IconStyle.GLASS_DARK, px, 1.15f) } }
         rule.setContent {
             CompositionLocalProvider(LocalIconRepository provides repo) {
                 XeTheme { HomePreview(settingsHomeLook(XeSettings(iconShape = shape)), layout, { Box(Modifier.fillMaxSize().background(Color(0xFF3A5070))) }) }
@@ -66,7 +69,8 @@ class HomePreviewTest {
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         val before = previewPixels()
         rule.mainClock.autoAdvance = false
-        shape = IconShape.CIRCLE
+        // The change lands as the settings flow would deliver it: on the main thread, then one frame.
+        rule.runOnUiThread { shape = IconShape.CIRCLE; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
         rule.mainClock.advanceTimeByFrame()
         val after = previewPixels()
         val changed = before.indices.count { before[it] != after[it] }
