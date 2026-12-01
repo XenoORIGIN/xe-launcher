@@ -52,4 +52,10 @@ class AstroTest {
         val d = abs(((Astro.sublunar(t).lon - Astro.subsolar(t).lon) % 360 + 540) % 360 - 180)
         assertThat(d).isWithin(8.0).of(180.0)
     }
+
+    @Test fun waxingMoon_brightLimbFacesWest() =
+        assertThat(Astro.moonBrightLimbDeg(Instant.parse("2026-01-22T12:00:00Z"))).isIn(Range.open(200.0, 340.0))
+
+    @Test fun waningMoon_brightLimbFacesEast() =
+        assertThat(Astro.moonBrightLimbDeg(Instant.parse("2026-01-10T00:00:00Z"))).isIn(Range.open(20.0, 160.0))
 }

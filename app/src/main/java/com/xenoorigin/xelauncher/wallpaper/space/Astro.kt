@@ -90,6 +90,21 @@ object Astro {
         return MoonPhase((1 - cos(e * RAD)) / 2, e < 180)
     }
 
+    /**
+     * Position angle of the moon's bright limb (the side facing the sun), degrees from north toward east, 0..360.
+     * With north up and east on the left (the sky as seen from the ground), the lit side points to
+     * (-sin, -cos) in screen coordinates.
+     */
+    fun moonBrightLimbDeg(t: Instant): Double {
+        val n = days(t)
+        val (sa, sd) = equatorial(sunLongitude(n), 0.0, n)
+        val (ml, mb) = moonEcliptic(n)
+        val (ma, md) = equatorial(ml, mb, n)
+        val da = (sa - ma) * RAD
+        val chi = atan2(cos(sd * RAD) * sin(da), sin(sd * RAD) * cos(md * RAD) - cos(sd * RAD) * sin(md * RAD) * cos(da))
+        return norm(chi / RAD)
+    }
+
     /** The sun's hour angle at [place]: 0 = local solar noon, ±180 = midnight, negative in the morning. */
     fun localSunAngleDeg(t: Instant, place: GeoPoint): Double {
         val s = subsolar(t)
