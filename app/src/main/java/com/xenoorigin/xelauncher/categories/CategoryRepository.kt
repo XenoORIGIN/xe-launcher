@@ -56,7 +56,8 @@ class CategoryRepository(
 
     /** Every category (including empty ones) with its display title, for the editor. */
     val editable: Flow<List<Pair<CategoryEntity, String>>> = db.categories().observe().map { list ->
-        list.map { it to (it.name ?: labelFor(it.builtIn?.let(BuiltInCategory::valueOf) ?: BuiltInCategory.OTHER)) }
+        // A built-in this version doesn't know (from a newer backup) shows as "Other" instead of crashing.
+        list.map { it to (it.name ?: labelFor(it.builtIn?.let { b -> runCatching { BuiltInCategory.valueOf(b) }.getOrNull() } ?: BuiltInCategory.OTHER)) }
     }
 
     suspend fun ensureDefaults() = db.withTransaction {

@@ -189,4 +189,59 @@ class HomeRepositoryTest {
         val w = layout().pages[0].filterIsInstance<WidgetCell>().single()
         assertThat(listOf(w.x, w.y, w.spanX, w.spanY)).containsExactly(0, 0, 2, 1).inOrder()
     }
+
+    // ---- Bug sweep (Dec 2026) ----
+
+    /** Every app and widget on Home sits inside the grid the settings name now. */
+    private suspend fun allInsideGrid(cols: Int, rows: Int): Boolean = layout().pages.flatten().all { c ->
+        val (w, h) = (c as? WidgetCell)?.let { it.spanX to it.spanY } ?: (1 to 1)
+        c.x >= 0 && c.y >= 0 && c.x + w <= cols && c.y + h <= rows
+    }
+
+    @Test fun fewerColumns_appsPastTheEdgeMoveInsideAndNoneAreLost() = runBlocking<Unit> {
+        repeat(8) { repo.addApp(all[it].key) } // fills 4x2
+        settings.value = settings.value.copy(homeColumns = 3)
+        repo.fitToGrid()
+        assertThat(allInsideGrid(3, 2)).isTrue()
+        assertThat(layout().pages.flatten().map { (it as AppCell).app.label }).containsExactlyElementsIn((1..8).map { "A$it" })
+    }
+
+    @Test fun fewerRows_appsBelowMoveUpOrOnward() = runBlocking<Unit> {
+        settings.value = settings.value.copy(homeRows = 3)
+        repeat(12) { repo.addApp(all[it].key) } // fills 4x3
+        settings.value = settings.value.copy(homeRows = 2)
+        repo.fitToGrid()
+        assertThat(allInsideGrid(4, 2)).isTrue()
+        assertThat(layout().pages.flatten()).hasSize(12)
+    }
+
+    @Test fun aWidgetWiderThanTheNewGridShrinksToFit() = runBlocking<Unit> {
+        repo.addWidget(page = 0, spanX = 4, spanY = 1, widgetId = 0, kind = "clock")
+        settings.value = settings.value.copy(homeColumns = 3)
+        repo.fitToGrid()
+        val w = layout().pages.flatten().filterIsInstance<WidgetCell>().single()
+        assertThat(w.spanX).isEqualTo(3)
+        assertThat(allInsideGrid(3, 2)).isTrue()
+    }
+
+    @Test fun smallerDock_appsThatNoLongerFitMoveToAPage() = runBlocking<Unit> {
+        repo.addApp(all[0].key); repo.addApp(all[1].key)
+        repo.moveToDock(idOf("A1"), 0); repo.moveToDock(idOf("A2"), 1)
+        settings.value = settings.value.copy(dockSize = 1)
+        repo.fitToGrid()
+        val l = layout()
+        assertThat(l.dock.map { (it as AppCell).app.label }).containsExactly("A1")
+        assertThat(l.pages.flatten().map { (it as AppCell).app.label }).containsExactly("A2")
+    }
+
+    @Test fun anEmptiedHomeIsNotFilledAgainWithDefaults() = runBlocking<Unit> {
+        val seeded = MutableStateFlow(XeSettings(homeColumns = 4, homeRows = 2, dockSize = 2))
+        val r = HomeRepository(db, apps, seeded, { "" }, { listOf(all[0].key, all[1].key) }, { true },
+            onSeeded = { seeded.value = seeded.value.copy(homeSeeded = true) })
+        r.seedDefaultIfEmpty()
+        assertThat(r.layout.first().dock).hasSize(2)
+        db.home().all().forEach { r.remove(it.id) }
+        r.seedDefaultIfEmpty() // e.g. an app was installed later
+        assertThat(r.layout.first().dock).isEmpty()
+    }
 }

@@ -102,6 +102,7 @@ class AppGraph(val context: Context) {
         folderNameFor = { categoryLabel(Categorizer.categorize(it.key.packageName, it.androidCategory)) },
         defaults = ::defaultDockApps,
         isInstalled = { pkg -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess },
+        onSeeded = { settings.update { it.copy(homeSeeded = true) } },
     )
 
     init {
@@ -116,6 +117,11 @@ class AppGraph(val context: Context) {
             updates.start(scope)
         }
         scope.launch { apps.packageChanges.collect { pkg -> icons.invalidate(pkg); home.pruneUninstalled() } }
+        // A smaller grid or dock: move what no longer fits instead of hiding it.
+        scope.launch {
+            settings.settings.map { Triple(it.homeColumns, it.homeRows, it.dockSize) }.distinctUntilChanged()
+                .collect { runCatching { home.fitToGrid() } }
+        }
         scope.launch {
             apps.apps.drop(1).collect { list -> if (list.isNotEmpty()) home.seedDefaultIfEmpty() }
         }

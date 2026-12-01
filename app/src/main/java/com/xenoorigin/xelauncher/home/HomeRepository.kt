@@ -26,6 +26,7 @@ class HomeRepository(
     private val folderNameFor: (AppEntry) -> String,
     private val defaults: suspend () -> List<AppKey>,
     private val isInstalled: (String) -> Boolean,
+    private val onSeeded: suspend () -> Unit = {},
 ) {
     private val dao get() = db.home()
     private val appsFlow = apps
@@ -69,9 +70,9 @@ class HomeRepository(
         return (0 until w).all { dx -> (0 until h).all { dy -> (x + dx to y + dy) !in t } }
     }
 
-    private suspend fun freeArea(page: Int, w: Int, h: Int): Pair<Int, Int>? {
+    private suspend fun freeArea(page: Int, w: Int, h: Int, except: Long = -1): Pair<Int, Int>? {
         val (cols, rows) = grid()
-        for (y in 0 until rows) for (x in 0 until cols) if (fits(page, x, y, w, h)) return x to y
+        for (y in 0 until rows) for (x in 0 until cols) if (fits(page, x, y, w, h, except)) return x to y
         return null
     }
 
@@ -112,12 +113,21 @@ class HomeRepository(
         dao.delete(i.id); i.widgetId
     }
 
-    suspend fun seedDefaultIfEmpty() = db.withTransaction {
-        if (dao.all().isNotEmpty()) return@withTransaction
-        val dockSize = settings.first().dockSize
-        defaults().distinct().take(dockSize).forEachIndexed { i, k ->
-            dao.insert(HomeItemEntity(type = APP, appKey = k.encode(), container = C_DOCK, position = i))
+    /**
+     * Fills an empty dock with the default apps, once. Called whenever the app list changes, so after the first
+     * time (or when Home already has something) it is remembered through [onSeeded]: a Home the person emptied
+     * stays empty.
+     */
+    suspend fun seedDefaultIfEmpty() {
+        if (settings.first().homeSeeded) return
+        db.withTransaction {
+            if (dao.all().isNotEmpty()) return@withTransaction
+            val dockSize = settings.first().dockSize
+            defaults().distinct().take(dockSize).forEachIndexed { i, k ->
+                dao.insert(HomeItemEntity(type = APP, appKey = k.encode(), container = C_DOCK, position = i))
+            }
         }
+        onSeeded()
     }
 
     /** Adds [key] to the first free cell (from [page], or the first page), opening a new page if all are full. */
@@ -241,6 +251,38 @@ class HomeRepository(
         all.filter { it.type == PAGE_MARKER }.forEach { dao.delete(it.id) }
         val remap = used.withIndex().associate { (i, p) -> p to i }
         all.filter { it.container == C_PAGE && it.type != PAGE_MARKER }.forEach { dao.update(it.copy(page = remap[it.page] ?: 0)) }
+    }
+
+    /**
+     * After the grid or the dock got smaller: whatever no longer fits moves to the first free place (same page
+     * first, then the next ones, new pages if needed) and widgets bigger than the grid shrink to it. Nothing is
+     * removed, and items that still fit stay where they are.
+     */
+    suspend fun fitToGrid() = db.withTransaction {
+        val s = settings.first()
+        val cols = s.homeColumns; val rows = s.homeRows
+        dao.all().filter { it.type == WIDGET && it.container == C_PAGE && (it.spanX > cols || it.spanY > rows) }
+            .forEach { dao.update(it.copy(spanX = it.spanX.coerceAtMost(cols), spanY = it.spanY.coerceAtMost(rows))) }
+        dao.all().filter { it.container == C_PAGE && it.type != PAGE_MARKER && (it.x + it.spanX > cols || it.y + it.spanY > rows) }
+            .sortedWith(compareBy({ it.page }, { it.y }, { it.x }))
+            .forEach { i ->
+                var p = i.page
+                while (true) {
+                    val at = freeArea(p, i.spanX, i.spanY, except = i.id)
+                    if (at != null) { dao.update(i.copy(page = p, x = at.first, y = at.second)); break }
+                    p++
+                }
+            }
+        val dock = dao.all().filter { it.container == C_DOCK }.sortedBy { it.position }
+        dock.take(s.dockSize).forEachIndexed { n, i -> if (i.position != n) dao.update(i.copy(position = n)) }
+        dock.drop(s.dockSize).forEach { i ->
+            var p = 0
+            while (true) {
+                val at = freeCell(p)
+                if (at != null) { dao.update(i.copy(container = C_PAGE, page = p, x = at.first, y = at.second, position = 0)); break }
+                p++
+            }
+        }
     }
 
     /** Snapshot for backup. */

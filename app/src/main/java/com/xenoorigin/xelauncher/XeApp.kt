@@ -168,7 +168,8 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     val drawer = remember { Animatable(0f) }
     val drawerSounded = remember { booleanArrayOf(false) }
     val drawerState = remember { DrawerState(pageCount = { categories.size.coerceAtLeast(1) }) }
-    val homePager = rememberPagerState { layout.pages.size + 1 }
+    var editMode by remember { mutableStateOf(false) }
+    val homePager = com.xenoorigin.xelauncher.home.rememberHomePager(layout.pages.size, editMode)
     var searchOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { com.xenoorigin.xelauncher.sound.XeSound.init(ctx) }
     // The sea's ASCII takes its colour from these settings: redraw the wallpaper when they change.
@@ -304,7 +305,6 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         }
     }
     var settingsRoute by remember { mutableStateOf<String?>(null) }
-    var editMode by remember { mutableStateOf(false) }
     var crashAsk by remember { mutableStateOf(graph.crashes.pending() != null) }
 
     // Glass light follows the phone's tilt, only while Xe is on screen.
@@ -527,6 +527,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                     }
                 },
                 onDragStart = { menu = null; if (!settings.layoutLocked) editMode = true },
+                canMove = { !settings.layoutLocked },
             ),
             Modifier
                 .graphicsLayer { val p = drawer.value; val r = homeReturn.value; val back = com.xenoorigin.xelauncher.design.homeReturnScale(r); alpha = (1f - p) * (.35f + .65f * r); scaleX = (1f - .06f * p) * back; scaleY = scaleX }

@@ -170,4 +170,12 @@ class CategoryRepositoryTest {
         val all = db.categories().all()
         assertThat(all.map { it.builtIn }).containsExactlyElementsIn(BuiltInCategory.entries.map { it.name }).inOrder()
     }
+
+    @Test fun aCategoryFromANewerVersion_doesNotCrashTheEditor() = runBlocking<Unit> {
+        // e.g. restored from a backup made by a later Xenion with a built-in this one doesn't know
+        db.categories().insert(com.xenoorigin.xelauncher.data.CategoryEntity(builtIn = "SOMETHING_NEW", iconName = "x", position = 0))
+        val list = repo.editable.first()
+        assertThat(list).hasSize(1)
+        assertThat(list.single().second).isEqualTo("OTHER")
+    }
 }

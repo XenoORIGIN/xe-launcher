@@ -120,10 +120,13 @@ private val Accent = Color(0xFFFF6B6B)
 
 /** Current time, refreshed every [stepMs] on the boundary. */
 @Composable
-private fun rememberNow(stepMs: Long = 60_000): Long {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(stepMs) {
-        while (true) { delay(stepMs - System.currentTimeMillis() % stepMs + 30); now = System.currentTimeMillis() }
+internal fun rememberNow(stepMs: Long = 60_000, clock: () -> Long = System::currentTimeMillis): Long {
+    var now by remember { mutableLongStateOf(clock()) }
+    // A sleeping phone doesn't run the tick: read the time again (and restart the ticks) whenever Home is back.
+    var resumes by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { now = clock(); resumes++ }
+    LaunchedEffect(stepMs, resumes) {
+        while (true) { delay(stepMs - clock() % stepMs + 30); now = clock() }
     }
     return now
 }

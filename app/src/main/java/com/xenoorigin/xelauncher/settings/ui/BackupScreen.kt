@@ -42,6 +42,8 @@ fun BackupScreen(graph: AppGraph, back: () -> Unit) {
             val r = if (uri == null) Result.failure(IllegalStateException("unreadable"))
             else runCatching { ctx.contentResolver.openInputStream(uri)!!.use { manager.import(it) } }.getOrElse { Result.failure(it) }
             uri?.path?.let { java.io.File(it).delete() }
+            // A backup from a phone with a bigger grid or dock: bring everything inside this one.
+            if (r.isSuccess) runCatching { graph.home.fitToGrid() }
             Toast.makeText(ctx, if (r.isSuccess) restored else failed, Toast.LENGTH_SHORT).show()
         }
     }

@@ -84,4 +84,40 @@ class HomeDragTest {
         rule.waitForIdle()
         assertThat(drops).hasSize(1)
     }
+
+    @Test fun lockedLayout_holdAndDrag_movesNothing() {
+        val drops = mutableListOf<DropRequest>()
+        val repo = sampleRepo()
+        rule.setContent {
+            XeTheme {
+                CompositionLocalProvider(LocalIconRepository provides repo) {
+                    HomeScreen(
+                        layout, look, rememberPagerState { 1 }, false,
+                        HomeCallbacks({ _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}, {}, {}, { drops += it }, {}, canMove = { false }),
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onAllNodesWithText(sampleEntry(0).label).onFirst().performTouchInput {
+            down(center)
+            advanceEventTime(800)
+            moveBy(Offset(30f, 10f)); advanceEventTime(50)
+            repeat(10) { moveBy(Offset(60f, 60f)); advanceEventTime(30) }
+            up()
+        }
+        rule.waitForIdle()
+        assertThat(drops).isEmpty()
+    }
+
+    @Test fun outsideEditMode_thereIsNoExtraEmptyPage() {
+        var pager: androidx.compose.foundation.pager.PagerState? = null
+        var edit by mutableStateOf(false)
+        rule.setContent { pager = rememberHomePager(pages = 2, editMode = edit) }
+        rule.waitForIdle()
+        assertThat(pager!!.pageCount).isEqualTo(2)
+        edit = true
+        rule.waitForIdle()
+        assertThat(pager!!.pageCount).isEqualTo(3) // a spare page to drop onto while editing
+    }
 }

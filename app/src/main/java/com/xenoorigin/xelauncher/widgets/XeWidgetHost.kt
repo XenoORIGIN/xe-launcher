@@ -20,7 +20,8 @@ class XeWidgetHost(context: Context) : AppWidgetHost(context.applicationContext,
 
     /** One view per widget id, reused across recompositions so the widget isn't rebuilt while scrolling. */
     fun viewFor(context: Context, id: Int): XeWidgetHostView? {
-        views[id]?.let { v -> (v.parent as? android.view.ViewGroup)?.removeView(v); return v }
+        // Reused only on the same screen: a view made for an earlier one (before a language change) would keep it alive.
+        views[id]?.takeIf { it.madeFor(context) }?.let { v -> (v.parent as? android.view.ViewGroup)?.removeView(v); return v }
         val info = manager.getAppWidgetInfo(id) ?: return null
         return (createView(widgetContext(context), id, info) as XeWidgetHostView).also { views[id] = it }
     }
@@ -54,6 +55,9 @@ class XeWidgetHost(context: Context) : AppWidgetHost(context.applicationContext,
  * tell a hold from a swipe and used to open the menu in the middle of swipes.
  */
 class XeWidgetHostView(context: Context) : AppWidgetHostView(context) {
+    /** True when this view was made for [screen] (not for an earlier copy of Home's screen). */
+    fun madeFor(screen: Context): Boolean = (context as? android.content.ContextWrapper)?.baseContext === screen
+
     /** Tells the widget how big it is drawn (in dp) so it can pick its layout. */
     private var lastSize = 0f to 0f
 

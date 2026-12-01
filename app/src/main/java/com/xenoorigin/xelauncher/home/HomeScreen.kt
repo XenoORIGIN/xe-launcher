@@ -113,7 +113,15 @@ class HomeCallbacks(
     val onDrop: (DropRequest) -> Unit,
     val onDragStart: () -> Unit,
     val onWidgetEdit: (WidgetCell) -> Unit = {},
+    val canMove: () -> Boolean = { true },
 )
+
+/** Home's pages; while editing there is one empty page more at the end, to drop things onto. */
+@Composable
+fun rememberHomePager(pages: Int, editMode: Boolean): PagerState {
+    val count by androidx.compose.runtime.rememberUpdatedState(pages.coerceAtLeast(1) + if (editMode) 1 else 0)
+    return androidx.compose.foundation.pager.rememberPagerState { count }
+}
 
 private data class Drag(val cell: HomeCell, val pos: Offset, val grab: Offset)
 
@@ -191,10 +199,14 @@ fun HomeScreen(
             if (cell is WidgetCell && !editMode) cb.onWidgetEdit(cell) else cb.onItemMenu(cell, app, coords()?.boundsInWindow() ?: Rect.Zero)
         },
         onDragStart = { p ->
-            val topLeft = coords()?.boundsInRoot()?.topLeft ?: p
-            drag = Drag(cell, p, p - topLeft); cb.onDragStart()
+            // A locked layout: holding still shows the menu, but nothing can be moved.
+            if (cb.canMove()) {
+                val topLeft = coords()?.boundsInRoot()?.topLeft ?: p
+                drag = Drag(cell, p, p - topLeft); cb.onDragStart()
+            }
         },
-        onDrag = { p ->
+        onDrag = drag@{ p ->
+            if (drag == null) return@drag
             drag = drag?.copy(pos = p)
             val w = gridBounds.width
             val nearLeft = p.x < gridBounds.left + w * .06f; val nearRight = p.x > gridBounds.right - w * .06f

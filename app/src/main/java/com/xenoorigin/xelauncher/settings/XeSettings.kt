@@ -44,6 +44,8 @@ data class XeSettings(
     val homeColumns: Int = 4,
     val homeRows: Int = 6,
     val dockSize: Int = 4,
+    /** The dock was filled with the default apps once; never again, even if Home is emptied. */
+    val homeSeeded: Boolean = false,
     val swipeUp: GestureAction = GestureAction.OPEN_DRAWER,
     val swipeDown: GestureAction = GestureAction.NOTIFICATIONS,
     val doubleTap: GestureAction = GestureAction.NONE,

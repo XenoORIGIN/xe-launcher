@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.xenoorigin.xelauncher.apps.AppKey
+import androidx.compose.ui.graphics.asAndroidBitmap
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -37,5 +38,23 @@ class CustomIconStoreTest {
         assertThat(r.fillsTile).isTrue()
         assertThat(r.bitmap.width).isEqualTo(64)
         assertThat(r.bitmap.height).isEqualTo(64)
+    }
+
+    @Test fun aPictureChangedBeforeARestart_showsTheNewPictureAfterIt() = kotlinx.coroutines.runBlocking<Unit> {
+        val dir = File(ctx.filesDir, "ci-${System.nanoTime()}")
+        val cache = File(dir, "cache")
+        fun colour(c: Int) = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+        suspend fun shown(store: CustomIconStore): Int {
+            val repo = IconRepository({ null }, cache, store::get, store::version)
+            val px = repo.icon(key, IconStyle.ORIGINAL, 64, 1f)!!.bitmap.asAndroidBitmap().getPixel(32, 32)
+            repo.flushDisk()
+            return px
+        }
+        CustomIconStore(dir).set(key, colour(Color.RED))
+        val second = CustomIconStore(dir) // phone restarted
+        assertThat(shown(second)).isEqualTo(Color.RED)
+        second.set(key, colour(Color.BLUE))
+        Thread.sleep(5)
+        assertThat(shown(CustomIconStore(dir))).isEqualTo(Color.BLUE) // restarted again
     }
 }
