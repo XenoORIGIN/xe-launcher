@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.xenoorigin.xelauncher.design.settingsGlassTint
+import com.xenoorigin.xelauncher.design.settingsTopShade
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -44,6 +45,8 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
     val settings = loaded ?: return
     val allApps by graph.labeledApps.collectAsState()
     val newVersion by graph.updates.available.collectAsState()
+    val homeLayout by graph.home.layout.collectAsState(initial = com.xenoorigin.xelauncher.home.HomeLayout.Empty)
+    val look = remember(settings) { settingsHomeLook(settings) }
     val scope = rememberCoroutineScope()
     val speed = LocalAnimationSpeed.current
     val stack = remember { mutableStateListOf(start) }
@@ -51,11 +54,8 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
     fun push(r: String) { stack.add(r) }
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onClose() }
     BackHandler(onBack = ::pop)
-    val glass = LocalGlassStyle.current
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
-        Box(Modifier.fillMaxSize().testTag("settings_backdrop")) { backdrop() }
-        // Settings glass carries a film dark (or light) enough for its text over any part of the wallpaper.
-        androidx.compose.runtime.CompositionLocalProvider(LocalGlassStyle provides glass.copy(tint = settingsGlassTint(glass.dark))) {
+        SettingsFrame(backdrop) {
         val depth = stack.size
         AnimatedContent(
             stack.last() to depth,
@@ -71,7 +71,7 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
         ) { (route, _) ->
             val back: () -> Unit = ::pop
             when (route) {
-                "root" -> SettingsRoot(settings, ::push, onClose, newVersion?.tag, update)
+                "root" -> SettingsRoot(settings, { r, _ -> push(r) }, onClose, newVersion?.tag, update, look, homeLayout, backdrop)
                 "wallpaper" -> WallpaperScreen(graph, back)
                 "appearance" -> AppearanceScreen(settings, update, back)
                 "icons" -> IconsScreen(settings, update, back, allApps.firstOrNull { it.key.packageName.contains("camera") } ?: allApps.firstOrNull()) { push("bulk") }
@@ -95,10 +95,27 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
                 "developer" -> DeveloperScreen(back, settings, update, graph.termi)
                 "themes" -> ThemesScreen(graph, settings, back)
                 "bugs" -> BugReportScreen(graph, settings, back)
-                else -> SettingsRoot(settings, ::push, onClose, update = update)
+                else -> SettingsRoot(settings, { r, _ -> push(r) }, onClose, update = update)
             }
         }
         }
+    }
+}
+
+/**
+ * What every Settings page floats over: [backdrop] (the wallpaper), a shade over the top quarter so the title and
+ * search read over the brightest sky, and glass carrying a film dark (or light) enough for its text.
+ */
+@Composable
+fun SettingsFrame(backdrop: @Composable () -> Unit, content: @Composable () -> Unit) {
+    val glass = LocalGlassStyle.current
+    val shade = settingsTopShade(glass.dark)
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().testTag("settings_backdrop")) { backdrop() }
+        Box(Modifier.fillMaxSize().drawBehind {
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to shade, .24f to shade, .42f to Color.Transparent))
+        })
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlassStyle provides glass.copy(tint = settingsGlassTint(glass.dark)), content = content)
     }
 }
 

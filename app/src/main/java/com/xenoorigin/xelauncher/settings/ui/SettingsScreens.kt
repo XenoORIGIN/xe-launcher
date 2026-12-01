@@ -3,6 +3,8 @@ package com.xenoorigin.xelauncher.settings.ui
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.xenoorigin.xelauncher.design.appear
 import androidx.compose.ui.draw.clip
 import com.xenoorigin.xelauncher.design.glassTile
 import com.xenoorigin.xelauncher.design.LocalGlassStyle
@@ -89,15 +91,15 @@ private val MainEntries = listOf(
     SettingsEntry(R.string.wallpaper, R.drawable.ti_photo, RowColors.Green, "wallpaper", "wallpaper background ascii live sky lock วอลเปเปอร์ พื้นหลัง ล็อก"),
     SettingsEntry(R.string.appearance, R.drawable.ti_palette, RowColors.Orange, "appearance", "theme dark light accent colour color glass quality font size ธีม มืด สว่าง สี กระจก ตัวอักษร"),
     SettingsEntry(R.string.icons, R.drawable.ti_apps, RowColors.Blue, "icons", "icon shape size label glass clear ไอคอน รูปทรง ขนาด ชื่อ"),
-    SettingsEntry(R.string.animation, R.drawable.ti_sparkles, RowColors.Purple, "animation", "animation speed motion dock parallax tilt lens launch อนิเมชัน ความเร็ว เอียง เลนส์"),
+    SettingsEntry(R.string.animation, R.drawable.ti_wind, RowColors.Blue, "animation", "animation speed motion dock parallax tilt lens launch อนิเมชัน ความเร็ว เอียง เลนส์"),
     SettingsEntry(R.string.badges_title, R.drawable.ti_bell, RowColors.Red, "badges", "badge notification count dot แจ้งเตือน ตัวเลข"),
-    SettingsEntry(R.string.gestures, R.drawable.ti_hand_finger, RowColors.Red, "gestures", "gesture swipe double tap ท่าทาง ปัด แตะสองครั้ง"),
+    SettingsEntry(R.string.gestures, R.drawable.ti_hand_finger, RowColors.Orange, "gestures", "gesture swipe double tap ท่าทาง ปัด แตะสองครั้ง"),
     // Xe Studio is hidden for now (its screen stays in code, nothing leads to it).
     SettingsEntry(R.string.backup, R.drawable.ti_device_floppy, RowColors.Cyan, "backup", "backup restore export import สำรอง กู้คืน"),
 )
 private val PageEntries = listOf(
-    SettingsEntry(R.string.home_screen, R.drawable.ti_home, RowColors.Blue, "pages/home", "home grid columns rows dock lock หน้าโฮม คอลัมน์ แถว ล็อก", R.string.home_settings_desc),
-    SettingsEntry(R.string.app_page, R.drawable.ti_layout_grid, RowColors.Indigo, "pages/apps", "drawer apps sort category hidden bento ลิ้นชัก เรียง หมวด ซ่อน", R.string.app_page_desc),
+    SettingsEntry(R.string.home_screen, R.drawable.ti_home, RowColors.Indigo, "pages/home", "home grid columns rows dock lock หน้าโฮม คอลัมน์ แถว ล็อก", R.string.home_settings_desc),
+    SettingsEntry(R.string.app_page, R.drawable.ti_layout_grid, RowColors.Purple, "pages/apps", "drawer apps sort category hidden bento ลิ้นชัก เรียง หมวด ซ่อน", R.string.app_page_desc),
     SettingsEntry(R.string.search_page, R.drawable.ti_search, RowColors.Cyan, "pages/search", "search calculator web keyboard ค้นหา เครื่องคิดเลข เว็บ คีย์บอร์ด", R.string.search_page_desc),
 )
 private val HelpEntries = listOf(
@@ -110,8 +112,13 @@ private fun EntryRow(e: SettingsEntry, push: (String) -> Unit) =
     NavRow(stringResource(e.title), e.icon, e.tint, subtitle = e.subtitle?.let { stringResource(it) }) { push(e.route) }
 
 @Composable
-fun SettingsRoot(s: XeSettings, push: (String) -> Unit, onClose: () -> Unit, newVersion: String? = null, update: Update = {}) {
+fun SettingsRoot(
+    s: XeSettings, push: (route: String, from: androidx.compose.ui.geometry.Rect?) -> Unit, onClose: () -> Unit, newVersion: String? = null, update: Update = {},
+    look: com.xenoorigin.xelauncher.home.HomeLook = settingsHomeLook(s), layout: com.xenoorigin.xelauncher.home.HomeLayout = com.xenoorigin.xelauncher.home.HomeLayout.Empty,
+    backdrop: @Composable () -> Unit = {},
+) {
     var query by remember { mutableStateOf("") }
+    val go: (String) -> Unit = { r -> push(r, null) }
     SettingsPage(stringResource(R.string.settings), onBack = onClose) {
         SettingsSearchField(query) { query = it }
         if (query.isNotBlank()) {
@@ -119,33 +126,44 @@ fun SettingsRoot(s: XeSettings, push: (String) -> Unit, onClose: () -> Unit, new
             val hits = (MainEntries + PageEntries + HelpEntries).filter { settingsMatches(ctx.getString(it.title), it.keywords, query) }
             SettingsGroup {
                 if (hits.isEmpty()) Text(stringResource(R.string.settings_no_match), Modifier.padding(vertical = 18.dp), style = XeType.Body, color = LocalXeScheme.current.textSecondary)
-                hits.forEach { EntryRow(it, push) }
+                hits.forEach { EntryRow(it, go) }
             }
             return@SettingsPage
         }
-        if (newVersion != null) SettingsGroup {
-            NavRow(stringResource(R.string.update_banner, newVersion.removePrefix("v")), R.drawable.ti_download, RowColors.Green) { push("about") }
+        if (newVersion != null) com.xenoorigin.xelauncher.design.GlassPillButton(
+            stringResource(R.string.update_banner, newVersion.removePrefix("v")), { go("about") },
+            Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("update_pill").appear(1), icon = R.drawable.ti_download,
+        )
+        HomePreview(look, layout, backdrop, Modifier.padding(top = 4.dp, bottom = 14.dp).appear(1))
+        // The main areas as a two-column grid of glass tiles, arriving row by row.
+        val byRoute = (MainEntries + PageEntries).associateBy { it.route }
+        TileRoutes.mapNotNull { byRoute[it] }.chunked(2).forEachIndexed { row, pair ->
+            Row(
+                Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(bottom = 12.dp).appear(2 + row),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                pair.forEach { e ->
+                    val subtitle = if (e.route == "badges" && !com.xenoorigin.xelauncher.badges.rememberBadgeAccess()) stringResource(R.string.badges_row_needs_access) else null
+                    SettingsTile(
+                        stringResource(e.title), e.icon, e.tint, { from -> push(e.route, from) },
+                        Modifier.weight(1f).fillMaxHeight().testTag("tile_${e.route}"), subtitle,
+                    )
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
         SettingsGroup {
-            XeRow(stringResource(R.string.click_sounds), icon = R.drawable.ti_bell, iconTint = RowColors.Indigo, subtitle = stringResource(R.string.click_sounds_desc)) {
+            XeRow(stringResource(R.string.click_sounds), icon = R.drawable.ti_bell_ringing, iconTint = RowColors.Indigo, subtitle = stringResource(R.string.click_sounds_desc)) {
                 GlassSwitch(s.clickSounds, { v -> update { it.copy(clickSounds = v) } })
             }
-        }
-        SettingsGroup {
-            MainEntries.forEach { e ->
-                if (e.route == "badges") NavRow(
-                    stringResource(e.title), e.icon, e.tint,
-                    subtitle = stringResource(if (com.xenoorigin.xelauncher.badges.rememberBadgeAccess()) R.string.badges_row_on else R.string.badges_row_needs_access),
-                ) { push(e.route) } else EntryRow(e, push)
-            }
-        }
-        SettingsGroup(stringResource(R.string.pages)) { PageEntries.forEach { EntryRow(it, push) } }
-        SettingsGroup {
-            HelpEntries.forEach { EntryRow(it, push) }
-            if (s.devMode) NavRow(stringResource(R.string.developer), R.drawable.ti_bug, RowColors.Grey) { push("developer") }
+            HelpEntries.forEach { e -> Box(Modifier.testTag("row_${e.route}")) { EntryRow(e, go) } }
+            if (s.devMode) Box(Modifier.testTag("row_developer")) { NavRow(stringResource(R.string.developer), R.drawable.ti_code, RowColors.Grey) { go("developer") } }
         }
     }
 }
+
+/** The main page's tiles, in order. */
+private val TileRoutes = listOf("wallpaper", "themes", "appearance", "icons", "pages/home", "pages/apps", "pages/search", "animation", "badges", "gestures", "backup")
 
 /**
  * Developer mode (opened by tapping the version on About 7 times): set Termi's level, unlock every item,

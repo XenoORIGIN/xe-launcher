@@ -45,15 +45,17 @@ class SettingsBackdropTest {
         rule.waitUntil(5_000) { rule.onAllNodes(androidx.compose.ui.test.hasTestTag("settings_backdrop"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    // (the live preview on the main page shows the wallpaper too)
+    private val wallBehindSettings = androidx.compose.ui.test.hasTestTag("fake_wall") and androidx.compose.ui.test.hasParent(androidx.compose.ui.test.hasTestTag("settings_backdrop"))
+
     @Test fun lightTheme_drawsTheWallpaperNotPaper() {
         host(dark = false)
-        rule.onNodeWithTag("settings_backdrop", useUnmergedTree = true).assertExists()
-        rule.onNodeWithTag("fake_wall", useUnmergedTree = true).assertExists()
+        rule.onNode(wallBehindSettings, useUnmergedTree = true).assertExists()
     }
 
     @Test fun darkTheme_drawsTheWallpaper() {
         host(dark = true)
-        rule.onNodeWithTag("fake_wall", useUnmergedTree = true).assertExists()
+        rule.onNode(wallBehindSettings, useUnmergedTree = true).assertExists()
     }
 
     // The Dusk Sea's extremes, as SeaPainter paints them (DUSK palette): its brightest cloud and its deepest water.
@@ -83,6 +85,16 @@ class SettingsBackdropTest {
         val text = xeScheme(true, XeColors.Sea).text
         listOf(duskBrightest, duskDarkest).forEach { wall ->
             assertThat(contrastRatio(text, over(settingsGlassTint(dark = true), wall))).isAtLeast(4.5)
+        }
+    }
+
+    /** The page title and search sit on the bare wallpaper: the shade over the top of Settings keeps them readable. */
+    @Test fun titleOverTheTopShadeIsReadable() {
+        listOf(true, false).forEach { dark ->
+            val text = xeScheme(dark, XeColors.Sea).text
+            listOf(duskBrightest, duskDarkest).forEach { wall ->
+                assertThat(contrastRatio(text, over(com.xenoorigin.xelauncher.design.settingsTopShade(dark), wall))).isAtLeast(4.5)
+            }
         }
     }
 

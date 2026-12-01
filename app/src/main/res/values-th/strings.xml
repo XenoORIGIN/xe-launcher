@@ -399,6 +399,7 @@
     <string name="click_sounds">เสียง</string>
     <string name="click_sounds_desc">เสียงสั้นๆ ตอนแตะและเปิดปิด จะเงียบเองเมื่อมือถืออยู่ในโหมดเงียบหรือสั่น</string>
     <string name="settings_search">ค้นหาการตั้งค่า</string>
+    <string name="settings_preview">ตัวอย่างสด</string>
     <string name="settings_no_match">ไม่พบการตั้งค่าที่ตรงกัน</string>
     <string name="quick_settings">ด่วน</string>
     <string name="developer">นักพัฒนา</string>

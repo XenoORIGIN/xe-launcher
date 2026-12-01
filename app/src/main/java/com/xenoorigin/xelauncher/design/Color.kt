@@ -39,3 +39,6 @@ fun contrastRatio(fg: Color, bg: Color): Double {
 fun settingsGlassTint(dark: Boolean): Color =
     // Tuned against the Dusk Sea's brightest cloud (dark glass) and its deepest water (light glass): 4.5:1 or better.
     if (dark) XeColors.Night.copy(alpha = .60f) else Color.White.copy(alpha = .46f)
+
+/** The shade laid over the top of Settings (behind its title and search), held for the first quarter of the screen. */
+fun settingsTopShade(dark: Boolean): Color = if (dark) XeColors.Night.copy(alpha = .62f) else Color.White.copy(alpha = .48f)

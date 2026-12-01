@@ -22,7 +22,7 @@ class SettingsStyleShotTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun glass() {
-        rule.setContent { XeTheme { TestBackdrop(black = false) { SettingsRoot(XeSettings(), {}, {}) } } }
+        rule.setContent { XeTheme { TestBackdrop(black = false) { SettingsRoot(XeSettings(), { _, _ -> }, {}) } } }
         rule.waitForIdle(); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         rule.onRoot().captureRoboImage("$SHOT_DIR/settings_glass.png")
     }

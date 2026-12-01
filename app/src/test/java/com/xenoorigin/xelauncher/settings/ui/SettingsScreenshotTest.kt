@@ -1,6 +1,11 @@
 package com.xenoorigin.xelauncher.settings.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,8 +31,45 @@ class SettingsScreenshotTest {
         rule.onRoot().captureRoboImage("$SHOT_DIR/settings_$name.png")
     }
 
-    @Test fun root() = shot("root_th") { SettingsRoot(XeSettings(), {}, {}) }
+    /** Over the Dusk Sea, as on a phone: Liquid Glass bending the real wallpaper, the preview showing it too. */
+    private fun seaShot(name: String, dark: Boolean, content: @Composable (backdrop: @Composable () -> Unit) -> Unit) {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val wall = com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.still(
+            ctx, com.xenoorigin.xelauncher.wallpaper.sea.SeaScene.DUSK, 780, 1688,
+            com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(com.xenoorigin.xelauncher.settings.AsciiColor.SKY, 0),
+        )
+        val img = wall.asImageBitmap()
+        val repo = com.xenoorigin.xelauncher.icons.sampleRepo()
+        rule.setContent {
+            XeTheme(dark = dark) {
+                CompositionLocalProvider(com.xenoorigin.xelauncher.icons.LocalIconRepository provides repo) {
+                    com.xenoorigin.xelauncher.testutil.LiquidBackdrop(wall) {
+                        val backdrop: @Composable () -> Unit = {
+                            androidx.compose.foundation.Image(
+                                img, null, Modifier.fillMaxSize().scale(com.xenoorigin.xelauncher.wallpaper.WALL_SCALE),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                        }
+                        SettingsFrame(backdrop) { content(backdrop) }
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        rule.onRoot().captureRoboImage("$SHOT_DIR/settings_$name.png")
+    }
+
+    private val sampleLayout = com.xenoorigin.xelauncher.home.HomeLayout(
+        listOf((0..3).map { com.xenoorigin.xelauncher.home.AppCell(it.toLong(), it, 0, com.xenoorigin.xelauncher.icons.sampleEntry(it)) }),
+        (0..3).map { com.xenoorigin.xelauncher.home.AppCell(10L + it, it, 0, com.xenoorigin.xelauncher.icons.sampleEntry(3 - it)) },
+    )
+
+    @Test fun rootSeaDark() = seaShot("root_sea_dark_th", dark = true) { b -> SettingsRoot(XeSettings(), { _, _ -> }, {}, layout = sampleLayout, backdrop = b) }
+    @Test fun rootSeaLight() = seaShot("root_sea_light_th", dark = false) { b -> SettingsRoot(XeSettings(themeMode = com.xenoorigin.xelauncher.settings.ThemeMode.LIGHT), { _, _ -> }, {}, layout = sampleLayout, backdrop = b) }
+    @Test fun appearanceSeaDark() = seaShot("appearance_sea_dark_th", dark = true) { AppearanceScreen(XeSettings(), {}, {}) }
+
+    @Test fun root() = shot("root_th") { SettingsRoot(XeSettings(), { _, _ -> }, {}) }
     @Test fun appearance() = shot("appearance_th") { AppearanceScreen(XeSettings(), {}, {}) }
     @Test fun icons() = shot("icons_th") { IconsScreen(XeSettings(), {}, {}, null, {}) }
-    @Test @Config(qualifiers = "en-w390dp-h844dp-xxhdpi") fun rootEnglish() = shot("root_en") { SettingsRoot(XeSettings(), {}, {}) }
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xxhdpi") fun rootEnglish() = shot("root_en") { SettingsRoot(XeSettings(), { _, _ -> }, {}) }
 }

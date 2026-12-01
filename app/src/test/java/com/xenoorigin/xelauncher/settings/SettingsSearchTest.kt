@@ -42,7 +42,7 @@ class SettingsSearchTest {
     }
 
     private fun searchFor(q: String) {
-        rule.setContent { XeTheme { SettingsRoot(XeSettings(), {}, {}) } }
+        rule.setContent { XeTheme { SettingsRoot(XeSettings(), { _, _ -> }, {}) } }
         rule.onNodeWithTag("settings_search").performTextInput(q)
         rule.waitForIdle()
     }
@@ -58,7 +58,7 @@ class SettingsSearchTest {
     }
 
     @Test fun studioNotOnMainPage() {
-        rule.setContent { XeTheme { SettingsRoot(XeSettings(), {}, {}) } }
+        rule.setContent { XeTheme { SettingsRoot(XeSettings(), { _, _ -> }, {}) } }
         rule.waitForIdle()
         rule.onNodeWithText("Xe Studio").assertDoesNotExist()
     }

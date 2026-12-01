@@ -400,6 +400,7 @@
     <string name="click_sounds">Sounds</string>
     <string name="click_sounds_desc">Short Xe sounds on taps and toggles. Silent when your phone is on silent or vibrate</string>
     <string name="settings_search">Search settings</string>
+    <string name="settings_preview">Live preview</string>
     <string name="settings_no_match">No settings match</string>
     <string name="quick_settings">Quick</string>
     <string name="developer">Developer</string>
