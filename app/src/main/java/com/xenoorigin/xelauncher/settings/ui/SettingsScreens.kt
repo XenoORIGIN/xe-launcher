@@ -92,7 +92,7 @@ private val MainEntries = listOf(
     SettingsEntry(R.string.animation, R.drawable.ti_sparkles, RowColors.Purple, "animation", "animation speed motion dock parallax tilt lens launch อนิเมชัน ความเร็ว เอียง เลนส์"),
     SettingsEntry(R.string.badges_title, R.drawable.ti_bell, RowColors.Red, "badges", "badge notification count dot แจ้งเตือน ตัวเลข"),
     SettingsEntry(R.string.gestures, R.drawable.ti_hand_finger, RowColors.Red, "gestures", "gesture swipe double tap ท่าทาง ปัด แตะสองครั้ง"),
-    SettingsEntry(R.string.xe_studio, R.drawable.ti_brush, RowColors.Pink, "studio", "studio icon theme widget สตูดิโอ", R.string.xe_studio_desc),
+    // Xe Studio is hidden for now (its screen stays in code, nothing leads to it).
     SettingsEntry(R.string.backup, R.drawable.ti_device_floppy, RowColors.Cyan, "backup", "backup restore export import สำรอง กู้คืน"),
 )
 private val PageEntries = listOf(
@@ -446,6 +446,9 @@ fun HomePageScreen(s: XeSettings, update: Update, push: (String) -> Unit, back: 
         SettingsGroup {
             XeRow(stringResource(R.string.lock_layout), icon = R.drawable.ti_lock) { GlassSwitch(s.layoutLocked, { v -> update { it.copy(layoutLocked = v) } }) }
             NavRow(stringResource(R.string.gestures), R.drawable.ti_hand_finger, RowColors.Red) { push("gestures") }
+            Box(Modifier.testTag("widgets_help_row")) {
+                NavRow(stringResource(R.string.studio_widgets), R.drawable.ti_layout_grid_add, RowColors.Orange, subtitle = stringResource(R.string.studio_widgets_desc)) { push("widgets_help") }
+            }
         }
     }
 }
