@@ -116,6 +116,7 @@ class WallpaperController(
             runCatching { if (preset is WallpaperPreset.Space) { dir.mkdirs(); skyLockFile.writeText("${preset.id} ${target.name}") } else skyLockFile.delete() }
         }
         if (preset is WallpaperPreset.Space) skyKey = skyKeyFor(now)
+        _skyChanged.value++
         if (target == WallpaperTarget.LOCK) return@withContext
         settings.update { it.copy(wallpaperId = preset.id, liveOnHome = true) }
     }
@@ -144,6 +145,7 @@ class WallpaperController(
         val bmp = if (crop == null) WallpaperRenderer.centerCrop(src, w, h) else cropTo(src, crop, w, h)
         applyBitmap(bmp, target)
         if (target != WallpaperTarget.HOME) skyLockFile.delete()
+        _skyChanged.value++
         if (target == WallpaperTarget.LOCK) return@withContext true
         val name = "photo_${System.currentTimeMillis()}.jpg"
         dir.mkdirs()
@@ -202,6 +204,18 @@ class WallpaperController(
                 if (id > 0) runCatching { dir.mkdirs(); (if (target == WallpaperTarget.LOCK) lockIdFile else idFile).writeText(id.toString()) }
             }
     }
+
+    /** True when a space wallpaper is on Home or Xe put one on the lock screen: then the sky must be kept current. */
+    suspend fun hasSky(): Boolean {
+        val s = settings.current()
+        val home = s.liveOnHome && spaceWallpapers().byId(resolveWallpaperId(s.wallpaperId)) != null
+        val lock = runCatching { skyLockFile.takeIf { it.exists() }?.readText()?.trim()?.split(' ')?.getOrNull(0) }.getOrNull()?.let { spaceWallpapers().byId(it) } != null
+        return home || lock
+    }
+
+    private val _skyChanged = MutableStateFlow(0)
+    /** Bumped whenever the wallpaper is set (also on the lock screen alone, which changes no setting). */
+    val skyChanged: StateFlow<Int> = _skyChanged.asStateFlow()
 
     /** The quarter hour of the sky last drawn (zone, date, bucket), so the sky is redrawn at most once per bucket. */
     @Volatile private var skyKey: String? = null

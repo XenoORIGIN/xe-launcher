@@ -3,6 +3,7 @@ package com.xenoorigin.xelauncher
 import com.xenoorigin.xelauncher.widgets.clamp
 import com.xenoorigin.xelauncher.design.glassTile
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
@@ -463,11 +464,23 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         // The glass follows the wallpaper's own movement and the full screen it covers.
         val screenSize = androidx.compose.ui.geometry.Size(with(density) { maxWidth.toPx() }, heightPx)
         com.xenoorigin.xelauncher.design.LocalGlassBackdrop.current?.let { it.parallaxPx = parallax; it.screen = { screenSize } }
+        // A space wallpaper's still copy (Home, glass, the phone's wallpaper) follows the sky: when Xenion comes back
+        // and each quarter hour while it is on screen (looked at every minute; nothing is redrawn in between).
+        val zoneTick by graph.zoneTick.collectAsState()
+        val lifeState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val onScreen = lifeState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        LaunchedEffect(onScreen) {
+            if (!onScreen) return@LaunchedEffect
+            while (true) {
+                runCatching { graph.wallpaper.refreshSky() }
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
         com.xenoorigin.xelauncher.wallpaper.WallpaperLayer(
             graph.wallpaper, parallaxPx = parallax,
             animate = speed != AnimationSpeed.OFF && !powerSave,
             // A moving sea or sky only when it is wanted and it is what Home shows; otherwise the still picture alone.
-            moving = if (settings.wallpaperMotion && settings.liveOnHome && speed != AnimationSpeed.OFF) com.xenoorigin.xelauncher.wallpaper.movingSceneFor(settings) else null,
+            moving = if (settings.wallpaperMotion && settings.liveOnHome && speed != AnimationSpeed.OFF) { zoneTick; com.xenoorigin.xelauncher.wallpaper.movingSceneFor(settings) } else null,
             fps = settings.wallpaperFps,
             tint = remember(settings.asciiColor, settings.accent) { com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(settings.asciiColor, settings.accent.toInt()) },
             // Liquid Glass bends the sea as it is now, not the still picture (else a second, still ship shows in the glass).

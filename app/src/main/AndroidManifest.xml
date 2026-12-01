@@ -9,6 +9,8 @@
         android:protectionLevel="signature" />
     <uses-permission android:name="com.xenoorigin.xestudio.permission.READ_THEME" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- the sky job (SkyMirrorJob) stays scheduled after a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- "Used longest": lets Xe read how long each app was on screen this week. The user turns it on. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />

@@ -105,6 +105,10 @@ class AppGraph(val context: Context) {
         onSeeded = { settings.update { it.copy(homeSeeded = true) } },
     )
 
+    /** Bumped when the phone's time zone or clock changes, so a sky that follows the phone is drawn for the new zone. */
+    val zoneTick = kotlinx.coroutines.flow.MutableStateFlow(0)
+    @Volatile private var latestSettings = com.xenoorigin.xelauncher.settings.XeSettings()
+
     init {
         scope.launch {
             categories.ensureDefaults()
@@ -125,7 +129,22 @@ class AppGraph(val context: Context) {
         scope.launch {
             apps.apps.drop(1).collect { list -> if (list.isNotEmpty()) home.seedDefaultIfEmpty() }
         }
+        // A space wallpaper (Home or lock screen) keeps the phone's copy current: a 15-minute job that never wakes it.
+        scope.launch(Dispatchers.IO) {
+            combine(settings.settings, wallpaper.skyChanged) { s, _ -> latestSettings = s; wallpaper.hasSky() }.distinctUntilChanged()
+                .collect { runCatching { com.xenoorigin.xelauncher.wallpaper.SkyMirror.schedule(context, it) } }
+        }
+        // The phone's zone or clock changed: redraw the sky now, not at the next quarter hour.
+        runCatching {
+            val filter = android.content.IntentFilter().apply { addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED) }
+            val receiver = com.xenoorigin.xelauncher.wallpaper.SkyClockReceiver({ latestSettings }) { force ->
+                zoneTick.value++
+                scope.launch(Dispatchers.IO) { runCatching { wallpaper.refreshSky(force = force) } }
+            }
+            androidx.core.content.ContextCompat.registerReceiver(context, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
     }
+
 
     /** Phone, messages, camera and browser — whichever the user has set as default. */
     private fun defaultDockApps(): List<AppKey> {
