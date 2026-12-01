@@ -25,9 +25,10 @@ class SunTimesTest {
     }
 
     @Test fun unknownZoneUsesTheSixToSixFallback() {
-        // Bangkok's position with Madrid's clock would put sunset at noon.
-        assertThat(sunToday(ZoneId.of("Europe/Madrid"), LocalDate.of(2026, 11, 22))).isEqualTo(SunTimes.FALLBACK)
-        assertThat(sunToday(ZoneId.of("Europe/Moscow"), LocalDate.of(2026, 11, 22))).isEqualTo(SunTimes.FALLBACK)
+        // Bangkok's position with another zone's clock would put sunset at noon. (Madrid and Moscow became known cities in 2.4.)
+        assertThat(sunToday(ZoneId.of("Atlantic/Reykjavik"), LocalDate.of(2026, 11, 22))).isEqualTo(SunTimes.FALLBACK)
+        assertThat(sunToday(ZoneId.of("Asia/Almaty"), LocalDate.of(2026, 11, 22))).isEqualTo(SunTimes.FALLBACK)
+        assertThat(sunToday(ZoneId.of("Europe/Madrid"), LocalDate.of(2026, 11, 22)).sunrise).isIn(8 * 60..8 * 60 + 20)
         assertThat(sunToday(ZoneId.of("Asia/Bangkok"), LocalDate.of(2026, 11, 22))).isNotEqualTo(SunTimes.FALLBACK)
     }
 

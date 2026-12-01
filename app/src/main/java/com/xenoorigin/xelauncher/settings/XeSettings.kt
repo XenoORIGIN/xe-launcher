@@ -76,6 +76,10 @@ data class XeSettings(
     /** The live sky was also put on the lock screen; Xe refreshes it there when the screen turns on. */
     /** The sea moves on Home (waves, ship, rain); off = a still picture. */
     val wallpaperMotion: Boolean = true,
+    /** Time zone whose sky the space wallpapers show (a zone id); null = follow the phone. */
+    val wallpaperZone: String? = null,
+    /** Pictures a second of the moving wallpaper: 30 (battery saver) or 60 (smooth). */
+    val wallpaperFps: Int = 60,
     /** Which drawing of the built-in wallpapers is on screen; older art is redrawn once after an update. */
     val wallpaperArtVersion: Int = 1,
     val iconGlass: IconGlass = IconGlass.LIGHT,
