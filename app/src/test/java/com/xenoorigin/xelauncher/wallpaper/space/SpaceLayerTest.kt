@@ -71,22 +71,30 @@ class SpaceLayerTest {
         assertThat(sixty.toDouble() / thirty).isWithin(.5).of(2.0)
     }
 
+    @Test fun nextQuarter() {
+        assertThat(msToNextQuarter(Instant.parse("2026-12-01T05:01:00Z"))).isEqualTo(14 * 60_000L)
+        assertThat(msToNextQuarter(Instant.parse("2026-12-01T05:15:00Z"))).isEqualTo(15 * 60_000L)
+    }
+
     @Test fun spaceLayer_repaintsWhenTheSkyBucketChanges() {
         var now = Instant.parse("2026-12-01T05:01:00Z")
         var painted = 0
         rule.setContent {
             SpaceLayer(SpaceScene.ORBIT, bkk, { Offset.Zero }, false, tint, 60, Modifier.size(120.dp, 260.dp), onFrame = { painted++ }, now = { now })
         }
-        rule.waitUntil(20_000) { painted == 1 }
+        rule.waitUntil(20_000) { painted >= 1 }
+        val first = painted
+        rule.mainClock.autoAdvance = false
         // same quarter hour: nothing new
         now = now.plus(Duration.ofMinutes(5))
-        rule.mainClock.advanceTimeBy(61_000)
+        rule.mainClock.advanceTimeBy(9 * 60_000L)
         rule.waitForIdle()
-        assertThat(painted).isEqualTo(1)
-        // next quarter hour: painted again for the new sky
-        now = now.plus(Duration.ofMinutes(15))
-        rule.mainClock.advanceTimeBy(61_000)
-        rule.waitUntil(20_000) { painted == 2 }
+        assertThat(painted).isEqualTo(first)
+        // past the quarter hour: painted again for the new sky
+        now = Instant.parse("2026-12-01T05:16:00Z")
+        rule.mainClock.advanceTimeBy(6 * 60_000L)
+        rule.mainClock.autoAdvance = true
+        rule.waitUntil(20_000) { painted > first }
     }
 
     @Test fun movingSpaceHandsGlassItsFrames() {

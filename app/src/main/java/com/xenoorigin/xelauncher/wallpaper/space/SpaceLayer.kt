@@ -47,6 +47,9 @@ internal fun skyKey(at: Instant, zone: ZoneId): String {
     return "${local.toLocalDate()}|${skyBucket(local.hour * 60 + local.minute)}"
 }
 
+/** Milliseconds from [at] to the start of the next quarter hour (time zones are whole quarter hours from UTC). */
+internal fun msToNextQuarter(at: Instant): Long = 15 * 60_000L - Math.floorMod(at.toEpochMilli(), 15 * 60_000L)
+
 /**
  * A space wallpaper on Home, the same way [com.xenoorigin.xelauncher.wallpaper.sea.SeaLayer] draws a sea: painted
  * once off the main thread for the sky now (and again each new quarter hour), then, while it may move, the clouds
@@ -77,13 +80,14 @@ fun SpaceLayer(
         val clock by rememberUpdatedState(now)
         val life by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
         val visible = life.isAtLeast(Lifecycle.State.STARTED)
-        // the sky's quarter hour; looked at every minute while Xenion is on screen, and each time it comes back
+        // the sky's quarter hour: looked at again just after each quarter hour while Xenion is on screen, and each
+        // time it comes back
         var sky by remember(zone) { mutableStateOf(skyKey(clock(), zone)) }
         LaunchedEffect(zone, visible) {
             if (!visible) return@LaunchedEffect
             while (true) {
                 sky = skyKey(clock(), zone)
-                delay(60_000)
+                delay(msToNextQuarter(clock()) + 1_000)
             }
         }
         var repaint by remember { mutableIntStateOf(0) }
