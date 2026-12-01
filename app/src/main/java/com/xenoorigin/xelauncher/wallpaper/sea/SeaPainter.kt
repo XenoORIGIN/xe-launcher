@@ -181,11 +181,14 @@ object SeaPainter {
         return SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, bank, horizon - bankH + 22, rows, ship, drops, FloatArray(0))
     }
 
-    /** Draws the wallpaper at time [t] seconds onto [c], which covers [SeaLayers.w]×[SeaLayers.h] pixels. */
-    fun drawFrame(c: Canvas, l: SeaLayers, t: Float, ascii: AsciiTint) {
+    /**
+     * Draws the wallpaper at time [t] seconds onto [c], which covers [SeaLayers.w]×[SeaLayers.h] pixels. With
+     * [motion] (the screen, Android 13+) the waves and clouds move on the GPU; without it, as painted.
+     */
+    fun drawFrame(c: Canvas, l: SeaLayers, t: Float, ascii: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw? = null) {
         c.save()
         c.scale(l.unit, l.unit)
-        if (l.scene == SeaScene.NIGHT) drawNight(c, l, t, ascii) else drawSea(c, l, t, ascii)
+        if (l.scene == SeaScene.NIGHT) drawNight(c, l, t, ascii) else drawSea(c, l, t, ascii, motion)
         c.restore()
     }
 
@@ -205,7 +208,7 @@ object SeaPainter {
 
     // ---- frame ----
 
-    private fun drawSea(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint) {
+    private fun drawSea(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw?) {
         val storm = l.scene == SeaScene.STORM
         val pal = if (storm) STORM else DUSK
         // under everything: the open sea, so no row edge ever shows a gap
@@ -214,15 +217,21 @@ object SeaPainter {
         l.fill.shader = null
         l.sky?.let { l.dst.set(0f, 0f, l.dw, l.horizon + 4); c.drawBitmap(it, null, l.dst, l.bmp) }
         l.bank?.let {
-            val x = -((t / 240f) % 1f) * l.dw
-            l.dst.set(x, l.bankTop, x + l.dw * 2, l.bankTop + 120f); c.drawBitmap(it, null, l.dst, l.bmp)
+            val scroll = (t / 240f) % 1f
+            l.dst.set(0f, l.bankTop, l.dw, l.bankTop + 120f)
+            if (motion?.cloudBank(c, it, l.dst, t, scroll, 1.5f) != true) {
+                val x = -scroll * l.dw
+                l.dst.set(x, l.bankTop, x + l.dw * 2, l.bankTop + 120f); c.drawBitmap(it, null, l.dst, l.bmp)
+            }
         }
         if (!storm) drawRain(c, l, t, tint, l.horizon)
         l.rows.forEachIndexed { i, r ->
             val p = (t / r.drift) % 1f
             val x = if (r.reverse) -(1f - p) * l.dw else -p * l.dw
             val y = r.top - r.bob * cos(PI.toFloat() * t / r.bobPeriod + r.bobPhase)
-            l.dst.set(x, y, x + l.dw * 2, y + r.h); c.drawBitmap(r.bmp, null, l.dst, l.bmp)
+            l.dst.set(x, y, x + l.dw * 2, y + r.h)
+            // on the GPU the swell also rolls along the row, and glints ride its crests
+            if (motion?.seaRow(c, r.bmp, l.dst, t, r.h * .05f, r.h * 1.7f, 6.283f / r.bobPeriod, if (storm) .35f else .6f) != true) c.drawBitmap(r.bmp, null, l.dst, l.bmp)
             val s = l.ship
             if (s != null && s.afterRow == i) drawShip(c, l, s, t)
         }

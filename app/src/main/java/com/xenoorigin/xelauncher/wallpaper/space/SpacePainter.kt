@@ -68,6 +68,8 @@ class SpaceLayers internal constructor(
     internal val sprites: List<Sprite>,
     /** x, y, twinkle speed, kind for each star. */
     internal val stars: FloatArray,
+    /** The same stars as white glyphs (phase in red, pace in green) for the GPU to twinkle; null without GPU motion. */
+    internal val starBmp: Bitmap?,
     /** Orbit map only: the sun, the moon and the middle of the dial, in design pixels. */
     internal val sun: PointF?,
     internal val moon: PointF?,
@@ -84,12 +86,12 @@ class SpaceLayers internal constructor(
     internal var inkKey = 0L
 
     /** The same layers with their own pens, for drawing on another thread at the same time. Never recycle a twin. */
-    internal fun twin() = SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, sun, moon, centre, guard)
+    internal fun twin() = SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, starBmp, sun, moon, centre, guard)
 
     /** Frees the bitmaps; the layers can't be drawn afterwards. */
     fun recycle() = synchronized(guard) {
         guard.recycled = true
-        bg.recycle(); sprites.forEach { it.bmp.recycle() }
+        bg.recycle(); starBmp?.recycle(); sprites.forEach { it.bmp.recycle() }
     }
 }
 
@@ -180,7 +182,11 @@ object SpacePainter {
     internal fun orbitCentre(l: SpaceLayers): PointF = PointF(l.centre!!.x * l.unit, l.centre.y * l.unit)
 
     /** Paints every layer of [scene] for a [w]×[h] screen and the sky at [at]. Slow: call it off the main thread. */
-    fun layers(ctx: Context, scene: SpaceScene, w: Int, h: Int, at: Instant, zone: ZoneId): SpaceLayers {
+    fun layers(
+        ctx: Context, scene: SpaceScene, w: Int, h: Int, at: Instant, zone: ZoneId,
+        /** Also paint what the GPU motion needs (the star glyphs). */
+        gpu: Boolean = com.xenoorigin.xelauncher.wallpaper.gpu.MotionShaders.available(),
+    ): SpaceLayers {
         val unit = min(w, h) / DESIGN
         val dw = w / unit
         val dh = h / unit
@@ -236,17 +242,22 @@ object SpacePainter {
                 sprites += sunMarker(sunAt.x, sunAt.y, pk)
             }
         }
-        return SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, sunAt, moonAt, centre)
+        val starBmp = if (gpu) starGlyphs(dw, dh, pkBg, stars) else null
+        return SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, starBmp, sunAt, moonAt, centre)
     }
 
-    /** Draws the wallpaper at time [t] seconds onto [c], which covers [SpaceLayers.w]×[SpaceLayers.h] pixels. */
-    fun drawFrame(c: Canvas, l: SpaceLayers, t: Float, ascii: AsciiTint) {
+    /**
+     * Draws the wallpaper at time [t] seconds onto [c], which covers [SpaceLayers.w]×[SpaceLayers.h] pixels. With
+     * [motion] (the screen, Android 13+) the stars twinkle and the clouds turn on the GPU.
+     */
+    fun drawFrame(c: Canvas, l: SpaceLayers, t: Float, ascii: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw? = null) {
         val ink = colours(ascii)
         c.save()
         c.scale(l.unit, l.unit)
         l.dst.set(0f, 0f, l.dw, l.dh)
         c.drawBitmap(l.bg, null, l.dst, l.bmp)
-        drawStars(c, l, t, ink)
+        val starsOnGpu = l.starBmp != null && motion?.stars(c, l.starBmp, l.dst, t, Color.rgb(ink.star[0], ink.star[1], ink.star[2])) == true
+        if (!starsOnGpu) drawStars(c, l, t, ink)
         for (s in l.sprites) {
             when (s.kind) {
                 SpriteKind.PAINT -> c.drawBitmap(s.bmp, null, s.rect, l.bmp)
@@ -256,6 +267,8 @@ object SpacePainter {
                     c.drawBitmap(s.bmp, null, s.rect, l.ink)
                 }
                 SpriteKind.CLOUDS -> {
+                    // the GPU turns the clouds with the globe; the CPU sways them
+                    if (motion?.globeClouds(c, s.bmp, s.rect, t, s.clipX, s.clipY, s.clipR, .035f * sin(2f * PI.toFloat() * t / 120f)) == true) continue
                     c.save()
                     l.clip.reset(); l.clip.addCircle(s.clipX, s.clipY, s.clipR, Path.Direction.CW)
                     c.clipPath(l.clip)
@@ -319,6 +332,24 @@ object SpacePainter {
     }
 
     // ---- painting (once) ----
+
+    /** The stars as white glyphs for the GPU: each one's twinkle phase in red, its pace in green. */
+    private fun starGlyphs(dw: Float, dh: Float, pk: Float, s: FloatArray): Bitmap {
+        val b = Bitmap.createBitmap((dw * pk).roundToInt().coerceAtLeast(1), (dh * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { scale(pk, pk) }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.CENTER }
+        var i = 0
+        while (i < s.size) {
+            val k = s[i + 3]
+            p.textSize = if (k < .12f) 10f else if (k < .4f) 8.5f else 7.5f
+            val phase = ((i / 4) * .618f) % 1f
+            val pace = ((s[i + 2] - .4f) / 1.4f).coerceIn(0f, 1f)
+            p.color = Color.argb(((if (k < .4f) .8f else .56f) * 255).roundToInt(), (phase * 255).roundToInt(), (pace * 255).roundToInt(), 0)
+            c.drawText(if (k < .12f) "*" else if (k < .4f) "+" else ".", s[i], s[i + 1], p)
+            i += 4
+        }
+        return b
+    }
 
     private fun starField(dw: Float, dh: Float, rnd: Rnd): FloatArray {
         val n = (dw * dh / 2300f).roundToInt().coerceAtLeast(40)

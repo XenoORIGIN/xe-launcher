@@ -129,6 +129,8 @@ fun SeaLayer(
                 glassOut(null)
             }
         }
+        // GPU motion on Android 13+ (null elsewhere: the CPU draws everything as before)
+        val motion = remember { com.xenoorigin.xelauncher.wallpaper.gpu.MotionShaders.draw() }
         Canvas(Modifier.fillMaxSize().graphicsLayer { val p = parallaxPx(); translationX = p.x; translationY = p.y }) {
             val l = layers ?: return@Canvas
             if (l.guard.recycled) return@Canvas
@@ -137,7 +139,7 @@ fun SeaLayer(
                 val nc = c.nativeCanvas
                 nc.save()
                 nc.translate((size.width - l.w) / 2f, (size.height - l.h) / 2f)
-                SeaPainter.drawFrame(nc, l, now, tint)
+                SeaPainter.drawFrame(nc, l, now, tint, if (nc.isHardwareAccelerated) motion else null)
                 nc.restore()
             }
         }
