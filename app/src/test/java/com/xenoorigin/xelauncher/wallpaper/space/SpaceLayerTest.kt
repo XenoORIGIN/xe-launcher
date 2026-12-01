@@ -1,0 +1,100 @@
+package com.xenoorigin.xelauncher.wallpaper.space
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import com.xenoorigin.xelauncher.settings.AsciiColor
+import com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint
+import com.xenoorigin.xelauncher.wallpaper.sea.frameMsFor
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class SpaceLayerTest {
+    @get:Rule val rule = createComposeRule()
+    private val tint = AsciiTint(AsciiColor.SKY, 0)
+    private val bkk = ZoneId.of("Asia/Bangkok")
+
+    @Test fun frameMs() {
+        assertThat(frameMsFor(30)).isEqualTo(33)
+        assertThat(frameMsFor(60)).isEqualTo(16)
+        assertThat(frameMsFor(45)).isEqualTo(16)
+    }
+
+    private fun framesIn1s(moving: Boolean, fps: Int): Int {
+        var frames = 0
+        rule.setContent {
+            SpaceLayer(SpaceScene.EARTH, bkk, { Offset.Zero }, moving, tint, fps, Modifier.size(120.dp, 260.dp), onFrame = { frames++ })
+        }
+        rule.waitUntil(20_000) { frames > 0 }
+        rule.mainClock.autoAdvance = false
+        val start = frames
+        repeat(60) { rule.mainClock.advanceTimeByFrame() }
+        return frames - start
+    }
+
+    @Test fun spaceLayer_framesWhileMoving() = assertThat(framesIn1s(moving = true, fps = 60)).isAtLeast(20)
+
+    @Test fun spaceLayer_stopsWhenNotMoving() = assertThat(framesIn1s(moving = false, fps = 60)).isEqualTo(0)
+
+    @Test fun spaceLayer_sixtyFps_drawsAboutTwiceAsOftenAsThirty() {
+        var frames = 0
+        var fps by androidx.compose.runtime.mutableIntStateOf(60)
+        rule.setContent {
+            SpaceLayer(SpaceScene.EARTH, bkk, { Offset.Zero }, true, tint, fps, Modifier.size(120.dp, 260.dp), onFrame = { frames++ })
+        }
+        rule.waitUntil(20_000) { frames > 0 }
+        rule.mainClock.autoAdvance = false
+        var start = frames
+        repeat(60) { rule.mainClock.advanceTimeByFrame() }
+        val sixty = frames - start
+        fps = 30
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        start = frames
+        repeat(60) { rule.mainClock.advanceTimeByFrame() }
+        val thirty = frames - start
+        assertThat(sixty).isAtLeast(45)
+        assertThat(sixty.toDouble() / thirty).isWithin(.5).of(2.0)
+    }
+
+    @Test fun spaceLayer_repaintsWhenTheSkyBucketChanges() {
+        var now = Instant.parse("2026-12-01T05:01:00Z")
+        var painted = 0
+        rule.setContent {
+            SpaceLayer(SpaceScene.ORBIT, bkk, { Offset.Zero }, false, tint, 60, Modifier.size(120.dp, 260.dp), onFrame = { painted++ }, now = { now })
+        }
+        rule.waitUntil(20_000) { painted == 1 }
+        // same quarter hour: nothing new
+        now = now.plus(Duration.ofMinutes(5))
+        rule.mainClock.advanceTimeBy(61_000)
+        rule.waitForIdle()
+        assertThat(painted).isEqualTo(1)
+        // next quarter hour: painted again for the new sky
+        now = now.plus(Duration.ofMinutes(15))
+        rule.mainClock.advanceTimeBy(61_000)
+        rule.waitUntil(20_000) { painted == 2 }
+    }
+
+    @Test fun movingSpaceHandsGlassItsFrames() {
+        val frames = mutableListOf<androidx.compose.ui.graphics.ImageBitmap?>()
+        rule.setContent {
+            SpaceLayer(SpaceScene.MOON, bkk, { Offset.Zero }, true, tint, 60, Modifier.size(120.dp, 260.dp), onGlassFrame = { frames += it })
+        }
+        rule.waitUntil(20_000) { frames.count { it != null } >= 3 }
+        assertThat(frames.filterNotNull().first().width).isEqualTo(720)
+    }
+}

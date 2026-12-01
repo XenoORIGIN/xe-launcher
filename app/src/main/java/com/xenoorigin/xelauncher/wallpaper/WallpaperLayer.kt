@@ -20,10 +20,12 @@ import dev.chrisbanes.haze.hazeSource
 fun WallpaperLayer(
     controller: WallpaperController, parallaxPx: () -> androidx.compose.ui.geometry.Offset, modifier: Modifier = Modifier,
     animate: Boolean = true,
-    /** The moving sea to draw over the still picture (null = the still picture only). */
-    sea: com.xenoorigin.xelauncher.wallpaper.sea.SeaScene? = null,
+    /** The moving sea or space scene to draw over the still picture (null = the still picture only). */
+    moving: MovingScene? = null,
     tint: com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint? = null,
-    /** Receives the moving sea's glass copies (see [com.xenoorigin.xelauncher.wallpaper.sea.SeaLayer]). */
+    /** Pictures a second while it moves (the Smoothness setting). */
+    fps: Int = 60,
+    /** Receives the moving wallpaper's glass copies (see [com.xenoorigin.xelauncher.wallpaper.sea.SeaLayer]). */
     onGlassFrame: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit = {},
 ) {
     val bmp by controller.current.collectAsState()
@@ -38,7 +40,11 @@ fun WallpaperLayer(
             )
         }
         // Drawn over the still picture, which shows until the moving layers are painted.
-        if (sea == null || tint == null) androidx.compose.runtime.LaunchedEffect(Unit) { onGlassFrame(null) }
-        if (sea != null && tint != null) com.xenoorigin.xelauncher.wallpaper.sea.SeaLayer(sea, parallaxPx, animate, tint, Modifier.fillMaxSize(), onGlassFrame = onGlassFrame)
+        if (moving == null || tint == null) androidx.compose.runtime.LaunchedEffect(Unit) { onGlassFrame(null) }
+        if (tint != null) when (moving) {
+            is MovingScene.Sea -> com.xenoorigin.xelauncher.wallpaper.sea.SeaLayer(moving.scene, parallaxPx, animate, tint, Modifier.fillMaxSize(), fps = fps, onGlassFrame = onGlassFrame)
+            is MovingScene.Space -> com.xenoorigin.xelauncher.wallpaper.space.SpaceLayer(moving.scene, moving.zone, parallaxPx, animate, tint, fps, Modifier.fillMaxSize(), onGlassFrame = onGlassFrame)
+            null -> Unit
+        }
     }
 }

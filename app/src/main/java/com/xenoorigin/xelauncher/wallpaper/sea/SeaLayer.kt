@@ -32,12 +32,27 @@ import kotlin.math.roundToInt
 /** The sea only moves while it is wanted, Xenion is on screen, and the battery saver is off. */
 fun seaLoopRuns(moving: Boolean, visible: Boolean, powerSave: Boolean): Boolean = moving && visible && !powerSave
 
-/** About 15 pictures a second: smooth enough for slow water, light on the battery. */
-private const val FRAME_MS = 66L
+/** Milliseconds between pictures for the Smoothness setting: 30 (battery saver) or 60 (smooth, also anything else). */
+fun frameMsFor(fps: Int): Long = if (fps == 30) 33L else 16L
+
+/**
+ * Liquid Glass copies are drawn on the CPU, so they keep a calm 15 a second whatever the screen's rate: the glass
+ * bends a blurred, small picture, where more would only cost battery.
+ */
+internal const val GLASS_FRAME_MS = 66L
+
+/**
+ * Waits for the next picture: [frameMs] after the last one, on the screen's own beat (vsync), so 60 a second lands
+ * on every refresh and 30 on every other one.
+ */
+internal suspend fun awaitWallpaperFrame(frameMs: Long): Long {
+    delay((frameMs - 12).coerceAtLeast(0))
+    return withFrameNanos { it }
+}
 
 /**
  * The sea on Home. Its layers are painted once off the main thread (at the enlarged size the parallax needs);
- * then, while [seaLoopRuns], the waves roll, the ship rocks and the rain falls about 15 times a second. When it
+ * then, while [seaLoopRuns], the waves roll, the ship rocks and the rain falls [fps] times a second. When it
  * stops, the last picture stays. [onFrame] is called each time a new picture is due (for tests).
  */
 @Composable
@@ -47,6 +62,8 @@ fun SeaLayer(
     moving: Boolean,
     tint: AsciiTint,
     modifier: Modifier = Modifier,
+    /** Pictures a second while moving (the Smoothness setting): 30 or 60. */
+    fps: Int = 60,
     onFrame: () -> Unit = {},
     /**
      * While the sea moves, a 720 px wide copy of each new picture for Liquid Glass to bend (so the glass shows the
@@ -78,12 +95,12 @@ fun SeaLayer(
         LaunchedEffect(layers) { if (layers != null) frame() }
         val life by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
         val run = seaLoopRuns(moving, life.isAtLeast(Lifecycle.State.STARTED), rememberPowerSave())
-        LaunchedEffect(run, layers) {
+        LaunchedEffect(run, layers, fps) {
             if (!run || layers == null) return@LaunchedEffect
+            val frameMs = frameMsFor(fps)
             var last = withFrameNanos { it }
             while (true) {
-                delay(FRAME_MS)
-                val now = withFrameNanos { it }
+                val now = awaitWallpaperFrame(frameMs)
                 // keep a modest number so the float never loses precision
                 t = (t + (now - last) / 1e9f) % 3600f
                 last = now
@@ -106,7 +123,7 @@ fun SeaLayer(
                     val b = bufs[next]; next = (next + 1) % bufs.size
                     withContext(Dispatchers.Default) { SeaPainter.drawGlassFrame(b, twin, now, tint) }
                     glassOut(b.asImageBitmap())
-                    delay(FRAME_MS)
+                    delay(GLASS_FRAME_MS)
                 }
             } finally {
                 glassOut(null)
