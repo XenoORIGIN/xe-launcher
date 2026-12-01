@@ -287,4 +287,16 @@ class WallpaperControllerTest {
         assertThat(c.systemWallpaperSetCount).isEqualTo(before)
         sc.cancel()
     }
+
+    // Earth on Home and lock, then a sea on Home only: Android keeps the sky on the lock screen, and Xe keeps it current.
+    @Test fun refreshSky_bothThenSeaOnHome_lockSkyStaysCurrent() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("sea_dusk", { true }, lockOurs = { true })
+        c.apply(allWallpapers().byId("space_earth")!!, WallpaperTarget.BOTH)
+        c.apply(allWallpapers().byId("sea_storm")!!, WallpaperTarget.HOME)
+        assertThat(c.hasSky()).isTrue()
+        val before = c.systemWallpaperSetCount
+        assertThat(c.refreshSky(bkk("10:00"), force = true)).isTrue()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(before + 1)
+        sc.cancel()
+    }
 }

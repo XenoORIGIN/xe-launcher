@@ -114,7 +114,7 @@ class WallpaperController(
         settings.update { it.copy(wallpaperArtVersion = ART_VERSION) }
         if (target != WallpaperTarget.HOME) {
             runCatching { if (preset is WallpaperPreset.Space) { dir.mkdirs(); skyLockFile.writeText("${preset.id} ${target.name}") } else skyLockFile.delete() }
-        }
+        } else lockKeepsItsSky()
         if (preset is WallpaperPreset.Space) skyKey = skyKeyFor(now)
         _skyChanged.value++
         if (target == WallpaperTarget.LOCK) return@withContext
@@ -144,7 +144,7 @@ class WallpaperController(
         val src = runCatching { decodeScaled(uri, (w * zoom).toInt(), (h * zoom).toInt()) }.getOrNull() ?: return@withContext false
         val bmp = if (crop == null) WallpaperRenderer.centerCrop(src, w, h) else cropTo(src, crop, w, h)
         applyBitmap(bmp, target)
-        if (target != WallpaperTarget.HOME) skyLockFile.delete()
+        if (target != WallpaperTarget.HOME) skyLockFile.delete() else lockKeepsItsSky()
         _skyChanged.value++
         if (target == WallpaperTarget.LOCK) return@withContext true
         val name = "photo_${System.currentTimeMillis()}.jpg"
@@ -203,6 +203,20 @@ class WallpaperController(
                 systemWallpaperSetCount++
                 if (id > 0) runCatching { dir.mkdirs(); (if (target == WallpaperTarget.LOCK) lockIdFile else idFile).writeText(id.toString()) }
             }
+    }
+
+    /**
+     * A sky set on Home and lock together, then something else on Home alone: Android keeps the sky on the lock
+     * screen as a wallpaper of its own, so from now on Xe refreshes it there by itself.
+     */
+    private fun lockKeepsItsSky() = runCatching {
+        val line = skyLockFile.takeIf { it.exists() }?.readText()?.trim()?.split(' ') ?: return@runCatching
+        if (line.getOrNull(1) != WallpaperTarget.BOTH.name) return@runCatching
+        skyLockFile.writeText("${line[0]} ${WallpaperTarget.LOCK.name}")
+        if (lockWallpaperIsOurs == null) {
+            val id = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_LOCK)
+            if (id > 0) lockIdFile.writeText(id.toString())
+        }
     }
 
     /** True when a space wallpaper is on Home or Xe put one on the lock screen: then the sky must be kept current. */
