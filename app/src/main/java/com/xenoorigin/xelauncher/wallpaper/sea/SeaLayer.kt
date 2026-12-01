@@ -61,12 +61,18 @@ fun SeaLayer(
         if (cw <= 0 || ch <= 0 || cw == Int.MAX_VALUE || ch == Int.MAX_VALUE) return@BoxWithConstraints
         val w = (cw * WALL_SCALE).roundToInt()
         val h = (ch * WALL_SCALE).roundToInt()
-        val layers by produceState<SeaLayers?>(null, scene, w, h) {
-            val made = withContext(Dispatchers.Default) { runCatching { SeaPainter.layers(ctx, scene, w, h) }.getOrNull() }
+        // Painting can fail for a moment (memory): it is tried again a few times, and once more each time Home is
+        // back, instead of leaving the sea still for good.
+        var repaint by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        var gaveUp by remember { androidx.compose.runtime.mutableStateOf(false) }
+        val layers by produceState<SeaLayers?>(null, scene, w, h, repaint) {
+            val made = withContext(Dispatchers.Default) { paintWithRetry { SeaPainter.layers(ctx, scene, w, h) } }
+            gaveUp = made == null
             value = made
             // the old sea is no longer shown before its bitmaps are freed (the new one may take a moment)
             awaitDispose { value = null; made?.recycle() }
         }
+        androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (gaveUp) { gaveUp = false; repaint++ } }
         var t by remember { mutableFloatStateOf(0f) }
         val frame by rememberUpdatedState(onFrame)
         LaunchedEffect(layers) { if (layers != null) frame() }
@@ -119,4 +125,21 @@ fun SeaLayer(
             }
         }
     }
+}
+
+/**
+ * Paints with [paint], trying again (up to [attempts] times, [waitMs] apart) when it fails or gives nothing, e.g.
+ * out of memory for a moment while another app was big. Null only when every attempt failed.
+ */
+suspend fun <T> paintWithRetry(attempts: Int = 3, waitMs: Long = 600, paint: () -> T?): T? {
+    repeat(attempts) { i ->
+        try {
+            paint()?.let { return it }
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (_: Throwable) {
+        }
+        if (i < attempts - 1) delay(waitMs)
+    }
+    return null
 }

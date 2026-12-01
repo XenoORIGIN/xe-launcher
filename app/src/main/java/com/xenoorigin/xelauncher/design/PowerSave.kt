@@ -26,5 +26,7 @@ fun rememberPowerSave(): Boolean {
         runCatching { ctx.registerReceiver(r, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) }
         onDispose { runCatching { ctx.unregisterReceiver(r) } }
     }
+    // A change made while Home was away may not have been heard: read it again when Home is back.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { on = pm?.isPowerSaveMode == true }
     return on
 }

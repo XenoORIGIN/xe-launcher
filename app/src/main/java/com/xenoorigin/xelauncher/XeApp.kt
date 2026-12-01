@@ -111,7 +111,7 @@ fun XeApp(graph: AppGraph) {
     val loaded by graph.settings.settings.collectAsState(initial = null)
     val settings = loaded ?: return Box(Modifier.fillMaxSize().background(Color.Black)) {}
     val ctx = LocalContext.current
-    val systemOff = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val systemOff = com.xenoorigin.xelauncher.design.rememberSystemAnimationsOff()
     val dark = when (settings.themeMode) { ThemeMode.DARK -> true; ThemeMode.LIGHT -> false; ThemeMode.AUTO -> isSystemInDarkTheme() }
     XeTheme(
         dark = dark, accent = Color(settings.accent.toInt()), glassQuality = settings.glassQuality,
