@@ -3,6 +3,7 @@ package com.xenoorigin.xelauncher.settings.ui
 import com.xenoorigin.xelauncher.design.appear
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Shape
@@ -110,9 +111,12 @@ fun SeaGlass(shape: Shape, modifier: Modifier = Modifier, content: @Composable B
 fun SettingsGroup(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val stagger = com.xenoorigin.xelauncher.design.LocalStagger.current
     val index = remember { stagger?.let { ++it.next } ?: 0 }
-    if (title != null) SectionTitle(title, Modifier.padding(start = 6.dp).appear(index))
-    SeaGlass(RoundedCornerShape(26.dp), Modifier.fillMaxWidth().padding(bottom = 8.dp).appear(index)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), content = content)
+    // The title rides on the card's own glass, so it reads over the busiest part of the sea.
+    SeaGlass(RoundedCornerShape(26.dp), Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).appear(index).testTag("settings_group")) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            if (title != null) Text(title.uppercase(), Modifier.padding(top = 12.dp, bottom = 2.dp), style = XeType.Label, color = LocalXeScheme.current.textSecondary)
+            content()
+        }
     }
 }
 

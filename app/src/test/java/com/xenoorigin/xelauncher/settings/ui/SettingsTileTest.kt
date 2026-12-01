@@ -35,6 +35,14 @@ class SettingsTileTest {
 
     @After fun clearSpy() { pressSquishSpy = null; seaGlassSpy = null }
 
+    /** A group's title sits on its glass (readable over any wallpaper), not on the bare sea above it. */
+    @Test fun groupTitle_sitsOnTheGlass() {
+        rule.setContent { XeTheme { androidx.compose.foundation.layout.Column { SettingsGroup("Accent") { androidx.compose.material3.Text("row") } } } }
+        val glass = rule.onNodeWithTag("settings_group").fetchSemanticsNode().boundsInRoot
+        val title = rule.onNodeWithText("ACCENT", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertThat(glass.contains(title.topLeft) && glass.contains(title.bottomRight)).isTrue()
+    }
+
     /** Home's moving sea hands glass a new picture every frame; the glass redraws, but must not recompose for it. */
     @Test fun seaGlass_doesNotRecomposeForEveryLiveSeaFrame() {
         val still = androidx.compose.ui.graphics.ImageBitmap(8, 8)
