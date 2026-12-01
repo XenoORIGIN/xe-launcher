@@ -1,13 +1,6 @@
 package com.xenoorigin.xelauncher.settings.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -18,6 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.key
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.Modifier
 import com.xenoorigin.xelauncher.design.settingsGlassTint
 import com.xenoorigin.xelauncher.design.settingsTopShade
@@ -49,55 +46,72 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
     val look = remember(settings) { settingsHomeLook(settings) }
     val scope = rememberCoroutineScope()
     val speed = LocalAnimationSpeed.current
-    val stack = remember { mutableStateListOf(start) }
+    val instant = speed == com.xenoorigin.xelauncher.design.AnimationSpeed.OFF
+    // The first page has no tile to grow from: it fades and scales in.
+    val stack = remember { mutableStateListOf(SettingsPageEntry(start, null, if (instant) 1f else 0f)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { stack.first().let { if (!instant) it.progress.animateTo(1f, tileSpring(speed)) } }
     val update: ((XeSettings) -> XeSettings) -> Unit = { f -> scope.launch { graph.settings.update(f) } }
-    fun push(r: String) { stack.add(r) }
-    fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onClose() }
+    fun push(r: String, from: androidx.compose.ui.geometry.Rect? = null) {
+        // a page still shrinking away goes at once
+        stack.removeAll { it.closing }
+        val e = SettingsPageEntry(r, from, if (instant) 1f else 0f)
+        stack.add(e)
+        if (!instant) scope.launch { e.progress.animateTo(1f, tileSpring(speed)) }
+    }
+    fun pop() {
+        val open = stack.filter { !it.closing }
+        if (open.size <= 1) { onClose(); return }
+        // Back shrinks the page into the tile it grew from (from wherever it is now, even mid-growth).
+        val top = open.last()
+        top.closing = true
+        if (instant) { stack.remove(top); return }
+        scope.launch { top.progress.animateTo(0f, tileSpring(speed)); stack.remove(top) }
+    }
     BackHandler(onBack = ::pop)
-    Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
+    var origin by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Box(
+        Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}
+            .onGloballyPositioned { origin = it.positionInWindow() },
+    ) {
         SettingsFrame(backdrop) {
-        val depth = stack.size
-        AnimatedContent(
-            stack.last() to depth,
-            transitionSpec = {
-                val forward = targetState.second >= initialState.second
-                val d = XeMotion.durationMs(300, speed)
-                // The new page glides in from the side while the old one sinks back a little, like stacked glass.
-                (slideInHorizontally(tween(d, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { if (forward) it / 2 else -it / 3 } + fadeIn(tween(d)) +
-                    androidx.compose.animation.scaleIn(tween(d), initialScale = if (forward) 1f else .92f)) togetherWith
-                    (slideOutHorizontally(tween(d)) { if (forward) -it / 5 else it / 2 } + fadeOut(tween(d * 2 / 3)) +
-                        androidx.compose.animation.scaleOut(tween(d), targetScale = if (forward) .92f else 1f))
-            }, label = "settings",
-        ) { (route, _) ->
-            val back: () -> Unit = ::pop
-            when (route) {
-                "root" -> SettingsRoot(settings, { r, _ -> push(r) }, onClose, newVersion?.tag, update, look, homeLayout, backdrop)
-                "wallpaper" -> WallpaperScreen(graph, back)
-                "appearance" -> AppearanceScreen(settings, update, back)
-                "icons" -> IconsScreen(settings, update, back, allApps.firstOrNull { it.key.packageName.contains("camera") } ?: allApps.firstOrNull()) { push("bulk") }
-                "bulk" -> com.xenoorigin.xelauncher.drawer.BulkIcons(
-                    allApps.filter { it.key.encode() !in settings.hiddenApps },
-                    { a -> settings.iconOverrides[a.key.encode()] ?: settings.iconStyle }, settings.iconShape,
-                    onApply = { keys, style -> update { st -> st.copy(iconOverrides = if (style == null) st.iconOverrides - keys else st.iconOverrides + keys.associateWith { style }) } },
-                    onClose = back,
-                )
-                "studio" -> StudioScreen(::push, back)
-                "widgets_help" -> WidgetsHelpScreen(back)
-                "animation" -> AnimationScreen(settings, update, back)
-                "badges" -> BadgesScreen(settings, update, back)
-                "gestures" -> GesturesScreen(settings, update, back)
-                "backup" -> BackupScreen(graph, back)
-                "pages/home" -> HomePageScreen(settings, update, ::push, back)
-                "pages/apps" -> AppPageScreen(settings, update, ::push, back)
-                "pages/search" -> SearchPageScreen(settings, update, back)
-                "hidden" -> HiddenAppsScreen(graph, settings, update, back)
-                "about" -> AboutScreen(back, settings, update, graph.updates)
-                "developer" -> DeveloperScreen(back, settings, update, graph.termi)
-                "themes" -> ThemesScreen(graph, settings, back)
-                "bugs" -> BugReportScreen(graph, settings, back)
-                else -> SettingsRoot(settings, { r, _ -> push(r) }, onClose, update = update)
+            val tint = settingsGlassTint(LocalGlassStyle.current.dark)
+            stack.forEachIndexed { i, entry ->
+                // Pages stay composed under the one on top (their scroll and tiles are kept for the way back).
+                key(entry) {
+                    val above = stack.getOrNull(i + 1)
+                    val covered = i < stack.lastIndex - 1
+                    TransformedPage(entry, above, covered, { origin }, tint) {
+                        val back: () -> Unit = ::pop
+                        when (entry.route) {
+                            "root" -> SettingsRoot(settings, { r, from -> push(r, from) }, onClose, newVersion?.tag, update, look, homeLayout, backdrop)
+                            "wallpaper" -> WallpaperScreen(graph, back)
+                            "appearance" -> AppearanceScreen(settings, update, back)
+                            "icons" -> IconsScreen(settings, update, back, allApps.firstOrNull { it.key.packageName.contains("camera") } ?: allApps.firstOrNull()) { push("bulk") }
+                            "bulk" -> com.xenoorigin.xelauncher.drawer.BulkIcons(
+                                allApps.filter { it.key.encode() !in settings.hiddenApps },
+                                { a -> settings.iconOverrides[a.key.encode()] ?: settings.iconStyle }, settings.iconShape,
+                                onApply = { keys, style -> update { st -> st.copy(iconOverrides = if (style == null) st.iconOverrides - keys else st.iconOverrides + keys.associateWith { style }) } },
+                                onClose = back,
+                            )
+                            "studio" -> StudioScreen({ push(it) }, back)
+                            "widgets_help" -> WidgetsHelpScreen(back)
+                            "animation" -> AnimationScreen(settings, update, back)
+                            "badges" -> BadgesScreen(settings, update, back)
+                            "gestures" -> GesturesScreen(settings, update, back)
+                            "backup" -> BackupScreen(graph, back)
+                            "pages/home" -> HomePageScreen(settings, update, { push(it) }, back)
+                            "pages/apps" -> AppPageScreen(settings, update, { push(it) }, back)
+                            "pages/search" -> SearchPageScreen(settings, update, back)
+                            "hidden" -> HiddenAppsScreen(graph, settings, update, back)
+                            "about" -> AboutScreen(back, settings, update, graph.updates)
+                            "developer" -> DeveloperScreen(back, settings, update, graph.termi)
+                            "themes" -> ThemesScreen(graph, settings, back)
+                            "bugs" -> BugReportScreen(graph, settings, back)
+                            else -> SettingsRoot(settings, { r, from -> push(r, from) }, onClose, update = update)
+                        }
+                    }
+                }
             }
-        }
         }
     }
 }
