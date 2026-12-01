@@ -7,9 +7,13 @@ import com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter
 
 /** Draws Xenion's wallpapers as still pictures, and the softened copies glass and panels show through. */
 object WallpaperRenderer {
-    /** [p] as a still picture of [w]×[h] pixels. */
-    fun render(ctx: Context, p: WallpaperPreset, w: Int, h: Int, ascii: AsciiTint): Bitmap = when (p) {
+    /** [p] as a still picture of [w]×[h] pixels; a space wallpaper shows the sky at [at] for [zone]. */
+    fun render(
+        ctx: Context, p: WallpaperPreset, w: Int, h: Int, ascii: AsciiTint,
+        at: java.time.Instant = java.time.Instant.now(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): Bitmap = when (p) {
         is WallpaperPreset.Sea -> SeaPainter.still(ctx, p.scene, w, h, ascii)
+        is WallpaperPreset.Space -> com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.still(ctx, p.scene, w, h, ascii, at, zone)
     }
 
     /** A tiny, heavily blurred copy of the wallpaper, drawn behind full-screen panels instead of live blur. */

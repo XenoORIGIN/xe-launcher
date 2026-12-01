@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import com.xenoorigin.xelauncher.wallpaper.space.wallpaperZone
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
 
 enum class WallpaperTarget { HOME, LOCK, BOTH }
 
@@ -25,11 +28,22 @@ class WallpaperController(
     private val screenSize: () -> Pair<Int, Int> = { defaultScreenSize(context) },
     /** True when the phone's home wallpaper is still the one Xe last set (not changed in another app). */
     private val systemWallpaperIsOurs: (() -> Boolean)? = null,
+    /** The same for a wallpaper Xe set on the lock screen alone. */
+    private val lockWallpaperIsOurs: (() -> Boolean)? = null,
+    /** The phone's time zone (the space wallpapers follow it unless another is chosen). */
+    private val phoneZone: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
     private val idFile get() = File(dir, "system_id")
+    private val lockIdFile get() = File(dir, "lock_id")
+    /** "<space id> LOCK" or "<space id> BOTH": a space wallpaper Xe put on the lock screen, to keep its sky current. */
+    private val skyLockFile get() = File(dir, "sky_lock")
     private fun isOurs(): Boolean = systemWallpaperIsOurs?.invoke() ?: runCatching {
         val mine = idFile.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: return@runCatching false
         WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) == mine
+    }.getOrDefault(false)
+    private fun lockIsOurs(): Boolean = lockWallpaperIsOurs?.invoke() ?: runCatching {
+        val mine = lockIdFile.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: return@runCatching false
+        WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_LOCK) == mine
     }.getOrDefault(false)
 
     private val _current = MutableStateFlow<ImageBitmap?>(null)
@@ -41,9 +55,12 @@ class WallpaperController(
     /** Frosted wallpaper the Liquid Glass icons, dock, folders and widgets show through. */
     val glassBackdrop: StateFlow<ImageBitmap?> = _glassBackdrop.asStateFlow()
 
-    private suspend fun render(p: WallpaperPreset, w: Int, h: Int): Bitmap {
+    private suspend fun render(p: WallpaperPreset, w: Int, h: Int, at: Instant = Instant.now()): Bitmap {
         val s = settings.current()
-        return WallpaperRenderer.render(context, p, w, h, com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(s.asciiColor, s.accent.toInt()))
+        return WallpaperRenderer.render(
+            context, p, w, h, com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(s.asciiColor, s.accent.toInt()),
+            at, wallpaperZone(s, phoneZone()),
+        )
     }
 
     /** The picture the settings name: the chosen sea, or the saved photo. A photo that's gone becomes the dusk sea. */
@@ -92,8 +109,13 @@ class WallpaperController(
     /** Draws [preset] and sets it on the phone; Home, lock screen or both. A lock-only wallpaper leaves Home as it is. */
     suspend fun apply(preset: WallpaperPreset, target: WallpaperTarget) = withContext(Dispatchers.IO) {
         val (w, h) = screenSize()
-        applyBitmap(render(preset, w, h), target)
+        val now = Instant.now()
+        applyBitmap(render(preset, w, h, now), target)
         settings.update { it.copy(wallpaperArtVersion = ART_VERSION) }
+        if (target != WallpaperTarget.HOME) {
+            runCatching { if (preset is WallpaperPreset.Space) { dir.mkdirs(); skyLockFile.writeText("${preset.id} ${target.name}") } else skyLockFile.delete() }
+        }
+        if (preset is WallpaperPreset.Space) skyKey = skyKeyFor(now)
         if (target == WallpaperTarget.LOCK) return@withContext
         settings.update { it.copy(wallpaperId = preset.id, liveOnHome = true) }
     }
@@ -121,6 +143,7 @@ class WallpaperController(
         val src = runCatching { decodeScaled(uri, (w * zoom).toInt(), (h * zoom).toInt()) }.getOrNull() ?: return@withContext false
         val bmp = if (crop == null) WallpaperRenderer.centerCrop(src, w, h) else cropTo(src, crop, w, h)
         applyBitmap(bmp, target)
+        if (target != WallpaperTarget.HOME) skyLockFile.delete()
         if (target == WallpaperTarget.LOCK) return@withContext true
         val name = "photo_${System.currentTimeMillis()}.jpg"
         dir.mkdirs()
@@ -176,8 +199,48 @@ class WallpaperController(
         runCatching { WallpaperManager.getInstance(context).setBitmap(bmp, null, true, flags) }
             .onSuccess { id ->
                 systemWallpaperSetCount++
-                if (target != WallpaperTarget.LOCK && id > 0) runCatching { dir.mkdirs(); idFile.writeText(id.toString()) }
+                if (id > 0) runCatching { dir.mkdirs(); (if (target == WallpaperTarget.LOCK) lockIdFile else idFile).writeText(id.toString()) }
             }
+    }
+
+    /** The quarter hour of the sky last drawn (zone, date, bucket), so the sky is redrawn at most once per bucket. */
+    @Volatile private var skyKey: String? = null
+
+    private suspend fun skyKeyFor(now: Instant): String {
+        val zone = wallpaperZone(settings.current(), phoneZone())
+        val local = now.atZone(zone)
+        return "${zone.id}|${local.toLocalDate()}|${skyBucket(local.hour * 60 + local.minute)}"
+    }
+
+    /**
+     * Redraws a space wallpaper for the sky at [now] (at most once per quarter hour unless [force]): Xe's own copy
+     * for Home and glass, and the phone's wallpaper (Home, and the lock screen when Xe put space there) as long as
+     * it is still Xe's. True when something was redrawn. Seas and photos don't change with the sky.
+     */
+    suspend fun refreshSky(now: Instant = Instant.now(), force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        val s = settings.current()
+        val home = if (s.liveOnHome) spaceWallpapers().byId(resolveWallpaperId(s.wallpaperId)) else null
+        val lockLine = runCatching { skyLockFile.takeIf { it.exists() }?.readText()?.trim()?.split(' ') }.getOrNull()
+        val lock = lockLine?.getOrNull(0)?.let { spaceWallpapers().byId(it) }
+        val lockBoth = lockLine?.getOrNull(1) == WallpaperTarget.BOTH.name
+        if (home == null && lock == null) return@withContext false
+        val key = skyKeyFor(now)
+        if (!force && key == skyKey) return@withContext false
+        skyKey = key
+        val (w, h) = screenSize()
+        var drew = false
+        if (home != null) {
+            val both = lockBoth && lock?.id == home.id
+            val bmp = render(home, w, h, now)
+            if (isOurs()) applyBitmap(bmp, if (both) WallpaperTarget.BOTH else WallpaperTarget.HOME) else { save(bmp); show(bmp) }
+            drew = true
+            if (both) return@withContext true
+        }
+        if (lock != null && !lockBoth && lockIsOurs()) {
+            applyBitmap(render(lock, w, h, now), WallpaperTarget.LOCK)
+            drew = true
+        }
+        drew
     }
 
     /** Removes what 2.2 kept and 2.3 no longer uses: pictures imported from the gallery. */

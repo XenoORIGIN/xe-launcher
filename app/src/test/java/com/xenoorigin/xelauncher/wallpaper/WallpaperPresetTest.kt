@@ -7,13 +7,33 @@ import com.xenoorigin.xelauncher.wallpaper.sea.SeaScene
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import com.xenoorigin.xelauncher.wallpaper.space.SpaceScene
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class WallpaperPresetTest {
-    @Test fun onlyTheThreeSeas() {
-        assertThat(allWallpapers().map { it.id }).containsExactly("sea_dusk", "sea_night", "sea_storm").inOrder()
-        assertThat(allWallpapers().map { it.name }).containsExactly("Dusk Sea", "Night Sea", "Storm").inOrder()
+    @Test fun threeSeasThenThreeSpaces() {
+        assertThat(seaWallpapers().map { it.id }).containsExactly("sea_dusk", "sea_night", "sea_storm").inOrder()
+        assertThat(seaWallpapers().map { it.name }).containsExactly("Dusk Sea", "Night Sea", "Storm").inOrder()
+        assertThat(spaceWallpapers().map { it.id }).containsExactly("space_earth", "space_moon", "space_orbit").inOrder()
+        assertThat(allWallpapers().map { it.id }).containsExactly("sea_dusk", "sea_night", "sea_storm", "space_earth", "space_moon", "space_orbit").inOrder()
+    }
+
+    @Test fun spaceIdsResolve() = listOf("space_earth", "space_moon", "space_orbit").forEach { assertThat(resolveWallpaperId(it)).isEqualTo(it) }
+
+    @Test fun seasStillResolve() = assertThat(resolveWallpaperId("sea_storm")).isEqualTo("sea_storm")
+
+    @Test fun movingSceneForSpace_carriesZone() =
+        assertThat(movingSceneFor(XeSettings(wallpaperId = "space_moon", wallpaperZone = "Asia/Tokyo"))).isEqualTo(MovingScene.Space(SpaceScene.MOON, ZoneId.of("Asia/Tokyo")))
+
+    @Test fun movingSceneForSpace_followsThePhone() =
+        assertThat(movingSceneFor(XeSettings(wallpaperId = "space_orbit"), ZoneId.of("Asia/Bangkok"))).isEqualTo(MovingScene.Space(SpaceScene.ORBIT, ZoneId.of("Asia/Bangkok")))
+
+    @Test fun movingSceneForSea_andPhoto() {
+        assertThat(movingSceneFor(XeSettings(wallpaperId = "sea_night"))).isEqualTo(MovingScene.Sea(SeaScene.NIGHT))
+        assertThat(movingSceneFor(XeSettings(wallpaperId = "photo:p.jpg"))).isNull()
+        assertThat(sceneFor(XeSettings(wallpaperId = "space_earth"))).isNull()
     }
 
     @Test fun unknownIdsFallBackToDusk() {

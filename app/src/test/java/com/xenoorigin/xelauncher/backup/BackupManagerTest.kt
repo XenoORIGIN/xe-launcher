@@ -11,6 +11,7 @@ import com.xenoorigin.xelauncher.data.HomeItemEntity
 import com.xenoorigin.xelauncher.data.XeDatabase
 import com.xenoorigin.xelauncher.icons.IconStyle
 import com.xenoorigin.xelauncher.settings.SettingsStore
+import com.xenoorigin.xelauncher.settings.migrated
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,5 +62,22 @@ class BackupManagerTest {
         val r = BackupManager(dstDb, dstSettings, { null }, {}).import(ByteArrayInputStream("not a zip".toByteArray()))
         assertThat(r.isFailure).isTrue()
         assertThat(dstDb.categories().all()).hasSize(1)
+    }
+
+    @Test fun backupWithSpaceWallpaper_restoresIt() = runBlocking<Unit> {
+        val srcSettings = store("bk_space_src-${System.nanoTime()}")
+        srcSettings.update { it.copy(wallpaperId = "space_orbit", wallpaperZone = "Asia/Tokyo", wallpaperFps = 30) }
+        val out = ByteArrayOutputStream()
+        BackupManager(db(), srcSettings, { null }, {}).export(out)
+        val dstSettings = store("bk_space_dst-${System.nanoTime()}")
+        assertThat(BackupManager(db(), dstSettings, { null }, {}).import(ByteArrayInputStream(out.toByteArray())).isSuccess).isTrue()
+        assertThat(dstSettings.current().wallpaperId).isEqualTo("space_orbit")
+        assertThat(dstSettings.current().wallpaperZone).isEqualTo("Asia/Tokyo")
+        assertThat(dstSettings.current().wallpaperFps).isEqualTo(30)
+    }
+
+    @Test fun oldBackupWithSpaceWallpaper_survivesMigration() {
+        val s = com.xenoorigin.xelauncher.settings.XeSettings(wallpaperId = "space_moon", schema = 0).migrated()
+        assertThat(s.wallpaperId).isEqualTo("space_moon")
     }
 }

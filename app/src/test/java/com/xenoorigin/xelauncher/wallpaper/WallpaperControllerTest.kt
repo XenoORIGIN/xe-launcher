@@ -209,4 +209,82 @@ class WallpaperControllerTest {
         assertThat(android.graphics.Color.red(px)).isLessThan(60)
         sc.cancel()
     }
+
+    // ---- space wallpapers: the phone's copy follows the sky every quarter hour ----
+
+    private fun spaceController(id: String, ours: () -> Boolean, lockOurs: () -> Boolean = { false }): Triple<WallpaperController, SettingsStore, CoroutineScope> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_sky-${System.nanoTime()}")
+        runBlocking { settings.update { it.copy(wallpaperId = id, wallpaperZone = "Asia/Bangkok", liveOnHome = true) } }
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), size, systemWallpaperIsOurs = ours, lockWallpaperIsOurs = lockOurs)
+        return Triple(c, settings, sc)
+    }
+
+    private fun bkk(hhmm: String) = java.time.OffsetDateTime.parse("2026-12-01T${hhmm}:00+07:00").toInstant()
+
+    @Test fun refreshSky_redrawsOncePerQuarterHour() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("space_earth", { true })
+        assertThat(c.refreshSky(bkk("10:00"))).isTrue()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(1)
+        assertThat(c.refreshSky(bkk("10:05"))).isFalse()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(1)
+        assertThat(c.refreshSky(bkk("10:16"))).isTrue()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(2)
+        assertThat(c.refreshSky(bkk("10:17"), force = true)).isTrue()
+        sc.cancel()
+    }
+
+    @Test fun refreshSky_seaWallpaper_doesNothing() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("sea_dusk", { true })
+        assertThat(c.refreshSky(bkk("10:00"))).isFalse()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(0)
+        assertThat(c.current.value).isNull()
+        sc.cancel()
+    }
+
+    @Test fun refreshSky_notOurs_keepsOtherAppsWallpaper() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("space_moon", { false })
+        assertThat(c.refreshSky(bkk("23:00"))).isTrue()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(0)
+        assertThat(c.current.value).isNotNull()
+        sc.cancel()
+    }
+
+    /** Mean blue around the middle of Earth on the Earth wallpaper. */
+    private fun middleBlue(c: WallpaperController): Double {
+        val b = c.current.value!!.asAndroidBitmap()
+        val cy = (b.height * com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.EARTH_CY).toInt()
+        var t = 0.0; var n = 0
+        for (y in cy - 8..cy + 8) for (x in b.width / 2 - 8..b.width / 2 + 8) { t += android.graphics.Color.blue(b.getPixel(x, y)); n++ }
+        return t / n
+    }
+
+    @Test fun refreshSky_drawsTheRealSky() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("space_earth", { false })
+        c.refreshSky(bkk("12:10"))
+        val noon = middleBlue(c)
+        c.refreshSky(bkk("00:10"))
+        val night = middleBlue(c)
+        assertThat(noon).isGreaterThan(night + 15)
+        sc.cancel()
+    }
+
+    @Test fun refreshSky_lockScreenSpaceIsKeptCurrentToo() = runBlocking<Unit> {
+        val (c, settings, sc) = spaceController("sea_dusk", { true }, lockOurs = { true })
+        c.apply(allWallpapers().byId("space_orbit")!!, WallpaperTarget.LOCK)
+        val before = c.systemWallpaperSetCount
+        assertThat(settings.current().wallpaperId).isEqualTo("sea_dusk")
+        assertThat(c.refreshSky(bkk("10:00"), force = true)).isTrue()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(before + 1)
+        sc.cancel()
+    }
+
+    @Test fun refreshSky_lockReplacedElsewhere_isLeftAlone() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("sea_dusk", { true }, lockOurs = { false })
+        c.apply(allWallpapers().byId("space_orbit")!!, WallpaperTarget.LOCK)
+        val before = c.systemWallpaperSetCount
+        assertThat(c.refreshSky(bkk("10:00"), force = true)).isFalse()
+        assertThat(c.systemWallpaperSetCount).isEqualTo(before)
+        sc.cancel()
+    }
 }
