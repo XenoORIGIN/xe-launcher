@@ -41,8 +41,8 @@ class SeaLayers internal constructor(
     internal val dh: Float,
     internal val horizon: Float,
     internal val sky: Bitmap?,
-    internal val bank: Bitmap?,
-    internal val bankTop: Float,
+    /** Clouds in three banks at different depths: far at the horizon (slow), the middle bank, high and near (fast). */
+    val banks: List<SeaBank>,
     internal val rows: List<SeaRow>,
     internal val ship: SeaShip?,
     /** x, y, speed, kind for each rain drop (four floats each). */
@@ -58,14 +58,20 @@ class SeaLayers internal constructor(
     internal val dst = RectF()
 
     /** The same layers with their own pens, for drawing on another thread at the same time. Never recycle a twin. */
-    internal fun twin() = SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, bank, bankTop, rows, ship, drops, stars, guard)
+    internal fun twin() = SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, banks, rows, ship, drops, stars, guard)
 
     /** Frees the bitmaps; the layers can't be drawn afterwards. */
     fun recycle() = synchronized(guard) {
         guard.recycled = true
-        sky?.recycle(); bank?.recycle(); rows.forEach { it.bmp.recycle() }; ship?.bmp?.recycle()
+        sky?.recycle(); banks.forEach { it.bitmap.recycle() }; rows.forEach { it.bmp.recycle() }; ship?.bmp?.recycle()
     }
 }
+
+/**
+ * A bank of clouds painted twice side by side (so it loops), [top] and [height] in design pixels, drifting left at
+ * [speed] design pixels a second.
+ */
+data class SeaBank(val bitmap: Bitmap, val top: Float, val speed: Float, val height: Float = 120f)
 
 /** Whether a sea's bitmaps have been freed; also the lock drawing and freeing share. */
 class SeaGuard internal constructor() { @Volatile internal var recycled = false }
@@ -84,7 +90,7 @@ internal class SeaShip(val bmp: Bitmap, val cx: Float, val top: Float, val width
  */
 object SeaPainter {
     private const val DESIGN = 390f
-    private const val WAVE = " .,-~=+*#"
+    private const val WAVE = " .,-~:=+*#%"
     private const val CLOUD_RAMP = " .:-=+*#%"
 
     private class Pal(
@@ -139,7 +145,7 @@ object SeaPainter {
                 stars[i * 4] = rnd.f() * dw; stars[i * 4 + 1] = rnd.f().pow(1.3f) * horizon * .94f
                 stars[i * 4 + 2] = .6f + rnd.f(); stars[i * 4 + 3] = rnd.f()
             }
-            return SeaLayers(w, h, scene, unit, dw, dh, horizon, null, null, 0f, emptyList(), null, FloatArray(0), stars)
+            return SeaLayers(w, h, scene, unit, dw, dh, horizon, null, emptyList(), emptyList(), null, FloatArray(0), stars)
         }
         val pal = if (scene == SeaScene.STORM) STORM else DUSK
         val storm = scene == SeaScene.STORM
@@ -147,10 +153,7 @@ object SeaPainter {
         val sky = Bitmap.createBitmap((dw * pk).roundToInt(), ((horizon + 4) * pk).roundToInt(), Bitmap.Config.ARGB_8888)
         Canvas(sky).apply { scale(pk, pk); paintSky(this, dw, horizon, pal, rnd, storm, pk) }
 
-        val bankH = 120f
-        val bank = Bitmap.createBitmap((dw * 2 * pk).roundToInt(), (bankH * pk).roundToInt(), Bitmap.Config.ARGB_8888)
-        Canvas(bank).apply { scale(pk, pk); paintCloudBank(this, dw, bankH - 22, pal, rnd) }
-        asciiCloud(bank, pk, if (dw < 700) 8f else 10f, pal.cloudInk, bankH - 34)
+        val banks = cloudBanks(dw, horizon, pal, rnd, pk, storm)
 
         val rows = ArrayList<SeaRow>()
         var ship: SeaShip? = null
@@ -178,7 +181,7 @@ object SeaPainter {
                 for (i in 0 until n) { d[i * 4] = rnd.f() * dw; d[i * 4 + 1] = rnd.f() * zone; d[i * 4 + 2] = (if (storm) 110f else 40f) + rnd.f() * 70f; d[i * 4 + 3] = rnd.f() }
             }
         }
-        return SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, bank, horizon - bankH + 22, rows, ship, drops, FloatArray(0))
+        return SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, banks, rows, ship, drops, FloatArray(0))
     }
 
     /**
@@ -216,12 +219,13 @@ object SeaPainter {
         c.drawRect(0f, l.horizon - 1, l.dw, l.dh, l.fill)
         l.fill.shader = null
         l.sky?.let { l.dst.set(0f, 0f, l.dw, l.horizon + 4); c.drawBitmap(it, null, l.dst, l.bmp) }
-        l.bank?.let {
-            val scroll = (t / 240f) % 1f
-            l.dst.set(0f, l.bankTop, l.dw, l.bankTop + 120f)
-            if (motion?.cloudBank(c, it, l.dst, t, scroll, 1.5f) != true) {
+        // far clouds first; each bank at its own pace, so the sky has depth
+        for (b in l.banks) {
+            val scroll = (t * b.speed / l.dw) % 1f
+            l.dst.set(0f, b.top, l.dw, b.top + b.height)
+            if (motion?.cloudBank(c, b.bitmap, l.dst, t, scroll, 1.5f) != true) {
                 val x = -scroll * l.dw
-                l.dst.set(x, l.bankTop, x + l.dw * 2, l.bankTop + 120f); c.drawBitmap(it, null, l.dst, l.bmp)
+                l.dst.set(x, b.top, x + l.dw * 2, b.top + b.height); c.drawBitmap(b.bitmap, null, l.dst, l.bmp)
             }
         }
         if (!storm) drawRain(c, l, t, tint, l.horizon)
@@ -321,16 +325,31 @@ object SeaPainter {
             var x = -shift
             while (x < l.dw) {
                 val v = swell(x + t * speed, z, r, t)
-                val k = floor((v - .06f) * 1.12f * WAVE.length).toInt().coerceIn(0, WAVE.length - 1)
+                // the characters get heavier and brighter where the light falls on the water
+                val lit = waterLight(l.scene, x / l.dw, z)
+                val k = floor((v - .06f) * 1.12f * WAVE.length + lit * 1.6f).toInt().coerceIn(0, WAVE.length - 1)
                 if (k > 0) {
                     val crest = k >= WAVE.length - 3
-                    l.text.color = if (crest) rgb(ink.crest, alpha * m * (.6f + z * .3f)) else rgb(ink.body, alpha * m * (.3f + v * .45f))
+                    val la = .7f + .55f * lit
+                    l.text.color = if (crest) rgb(ink.crest, alpha * m * la * (.6f + z * .3f)) else rgb(ink.body, alpha * m * la * (.3f + v * .45f))
                     c.drawText(WAVE, k, k + 1, x, top + y + size * .8f, l.text)
                 }
                 x += cw
             }
             y += size * 1.05f; r++
         }
+    }
+
+    /**
+     * How much light falls on the water at [fx] across the screen (0..1) and [z] down from the horizon (0..1): a
+     * path under the bright part of the sky, widening towards the viewer, plus the sheen near the horizon. 0..1.
+     */
+    internal fun waterLight(scene: SeaScene, fx: Float, z: Float): Float {
+        val (cx, k) = when (scene) { SeaScene.DUSK -> .62f to 1f; SeaScene.STORM -> .38f to .6f; SeaScene.NIGHT -> .68f to .8f }
+        val width = lerp(.08f, .34f, z)
+        val path = kotlin.math.exp(-((fx - cx) / width).pow(2)) * lerp(1f, .45f, z)
+        val sheen = (1 - z).pow(3) * .35f
+        return ((path + sheen) * k).coerceIn(0f, 1f)
     }
 
     private fun swell(x: Float, z: Float, r: Int, t: Float): Float {
@@ -384,6 +403,20 @@ object SeaPainter {
             p.color = if (rnd.f() < .5f) Color.argb(if (storm) 46 else 26, 255, 255, 255) else Color.argb(if (storm) 40 else 18, 120, 112, 140)
             c.drawLine(x, y, x - len * if (storm) .12f else .04f, y + len, p)
         }
+        // brush grain: short strokes in the sky's own colours, lighter and darker, along the light
+        p.strokeCap = Paint.Cap.ROUND
+        // (its own random numbers, so the clouds and waves stay the website's)
+        val g = Rnd(97)
+        repeat((w * horizon / 40f).toInt()) {
+            val x = g.f() * w; val y = g.f() * horizon
+            val f = y / horizon
+            val base = if (f < .6f) mix(pal.skyTop, pal.skyMid, f / .6f) else mix(pal.skyMid, pal.skyLow, (f - .6f) / .4f)
+            val k = if (g.f() < .5f) 1.06f else .94f
+            p.color = rgb(IntArray(3) { (base[it] * k).roundToInt().coerceIn(0, 255) }, .18f + g.f() * .14f)
+            p.strokeWidth = .5f + g.f() * 1.4f
+            val len = 3 + g.f() * 10
+            c.drawLine(x, y, x + len, y + len * (g.f() - .5f) * .25f, p)
+        }
         // clouds high up, written over in characters
         val layer = Bitmap.createBitmap((w * pk).roundToInt(), (horizon * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val lc = Canvas(layer).apply { scale(pk, pk) }
@@ -422,14 +455,64 @@ object SeaPainter {
         c.restore()
     }
 
-    private fun paintCloudBank(c: Canvas, w: Float, base: Float, pal: Pal, rnd: Rnd) {
+    /**
+     * Three banks of cloud: far and hazy along the horizon (slowest), the middle bank just above it, and a high bank
+     * of loose clouds near the top (fastest, it is closest). Each is lit from above and warmer where the low sun
+     * reaches it (dusk), and written over in characters like the website's clouds.
+     */
+    private fun cloudBanks(dw: Float, horizon: Float, pal: Pal, rnd: Rnd, pk: Float, storm: Boolean): List<SeaBank> {
+        val cell = if (dw < 700) 8f else 10f
+        // the new banks take their own random numbers, so the middle bank, the waves and the ship stay the website's
+        val extra = Rnd(if (storm) 131 else 71)
+        fun bitmap(h: Float) = Bitmap.createBitmap((dw * 2 * pk).roundToInt(), (h * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        // far: low, small and hazy (mixed with the sky near the horizon)
+        val farH = 70f
+        val far = bitmap(farH)
+        val haze = Pal(pal.skyTop, pal.skyMid, pal.skyLow, mix(pal.cloud, pal.skyLow, .45f), mix(pal.cloudShade, pal.skyLow, .45f), pal.cloudInk,
+            pal.farCrest, pal.farBody, pal.nearCrest, pal.nearBody, pal.deep)
+        Canvas(far).apply { scale(pk, pk); paintCloudBank(this, dw, farH - 10, haze, extra, size = .75f, gap = .7f, band = false) }
+        asciiCloud(far, pk, cell * .8f, mix(pal.cloudInk, pal.skyLow, .35f), farH - 16)
+        // middle: the bank the seas always had
+        val midH = 120f
+        val mid = bitmap(midH)
+        Canvas(mid).apply { scale(pk, pk); paintCloudBank(this, dw, midH - 22, pal, rnd) }
+        asciiCloud(mid, pk, cell, pal.cloudInk, midH - 34)
+        // high: loose clouds over our heads, floating (no flat base)
+        val highH = 130f
+        val high = bitmap(highH)
+        Canvas(high).apply { scale(pk, pk); paintHighClouds(this, dw, highH, pal, extra, storm) }
+        asciiCloud(high, pk, cell * 1.1f, pal.cloudInk, null)
+        return listOf(
+            // far: its tops peek over the middle bank, hazy with distance
+            SeaBank(far, horizon - 120f - 4f, if (storm) 2.6f else 1.0f, farH),
+            SeaBank(mid, horizon - midH + 22, if (storm) 4.2f else dw / 240f, midH),
+            SeaBank(high, horizon * .16f, if (storm) 9f else 3.4f, highH),
+        )
+    }
+
+    private fun paintHighClouds(c: Canvas, w: Float, h: Float, pal: Pal, rnd: Rnd, storm: Boolean) {
+        val clusters = ArrayList<Pair<Float, Float>>()
+        var x = rnd.f() * 60
+        while (x < w) { clusters += x to (18 + rnd.f().pow(1.5f) * 34); x += (if (storm) 70f else 120f) + rnd.f() * 140 }
+        // dusk light comes low from the horizon: the clouds' undersides glow warm, their tops stay cool
+        val warm = if (storm) mix(pal.cloud, pal.cloudShade, .3f) else intArrayOf(246, 214, 200)
+        for (off in floatArrayOf(0f, w)) for ((cx, r) in clusters) {
+            val cy = h * (.35f + rnd.f() * .3f)
+            puff(c, cx + off, cy + r * .25f, r * 1.2f, if (storm) pal.cloudShade else mix(pal.cloudShade, pal.skyMid, .3f), .4f, 16, rnd)
+            puff(c, cx + off, cy, r, pal.cloud, if (storm) .8f else .7f, 30, rnd)
+            puff(c, cx + off, cy + r * .35f, r * .8f, warm, .35f, 14, rnd)
+        }
+    }
+
+    private fun paintCloudBank(c: Canvas, w: Float, base: Float, pal: Pal, rnd: Rnd, size: Float = 1f, gap: Float = 1f, band: Boolean = true) {
         val clusters = ArrayList<Pair<Float, Float>>()
         var x = 0f
-        while (x < w) { clusters += x to (16 + rnd.f().pow(1.8f) * 60); x += 50 + rnd.f() * 90 }
+        while (x < w) { clusters += x to (16 + rnd.f().pow(1.8f) * 60) * size; x += (50 + rnd.f() * 90) * gap }
         for (off in floatArrayOf(0f, w)) {
             for ((cx, h) in clusters) puff(c, cx + off, base - h * .3f, h * 1.1f, pal.cloudShade, .45f, 14, rnd, base + 2)
             for ((cx, h) in clusters) puff(c, cx + off, base - h * .62f, h, pal.cloud, .9f, 40, rnd, base - 1)
         }
+        if (!band) return
         val p = Paint().apply { shader = LinearGradient(0f, base - 10, 0f, base + 18, Color.argb(0, 150, 150, 182), Color.argb(230, 120, 128, 164), Shader.TileMode.CLAMP) }
         c.drawRect(0f, base - 10, w * 2, base + 20, p)
     }

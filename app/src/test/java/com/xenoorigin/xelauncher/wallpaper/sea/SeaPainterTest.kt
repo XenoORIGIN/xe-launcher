@@ -88,4 +88,47 @@ class SeaPainterTest {
         SeaPainter.drawGlassFrame(b, twin, 1f, tint)
         assertThat(b.getPixel(90, 200)).isEqualTo(0)
     }
+
+    // ---- 2.4: richer seas ----
+
+    @Test fun duskAndStormHaveThreeCloudBanks_atDifferentSpeeds() = listOf(SeaScene.DUSK, SeaScene.STORM).forEach { s ->
+        val l = SeaPainter.layers(ctx, s, 1080, 2400)
+        assertThat(l.banks).hasSize(3)
+        assertThat(l.banks.map { it.speed }.distinct()).hasSize(3)
+        // nearer (higher on screen here: over our heads) clouds drift faster than the far ones at the horizon
+        assertThat(l.banks.maxBy { it.top }.speed).isLessThan(l.banks.minBy { it.top }.speed)
+        l.recycle()
+    }
+
+    @Test fun nightHasNoCloudBanks() = assertThat(SeaPainter.layers(ctx, SeaScene.NIGHT, 360, 780).banks).isEmpty()
+
+    /** Bytes of every painted bitmap of a sea. */
+    private fun bytes(l: SeaLayers) = listOfNotNull(l.sky, l.ship?.bmp).sumOf { it.byteCount.toLong() } +
+        l.rows.sumOf { it.bmp.byteCount.toLong() } + l.banks.sumOf { it.bitmap.byteCount.toLong() }
+
+    // Measured on sea-a before 2.4 at 1210x2690 (1080x2400 x WALL_SCALE): dusk 12 165 240 bytes, storm 13 723 260.
+    @Test fun memoryStaysWithinBudget() {
+        val dusk = SeaPainter.layers(ctx, SeaScene.DUSK, 1210, 2690)
+        assertThat(bytes(dusk)).isAtMost((12_165_240L * 3) / 2)
+        dusk.recycle()
+        val storm = SeaPainter.layers(ctx, SeaScene.STORM, 1210, 2690)
+        assertThat(bytes(storm)).isAtMost((13_723_260L * 3) / 2)
+        storm.recycle()
+    }
+
+    @Test fun banksDriftAtTheirOwnPace() {
+        val l = SeaPainter.layers(ctx, SeaScene.DUSK, 360, 780)
+        // the sky band of each bank changes between two moments
+        val a = frame(l, 0f); val b = frame(l, 30f)
+        l.banks.forEach { bank ->
+            val y = ((bank.top + bank.height * .6f) * l.unit).toInt().coerceIn(0, 779)
+            assertThat((0 until 360).count { x -> a.getPixel(x, y) != b.getPixel(x, y) }).isGreaterThan(10)
+        }
+        l.recycle()
+    }
+
+    @Test fun asciiFollowsTheLight_waterUnderTheBrightSkyIsHeavier() {
+        // the same row of water is inked more where the light falls on it than in the shade
+        assertThat(SeaPainter.waterLight(SeaScene.DUSK, .62f, .3f)).isGreaterThan(SeaPainter.waterLight(SeaScene.DUSK, .05f, .3f) + .2f)
+    }
 }
