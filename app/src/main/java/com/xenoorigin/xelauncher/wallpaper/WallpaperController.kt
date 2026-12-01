@@ -206,11 +206,11 @@ class WallpaperController(
     }
 
     /** True when a space wallpaper is on Home or Xe put one on the lock screen: then the sky must be kept current. */
-    suspend fun hasSky(): Boolean {
+    suspend fun hasSky(): Boolean = withContext(Dispatchers.IO) {
         val s = settings.current()
         val home = s.liveOnHome && spaceWallpapers().byId(resolveWallpaperId(s.wallpaperId)) != null
         val lock = runCatching { skyLockFile.takeIf { it.exists() }?.readText()?.trim()?.split(' ')?.getOrNull(0) }.getOrNull()?.let { spaceWallpapers().byId(it) } != null
-        return home || lock
+        home || lock
     }
 
     private val _skyChanged = MutableStateFlow(0)

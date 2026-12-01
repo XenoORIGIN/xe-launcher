@@ -29,6 +29,7 @@ import com.xenoorigin.xelauncher.settings.SettingsStore
 import com.xenoorigin.xelauncher.wallpaper.WallpaperController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.drop
@@ -130,9 +131,10 @@ class AppGraph(val context: Context) {
             apps.apps.drop(1).collect { list -> if (list.isNotEmpty()) home.seedDefaultIfEmpty() }
         }
         // A space wallpaper (Home or lock screen) keeps the phone's copy current: a 15-minute job that never wakes it.
-        scope.launch(Dispatchers.IO) {
-            combine(settings.settings, wallpaper.skyChanged) { s, _ -> latestSettings = s; wallpaper.hasSky() }.distinctUntilChanged()
-                .collect { runCatching { com.xenoorigin.xelauncher.wallpaper.SkyMirror.schedule(context, it) } }
+        scope.launch {
+            combine(settings.settings, wallpaper.skyChanged) { s, _ -> latestSettings = s; runCatching { wallpaper.hasSky() }.getOrDefault(false) }
+                .distinctUntilChanged()
+                .collect { want -> runCatching { withContext(Dispatchers.IO) { com.xenoorigin.xelauncher.wallpaper.SkyMirror.schedule(context, want) } } }
         }
         // The phone's zone or clock changed: redraw the sky now, not at the next quarter hour.
         runCatching {
