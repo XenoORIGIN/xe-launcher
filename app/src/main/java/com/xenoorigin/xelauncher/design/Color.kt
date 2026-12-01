@@ -28,3 +28,14 @@ fun xeScheme(dark: Boolean, accent: Color): XeScheme = if (dark) {
     // On paper a pale accent would vanish: use ink instead.
     XeScheme(false, XeColors.Ink, XeColors.TextSecondaryLight, if (accent.luminance() > .6f) XeColors.Ink else accent, XeColors.Parch)
 }
+
+/** WCAG contrast ratio of [fg] over [bg] (both opaque), 1..21. */
+fun contrastRatio(fg: Color, bg: Color): Double {
+    val a = fg.luminance().toDouble(); val b = bg.luminance().toDouble()
+    return (maxOf(a, b) + .05) / (minOf(a, b) + .05)
+}
+
+/** The film Settings lays on its glass so text stays readable over any part of the wallpaper. */
+fun settingsGlassTint(dark: Boolean): Color =
+    // Tuned against the Dusk Sea's brightest cloud (dark glass) and its deepest water (light glass): 4.5:1 or better.
+    if (dark) XeColors.Night.copy(alpha = .60f) else Color.White.copy(alpha = .46f)

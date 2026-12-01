@@ -64,6 +64,8 @@ import com.xenoorigin.xelauncher.design.LocalAnimationSpeed
 import com.xenoorigin.xelauncher.design.LocalGlassStyle
 import com.xenoorigin.xelauncher.design.LocalHazeState
 import com.xenoorigin.xelauncher.design.XeMotion
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
 import com.xenoorigin.xelauncher.design.XeTheme
 import com.xenoorigin.xelauncher.design.liquidGlass
 import com.xenoorigin.xelauncher.di.AppGraph
@@ -476,8 +478,11 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                 kotlinx.coroutines.delay(60_000)
             }
         }
+        // Home's wallpaper is recorded once and drawn again under Settings (no second sea to paint or animate).
+        val wallMirror = androidx.compose.ui.graphics.rememberGraphicsLayer()
         com.xenoorigin.xelauncher.wallpaper.WallpaperLayer(
             graph.wallpaper, parallaxPx = parallax,
+            modifier = Modifier.drawWithContent { wallMirror.record { this@drawWithContent.drawContent() }; drawLayer(wallMirror) },
             animate = speed != AnimationSpeed.OFF && !powerSave,
             // A moving sea or sky only when it is wanted and it is what Home shows; otherwise the still picture alone.
             moving = if (settings.wallpaperMotion && settings.liveOnHome && speed != AnimationSpeed.OFF) { zoneTick; com.xenoorigin.xelauncher.wallpaper.movingSceneFor(settings) } else null,
@@ -860,15 +865,18 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
             }
         }
 
-        // Settings rise in over the home screen and sink away when closed.
+        // Settings float in over the same wallpaper: Home's icons dissolve and the glass appears; the pages bring
+        // their own spring. Nothing scales here, or the mirrored wallpaper would show twice.
         var lastRoute by remember { mutableStateOf("root") }
         settingsRoute?.let { lastRoute = it }
         AnimatedVisibility(
             settingsRoute != null,
-            enter = fadeIn(androidx.compose.animation.core.tween(220)) + scaleIn(initialScale = .94f) + androidx.compose.animation.slideInVertically { it / 10 },
-            exit = fadeOut(androidx.compose.animation.core.tween(180)) + scaleOut(targetScale = .96f),
+            enter = fadeIn(androidx.compose.animation.core.tween(XeMotion.durationMs(220, speed))),
+            exit = fadeOut(androidx.compose.animation.core.tween(XeMotion.durationMs(180, speed))),
         ) {
-            key(lastRoute) { SettingsHost(graph, lastRoute, onClose = { settingsRoute = null }) }
+            key(lastRoute) {
+                SettingsHost(graph, lastRoute, onClose = { settingsRoute = null }, backdrop = { com.xenoorigin.xelauncher.settings.ui.WallpaperMirror(wallMirror) })
+            }
         }
 
         // ---------- First-run welcome: intro, language, default Home, tutorial, practice ----------

@@ -19,7 +19,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import com.xenoorigin.xelauncher.design.paper
+import com.xenoorigin.xelauncher.design.settingsGlassTint
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import com.xenoorigin.xelauncher.design.LocalAnimationSpeed
@@ -31,9 +34,12 @@ import com.xenoorigin.xelauncher.di.AppGraph
 import com.xenoorigin.xelauncher.settings.XeSettings
 import kotlinx.coroutines.launch
 
-/** Settings: a small route stack with slide transitions, drawn over blurred wallpaper. */
+/**
+ * Settings: a small route stack floating as glass over [backdrop] — the wallpaper as Home shows it (moving when
+ * Home's moves), in the dark and the light theme alike.
+ */
 @Composable
-fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit) {
+fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: @Composable () -> Unit) {
     val loaded by graph.settings.settings.collectAsState(initial = null)
     val settings = loaded ?: return
     val allApps by graph.labeledApps.collectAsState()
@@ -45,9 +51,11 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit) {
     fun push(r: String) { stack.add(r) }
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onClose() }
     BackHandler(onBack = ::pop)
+    val glass = LocalGlassStyle.current
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}) {
-        if (LocalGlassStyle.current.dark) com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .62f))
-        else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().paper())
+        Box(Modifier.fillMaxSize().testTag("settings_backdrop")) { backdrop() }
+        // Settings glass carries a film dark (or light) enough for its text over any part of the wallpaper.
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlassStyle provides glass.copy(tint = settingsGlassTint(glass.dark))) {
         val depth = stack.size
         AnimatedContent(
             stack.last() to depth,
@@ -90,5 +98,13 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit) {
                 else -> SettingsRoot(settings, ::push, onClose, update = update)
             }
         }
+        }
     }
+}
+
+/** Draws [layer] (Home's wallpaper as Home draws it) again here, so Settings floats over the same live picture. */
+@Composable
+fun WallpaperMirror(layer: androidx.compose.ui.graphics.layer.GraphicsLayer, modifier: Modifier = Modifier) {
+    // Night underneath only shows if Home has not drawn its wallpaper yet.
+    Box(modifier.fillMaxSize().drawBehind { drawRect(com.xenoorigin.xelauncher.design.XeColors.Night); drawLayer(layer) })
 }
