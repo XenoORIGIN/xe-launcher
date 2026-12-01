@@ -2,6 +2,16 @@ package com.xenoorigin.xelauncher.settings.ui
 
 import com.xenoorigin.xelauncher.design.appear
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import com.xenoorigin.xelauncher.design.LocalGlassBackdrop
+import com.xenoorigin.xelauncher.design.LocalGlassStyle
+import com.xenoorigin.xelauncher.design.LocalLiquidGlass
+import com.xenoorigin.xelauncher.design.liquidGlass
+import com.xenoorigin.xelauncher.design.settingsGlassTint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,16 +58,14 @@ object RowColors {
 
 @Composable
 fun SettingsPage(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
-    val scheme = LocalXeScheme.current
     val stagger = remember { com.xenoorigin.xelauncher.design.Stagger() }
     androidx.compose.runtime.CompositionLocalProvider(com.xenoorigin.xelauncher.design.LocalStagger provides stagger) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 18.dp).then(Modifier.appear(0, distance = 30f)), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) GlassIconButton(R.drawable.ti_arrow_left, stringResource(R.string.cancel), onBack, Modifier.padding(end = 14.dp))
-            Column {
-                PageTitle(title)
-                com.xenoorigin.xelauncher.design.AsciiWave(Modifier.padding(top = 2.dp))
-            }
+        // Back on its own line, then the big title on the left with the website's ASCII swell under it.
+        if (onBack != null) GlassIconButton(R.drawable.ti_arrow_left, stringResource(R.string.cancel), onBack, Modifier.padding(top = 14.dp).appear(0, distance = 20f))
+        Column(Modifier.fillMaxWidth().padding(top = if (onBack != null) 10.dp else 24.dp, bottom = 16.dp).appear(0, distance = 30f)) {
+            PageTitle(title)
+            com.xenoorigin.xelauncher.design.AsciiWave(Modifier.padding(top = 2.dp))
         }
         content()
         Spacer(Modifier.height(40.dp))
@@ -68,16 +76,34 @@ fun SettingsPage(title: String, onBack: (() -> Unit)?, content: @Composable Colu
 /** A page's big title. */
 @Composable
 fun PageTitle(title: String) {
-    Text(title, style = XeType.LargeTitle, color = LocalXeScheme.current.text)
+    Text(title, style = XeType.LargeTitle, color = LocalXeScheme.current.text, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
-/** iOS-style grouped glass card. */
+/**
+ * Settings glass: Liquid Glass bending the wallpaper behind it, with a film dark (or light) enough for the text
+ * ([settingsGlassTint]). Without a wallpaper copy to bend, the blurred glass of the rest of the app.
+ */
+@Composable
+fun SeaGlass(shape: Shape, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val style = LocalGlassStyle.current
+    val tint = settingsGlassTint(style.dark)
+    if (LocalGlassBackdrop.current?.image() == null && !LocalLiquidGlass.current) {
+        GlassSurface(shape, modifier, style.copy(tint = tint), content)
+        return
+    }
+    Box(modifier.liquidGlass(shape, film = .03f)) {
+        Box(Modifier.matchParentSize().background(tint, shape))
+        content()
+    }
+}
+
+/** A grouped glass card of rows; groups on a page arrive one after another. */
 @Composable
 fun SettingsGroup(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val stagger = com.xenoorigin.xelauncher.design.LocalStagger.current
     val index = remember { stagger?.let { ++it.next } ?: 0 }
     if (title != null) SectionTitle(title, Modifier.padding(start = 6.dp).appear(index))
-    GlassSurface(RoundedCornerShape(24.dp), Modifier.fillMaxWidth().padding(bottom = 6.dp).appear(index)) {
+    SeaGlass(RoundedCornerShape(26.dp), Modifier.fillMaxWidth().padding(bottom = 8.dp).appear(index)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), content = content)
     }
 }
@@ -85,9 +111,16 @@ fun SettingsGroup(title: String? = null, content: @Composable ColumnScope.() -> 
 /** One choice in a single-select list. */
 @Composable
 fun ChoiceRow(title: String, selected: Boolean, subtitle: String? = null, onClick: () -> Unit) {
+    val scheme = LocalXeScheme.current
+    val speed = com.xenoorigin.xelauncher.design.LocalAnimationSpeed.current
+    // The tick pops in on a bouncy spring and the ring fades out under it.
+    val pop by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, com.xenoorigin.xelauncher.design.XeMotion.spring(speed, dampingRatio = .5f, stiffness = 600f), label = "choice")
     XeRow(title, subtitle = subtitle, onClick = onClick) {
-        Box(Modifier.size(24.dp).background(if (selected) LocalXeScheme.current.text else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-            if (selected) Icon(painterResource(R.drawable.ti_check), null, Modifier.size(16.dp), tint = LocalXeScheme.current.background)
+        Box(Modifier.size(24.dp).border(1.5.dp, scheme.textSecondary.copy(alpha = .5f * (1f - pop.coerceIn(0f, 1f))), CircleShape), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(24.dp).graphicsLayer { scaleX = pop; scaleY = pop }.background(scheme.text, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(painterResource(R.drawable.ti_check), null, Modifier.size(16.dp), tint = scheme.background) }
         }
     }
 }
@@ -98,7 +131,11 @@ fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row { Text(title, Modifier.weight(1f), style = XeType.Headline, color = scheme.text); Text(display(value), style = XeType.Body, color = scheme.textSecondary) }
         Slider(value, onChange, valueRange = range, steps = steps,
-            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = scheme.text, inactiveTrackColor = scheme.textSecondary.copy(alpha = .3f)))
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White, activeTrackColor = scheme.text, inactiveTrackColor = scheme.textSecondary.copy(alpha = .3f),
+                // no tick dots: a clean glass track
+                activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
+            ))
     }
 }
 
