@@ -1,0 +1,4 @@
+land.png and cities.csv are made from Natural Earth (https://www.naturalearthdata.com/),
+1:50m land and populated places, by tools/earth_asset.py.
+Natural Earth is in the public domain: "No permission is needed to use Natural Earth.
+Crediting the authors is unnecessary." Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
