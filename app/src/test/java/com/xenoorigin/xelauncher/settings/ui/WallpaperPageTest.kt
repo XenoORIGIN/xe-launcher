@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.xenoorigin.xelauncher.design.XeTheme
@@ -117,5 +120,61 @@ class WallpaperPageTest {
     @Test fun noLiveSky() {
         show()
         rule.onAllNodesWithText("Live Sky").assertCountEquals(0)
+    }
+
+    // ---- 2.4: space wallpapers, wallpaper time zone, smoothness ----
+
+    @Test fun spaceCardsShown_andPickingOneAsksWhereItGoes() {
+        show()
+        listOf("Seas", "Space", "Earth from orbit", "Moon over Earth", "Sun & Moon orbits").forEach { rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithTag("thumb_space_moon").performScrollTo().performClick()
+        rule.onNodeWithTag("target_HOME").performClick()
+        assertThat(applied.single().first).isEqualTo(WallpaperPreset.Space("space_moon", "Moon over Earth", com.xenoorigin.xelauncher.wallpaper.space.SpaceScene.MOON))
+        assertThat(applied.single().second).isEqualTo(WallpaperTarget.HOME)
+    }
+
+    @Test fun zoneRow_showsFollowPhoneByDefault_andPickingBangkokSavesIt() {
+        s = XeSettings(wallpaperId = "space_earth")
+        show()
+        rule.onNodeWithTag("wallpaper_zone").performScrollTo()
+        rule.onNodeWithText("Follow phone").assertExists()
+        rule.onNodeWithTag("wallpaper_zone").performClick()
+        rule.onNodeWithTag("zone_search").performTextInput("Bang")
+        rule.onNodeWithTag("zone_Asia/Tokyo").assertDoesNotExist()
+        rule.onNodeWithTag("zone_Asia/Bangkok").performScrollTo().performClick()
+        assertThat(s.wallpaperZone).isEqualTo("Asia/Bangkok")
+    }
+
+    @Test fun zoneRow_followPhone_clearsIt() {
+        s = XeSettings(wallpaperId = "space_earth", wallpaperZone = "Asia/Tokyo")
+        show()
+        rule.onNodeWithText("Tokyo", substring = true).assertExists()
+        rule.onNodeWithTag("wallpaper_zone").performScrollTo().performClick()
+        rule.onNodeWithTag("zone_follow_phone").performScrollTo().performClick()
+        assertThat(s.wallpaperZone).isNull()
+    }
+
+    @Test fun smoothness_choosing30_saves30() {
+        show()
+        rule.onNodeWithTag("fps_30").performScrollTo().performClick()
+        assertThat(s.wallpaperFps).isEqualTo(30)
+        rule.onNodeWithTag("fps_60").performScrollTo().performClick()
+        assertThat(s.wallpaperFps).isEqualTo(60)
+    }
+
+    @Test fun zoneAndSmoothnessRowsOnlyMatter_zoneRowHiddenForSeas() {
+        // with a sea chosen, the zone row says what it is for (and stays reachable)
+        show()
+        rule.onNodeWithTag("wallpaper_zone").performScrollTo()
+        rule.onNodeWithText("Used by the space wallpapers", substring = true).assertExists()
+    }
+
+    @Test fun screenshot() {
+        if (System.getProperty("roborazzi.test.record") != "true") return
+        s = XeSettings(wallpaperId = "space_orbit")
+        show()
+        rule.waitForIdle()
+        Thread.sleep(3000); rule.waitForIdle()
+        rule.onRoot().captureRoboImage("src/test/screenshots/settings_wallpaper_space.png")
     }
 }

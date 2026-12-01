@@ -426,4 +426,17 @@
     <string name="photo_failed">Couldn\'t open that picture</string>
     <string name="photo_set">Set as wallpaper</string>
     <string name="photo_hint">Pinch to zoom, drag to move</string>
+    <!-- 2.4: space wallpapers -->
+    <string name="wallpapers_seas">Seas</string>
+    <string name="wallpapers_space">Space</string>
+    <string name="wallpaper_zone">Wallpaper time zone</string>
+    <string name="wallpaper_zone_follow">Follow phone</string>
+    <string name="wallpaper_zone_search">Search cities</string>
+    <string name="wallpaper_smoothness">Smoothness</string>
+    <string name="wallpaper_fps_30">Battery saver · 30 fps</string>
+    <string name="wallpaper_fps_60">Smooth · 60 fps</string>
+    <string name="wallpaper_zone_space_only">Used by the space wallpapers</string>
+    <string name="space_earth_name">Earth from orbit</string>
+    <string name="space_moon_name">Moon over Earth</string>
+    <string name="space_orbit_name">Sun &amp; Moon orbits</string>
 </resources>

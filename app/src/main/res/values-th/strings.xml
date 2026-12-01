@@ -425,4 +425,17 @@
     <string name="photo_failed">เปิดรูปนี้ไม่ได้</string>
     <string name="photo_set">ตั้งเป็นวอลเปเปอร์</string>
     <string name="photo_hint">หนีบเพื่อซูม ลากเพื่อเลื่อนรูป</string>
+    <!-- 2.4: space wallpapers -->
+    <string name="wallpapers_seas">ทะเล</string>
+    <string name="wallpapers_space">อวกาศ</string>
+    <string name="wallpaper_zone">เขตเวลาของวอลเปเปอร์</string>
+    <string name="wallpaper_zone_follow">ตามเครื่อง</string>
+    <string name="wallpaper_zone_search">ค้นหาเมือง</string>
+    <string name="wallpaper_smoothness">ความลื่น</string>
+    <string name="wallpaper_fps_30">ประหยัดแบต · 30 ภาพ/วิ</string>
+    <string name="wallpaper_fps_60">ลื่น · 60 ภาพ/วิ</string>
+    <string name="wallpaper_zone_space_only">ใช้กับวอลเปเปอร์อวกาศ</string>
+    <string name="space_earth_name">โลกจากวงโคจร</string>
+    <string name="space_moon_name">ดวงจันทร์เหนือโลก</string>
+    <string name="space_orbit_name">วงโคจรดวงอาทิตย์–ดวงจันทร์</string>
 </resources>

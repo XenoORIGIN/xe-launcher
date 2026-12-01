@@ -47,7 +47,10 @@ import com.xenoorigin.xelauncher.settings.XeSettings
 import com.xenoorigin.xelauncher.wallpaper.WallpaperPreset
 import com.xenoorigin.xelauncher.wallpaper.WallpaperRenderer
 import com.xenoorigin.xelauncher.wallpaper.WallpaperTarget
-import com.xenoorigin.xelauncher.wallpaper.allWallpapers
+import com.xenoorigin.xelauncher.wallpaper.seaWallpapers
+import com.xenoorigin.xelauncher.wallpaper.spaceWallpapers
+import com.xenoorigin.xelauncher.wallpaper.space.WALLPAPER_ZONE_CHOICES
+import androidx.compose.foundation.layout.height
 import com.xenoorigin.xelauncher.wallpaper.isPhoto
 import com.xenoorigin.xelauncher.wallpaper.resolveWallpaperId
 import com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint
@@ -55,7 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The three sea wallpapers, whether they move, and the colour of their ASCII. */
+/** The sea and space wallpapers, the space wallpapers' time zone, whether and how smoothly they move, the ASCII colour. */
 @Composable
 fun WallpaperScreen(graph: AppGraph, back: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -87,6 +90,7 @@ internal fun WallpaperPage(
     onPhoto: (android.net.Uri, WallpaperTarget, androidx.compose.ui.geometry.Rect) -> Unit,
 ) {
     var choosing by remember { mutableStateOf<WallpaperPreset?>(null) }
+    var zones by remember { mutableStateOf(false) }
     // picked, then framed (pinch and drag), then where it goes
     var photo by remember { mutableStateOf<android.net.Uri?>(null) }
     var framed by remember { mutableStateOf<Pair<android.net.Uri, androidx.compose.ui.geometry.Rect>?>(null) }
@@ -96,7 +100,19 @@ internal fun WallpaperPage(
     val onPickPhoto = { com.xenoorigin.xelauncher.wallpaper.Picks.start(ctx, com.xenoorigin.xelauncher.wallpaper.PickKind.PHOTO, com.xenoorigin.xelauncher.wallpaper.PICK_WALLPAPER) }
     SettingsPage(stringResource(R.string.wallpaper), back) {
         if (s == null) return@SettingsPage
-        SeaCards(s) { choosing = it }
+        WallpaperCards(stringResource(R.string.wallpapers_seas), seaWallpapers(), s) { choosing = it }
+        WallpaperCards(stringResource(R.string.wallpapers_space), spaceWallpapers(), s) { choosing = it }
+        SettingsGroup {
+            Box(Modifier.testTag("wallpaper_zone")) {
+                val zone = s.wallpaperZone?.let { id -> zoneLabel(id) } ?: stringResource(R.string.wallpaper_zone_follow)
+                val spaceInUse = spaceWallpapers().any { it.id == resolveWallpaperId(s.wallpaperId) }
+                XeRow(
+                    stringResource(R.string.wallpaper_zone),
+                    subtitle = if (spaceInUse) zone else "$zone · ${stringResource(R.string.wallpaper_zone_space_only)}",
+                    onClick = { zones = true },
+                ) {}
+            }
+        }
         SettingsGroup {
             Box(Modifier.testTag("wallpaper_gallery")) {
                 XeRow(
@@ -113,11 +129,20 @@ internal fun WallpaperPage(
                 }
             }
         }
+        SettingsGroup(stringResource(R.string.wallpaper_smoothness)) {
+            listOf(30 to R.string.wallpaper_fps_30, 60 to R.string.wallpaper_fps_60).forEach { (fps, label) ->
+                Box(Modifier.testTag("fps_$fps")) { ChoiceRow(stringResource(label), (if (s.wallpaperFps == 30) 30 else 60) == fps) { update { it.copy(wallpaperFps = fps) } } }
+            }
+        }
         SettingsGroup(stringResource(R.string.ascii_color)) {
             listOf(AsciiColor.MONO to R.string.ascii_mono, AsciiColor.SKY to R.string.ascii_sky, AsciiColor.ACCENT to R.string.ascii_accent).forEach { (c, label) ->
                 Box(Modifier.testTag("ascii_color_${c.name}")) { ChoiceRow(stringResource(label), s.asciiColor == c) { update { it.copy(asciiColor = c) } } }
             }
         }
+    }
+    ZoneSheet(zones && s != null, s?.wallpaperZone, { zones = false }) { id ->
+        zones = false
+        update { it.copy(wallpaperZone = id) }
     }
     TargetSheet(choosing != null, { choosing = null }) { t ->
         val p = choosing ?: return@TargetSheet
@@ -135,28 +160,75 @@ internal fun WallpaperPage(
     }
 }
 
-/** One large card per sea; the one in use is ringed in the accent. */
+/** A city's name and its UTC offset now, e.g. "Bangkok · UTC+7". */
+private fun zoneLabel(id: String): String {
+    val zone = runCatching { java.time.ZoneId.of(id) }.getOrNull() ?: return id
+    val off = zone.rules.getOffset(java.time.Instant.now()).totalSeconds
+    val h = off / 3600; val m = kotlin.math.abs(off % 3600) / 60
+    val utc = "UTC" + (if (off >= 0) "+" else "-") + kotlin.math.abs(h) + (if (m != 0) ":%02d".format(java.util.Locale.ROOT, m) else "")
+    return id.substringAfterLast('/').replace('_', ' ') + " · " + utc
+}
+
+/** Picks the space wallpapers' time zone: the phone's own, or a city from the list (searchable). */
 @Composable
-private fun SeaCards(s: XeSettings, onPick: (WallpaperPreset) -> Unit) {
+private fun ZoneSheet(visible: Boolean, chosen: String?, dismiss: () -> Unit, onPick: (String?) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    com.xenoorigin.xelauncher.design.GlassSheet(visible, { query = ""; dismiss() }) {
+        val scheme = LocalXeScheme.current
+        Text(stringResource(R.string.wallpaper_zone), style = XeType.Title, color = scheme.text, modifier = Modifier.padding(vertical = 8.dp))
+        com.xenoorigin.xelauncher.design.GlassSurface(RoundedCornerShape(22.dp), Modifier.fillMaxWidth().height(46.dp)) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
+                if (query.isEmpty()) Text(stringResource(R.string.wallpaper_zone_search), style = XeType.Body, color = scheme.textSecondary)
+                androidx.compose.foundation.text.BasicTextField(
+                    query, { query = it }, Modifier.fillMaxWidth().testTag("zone_search"),
+                    textStyle = XeType.Body.copy(color = scheme.text), singleLine = true, cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.text),
+                )
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+        if (query.isBlank()) Box(Modifier.testTag("zone_follow_phone")) { ChoiceRow(stringResource(R.string.wallpaper_zone_follow), chosen == null) { query = ""; onPick(null) } }
+        val q = query.trim()
+        WALLPAPER_ZONE_CHOICES.filter { q.isEmpty() || zoneLabel(it).contains(q, ignoreCase = true) || it.contains(q, ignoreCase = true) }.forEach { id ->
+            Box(Modifier.testTag("zone_$id")) { ChoiceRow(zoneLabel(id), chosen == id) { query = ""; onPick(id) } }
+        }
+    }
+}
+
+/** A wallpaper's name in the phone's language (the space ones are translated). */
+@Composable
+private fun presetName(p: WallpaperPreset): String = when (p.id) {
+    com.xenoorigin.xelauncher.wallpaper.SPACE_EARTH_ID -> stringResource(R.string.space_earth_name)
+    com.xenoorigin.xelauncher.wallpaper.SPACE_MOON_ID -> stringResource(R.string.space_moon_name)
+    com.xenoorigin.xelauncher.wallpaper.SPACE_ORBIT_ID -> stringResource(R.string.space_orbit_name)
+    else -> p.name
+}
+
+/** A row of large cards, one per wallpaper, under a [title]; the one in use is ringed in the accent. */
+@Composable
+private fun WallpaperCards(title: String, presets: List<WallpaperPreset>, s: XeSettings, onPick: (WallpaperPreset) -> Unit) {
     val ctx = LocalContext.current
     val scheme = LocalXeScheme.current
     val chosen = resolveWallpaperId(s.wallpaperId)
+    Text(title, style = XeType.Label, color = scheme.textSecondary, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        allWallpapers().forEach { p ->
+        presets.forEach { p ->
             Column(Modifier.weight(1f)) {
-                val thumb by produceState<ImageBitmap?>(null, p, s.asciiColor, s.accent) {
+                // a space card shows the sky now, for the wallpaper's time zone
+                val zone = com.xenoorigin.xelauncher.wallpaper.space.wallpaperZone(s)
+                val thumb by produceState<ImageBitmap?>(null, p, s.asciiColor, s.accent, zone) {
                     value = withContext(Dispatchers.Default) {
-                        runCatching { WallpaperRenderer.render(ctx, p, 270, 585, AsciiTint(s.asciiColor, s.accent.toInt())).asImageBitmap() }.getOrNull()
+                        runCatching { WallpaperRenderer.render(ctx, p, 270, 585, AsciiTint(s.asciiColor, s.accent.toInt()), java.time.Instant.now(), zone).asImageBitmap() }.getOrNull()
                     }
                 }
                 val sel = chosen == p.id
+                val name = presetName(p)
                 Box(
                     Modifier.testTag("thumb_${p.id}").fillMaxWidth().aspectRatio(270f / 585f).clip(RoundedCornerShape(18.dp))
                         .background(Color.White.copy(alpha = .06f))
                         .border(if (sel) 2.5.dp else .5.dp, if (sel) scheme.accent else scheme.text.copy(alpha = .2f), RoundedCornerShape(18.dp))
                         .clickable { onPick(p) },
-                ) { thumb?.let { Image(it, p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } }
-                Text(p.name, style = XeType.Label, color = if (sel) scheme.text else scheme.textSecondary, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
+                ) { thumb?.let { Image(it, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } }
+                Text(name, style = XeType.Label, color = if (sel) scheme.text else scheme.textSecondary, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
             }
         }
     }
