@@ -33,7 +33,24 @@ import org.robolectric.annotation.Config
 class SettingsTileTest {
     @get:Rule val rule = createComposeRule()
 
-    @After fun clearSpy() { pressSquishSpy = null }
+    @After fun clearSpy() { pressSquishSpy = null; seaGlassSpy = null }
+
+    /** Home's moving sea hands glass a new picture every frame; the glass redraws, but must not recompose for it. */
+    @Test fun seaGlass_doesNotRecomposeForEveryLiveSeaFrame() {
+        val still = androidx.compose.ui.graphics.ImageBitmap(8, 8)
+        val gb = com.xenoorigin.xelauncher.design.GlassBackdrop({ still }, { androidx.compose.ui.geometry.Offset.Zero }, { androidx.compose.ui.geometry.Size(1f, 1f) })
+        var n = 0
+        seaGlassSpy = { n++ }
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.xenoorigin.xelauncher.design.LocalGlassBackdrop provides gb) {
+                XeTheme { SeaGlass(androidx.compose.foundation.shape.RoundedCornerShape(10.dp), Modifier.width(50.dp)) {} }
+            }
+        }
+        rule.waitForIdle()
+        val before = n
+        repeat(5) { rule.runOnUiThread { gb.live = androidx.compose.ui.graphics.ImageBitmap(8, 8) }; rule.waitForIdle() }
+        assertThat(n).isEqualTo(before)
+    }
 
     /** Two tiles side by side, as on the main page (18 dp margins, 12 dp gap). */
     private fun grid(title: String, fontScale: Float = 1f, onClick: (Rect) -> Unit = {}) = rule.setContent {

@@ -79,15 +79,23 @@ fun PageTitle(title: String) {
     Text(title, style = XeType.LargeTitle, color = LocalXeScheme.current.text, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
+/** Tests count how often [SeaGlass] composes. */
+internal var seaGlassSpy: (() -> Unit)? = null
+
 /**
  * Settings glass: Liquid Glass bending the wallpaper behind it, with a film dark (or light) enough for the text
  * ([settingsGlassTint]). Without a wallpaper copy to bend, the blurred glass of the rest of the app.
  */
 @Composable
 fun SeaGlass(shape: Shape, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    seaGlassSpy?.invoke()
     val style = LocalGlassStyle.current
     val tint = settingsGlassTint(style.dark)
-    if (LocalGlassBackdrop.current?.image() == null && !LocalLiquidGlass.current) {
+    // Whether there is a wallpaper copy to bend, not which frame of the moving sea it is: the sea hands glass a
+    // new picture every frame, and the glass node redraws for it without recomposing anything.
+    val backdrop = LocalGlassBackdrop.current
+    val hasCopy by remember(backdrop) { androidx.compose.runtime.derivedStateOf { backdrop?.image() != null } }
+    if (!hasCopy && !LocalLiquidGlass.current) {
         GlassSurface(shape, modifier, style.copy(tint = tint), content)
         return
     }
