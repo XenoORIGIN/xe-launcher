@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -297,6 +298,62 @@ class WallpaperControllerTest {
         val before = c.systemWallpaperSetCount
         assertThat(c.refreshSky(bkk("10:00"), force = true)).isTrue()
         assertThat(c.systemWallpaperSetCount).isEqualTo(before + 1)
+        sc.cancel()
+    }
+
+    // ---- review fixes (2.4) ----
+
+    // 1: Home and lock got the sky; then the person set their own lock picture. Xe must stop writing the lock screen.
+    @Test fun refreshSky_bothSky_lockReplaced_writesHomeOnly_andForgetsTheLock() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("sea_dusk", { true }, lockOurs = { false })
+        c.apply(allWallpapers().byId("space_earth")!!, WallpaperTarget.BOTH)
+        assertThat(c.refreshSky(bkk("10:00"), force = true)).isTrue()
+        assertThat(c.setTargets.last()).isEqualTo(WallpaperTarget.HOME)
+        // the sky on Home stays; the lock screen is no longer Xe's to refresh
+        c.apply(allWallpapers().byId("sea_night")!!, WallpaperTarget.HOME)
+        assertThat(c.hasSky()).isFalse()
+        sc.cancel()
+    }
+
+    // 7: Home and lock got the sky; Home was changed in another app; the lock screen is still Xe's: keep it current.
+    @Test fun refreshSky_bothSky_homeReplaced_lockStillOurs_refreshesTheLock() = runBlocking<Unit> {
+        val (c, _, sc) = spaceController("sea_dusk", { false }, lockOurs = { true })
+        c.apply(allWallpapers().byId("space_moon")!!, WallpaperTarget.BOTH)
+        val before = c.setTargets.size
+        assertThat(c.refreshSky(bkk("10:00"), force = true)).isTrue()
+        assertThat(c.setTargets.drop(before)).containsExactly(WallpaperTarget.LOCK)
+        sc.cancel()
+    }
+
+    private fun slowController(fail: java.util.concurrent.atomic.AtomicInteger? = null, renders: java.util.concurrent.atomic.AtomicInteger): Triple<WallpaperController, SettingsStore, CoroutineScope> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_slow-${System.nanoTime()}")
+        runBlocking { settings.update { it.copy(wallpaperId = "space_orbit", wallpaperZone = "Asia/Bangkok") } }
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), {
+            renders.incrementAndGet()
+            if (fail != null && fail.getAndDecrement() > 0) error("out of memory for a moment")
+            Thread.sleep(300); 90 to 195
+        }, systemWallpaperIsOurs = { false })
+        return Triple(c, settings, sc)
+    }
+
+    // 5: two callers at once (the job and Home coming back) draw the quarter hour once.
+    @Test fun refreshSky_concurrentCallers_drawOnce() = runBlocking<Unit> {
+        val renders = java.util.concurrent.atomic.AtomicInteger()
+        val (c, _, sc) = slowController(renders = renders)
+        val a = sc.async { c.refreshSky(bkk("10:00")) }
+        val b = sc.async { c.refreshSky(bkk("10:01")) }
+        assertThat(listOf(a.await(), b.await()).count { it }).isEqualTo(1)
+        assertThat(renders.get()).isEqualTo(1)
+        sc.cancel()
+    }
+
+    // 6: a redraw that failed is tried again in the same quarter hour.
+    @Test fun refreshSky_failure_isRetried() = runBlocking<Unit> {
+        val renders = java.util.concurrent.atomic.AtomicInteger()
+        val (c, _, sc) = slowController(java.util.concurrent.atomic.AtomicInteger(1), renders)
+        assertThat(runCatching { c.refreshSky(bkk("10:00")) }.getOrDefault(false)).isFalse()
+        assertThat(c.refreshSky(bkk("10:02"))).isTrue()
         sc.cancel()
     }
 }

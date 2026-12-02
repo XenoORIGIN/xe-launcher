@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import com.xenoorigin.xelauncher.wallpaper.space.wallpaperZone
 import java.io.File
 import java.time.Instant
@@ -41,9 +42,15 @@ class WallpaperController(
         val mine = idFile.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: return@runCatching false
         WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM) == mine
     }.getOrDefault(false)
-    private fun lockIsOurs(): Boolean = lockWallpaperIsOurs?.invoke() ?: runCatching {
-        val mine = lockIdFile.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: return@runCatching false
-        WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_LOCK) == mine
+    /**
+     * The lock screen still shows what Xe put there: the wallpaper Xe recorded for it, or (sky set on both) no lock
+     * wallpaper of its own while Home is still Xe's. A lock picture set since in another app is never Xe's.
+     */
+    private fun lockIsOurs(both: Boolean = false, homeOurs: Boolean = false): Boolean = lockWallpaperIsOurs?.invoke() ?: runCatching {
+        val now = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_LOCK)
+        val mine = lockIdFile.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull()
+        if (mine != null && now == mine) return@runCatching true
+        both && now <= 0 && homeOurs
     }.getOrDefault(false)
 
     private val _current = MutableStateFlow<ImageBitmap?>(null)
@@ -84,6 +91,9 @@ class WallpaperController(
     /** For tests: how many times the system wallpaper was changed. */
     var systemWallpaperSetCount = 0
         private set
+
+    /** For tests: where each change of the phone's wallpaper went. */
+    internal val setTargets: MutableList<WallpaperTarget> = java.util.Collections.synchronizedList(mutableListOf())
 
     suspend fun restore() = withContext(Dispatchers.IO) {
         val s = settings.current()
@@ -201,6 +211,7 @@ class WallpaperController(
         runCatching { WallpaperManager.getInstance(context).setBitmap(bmp, null, true, flags) }
             .onSuccess { id ->
                 systemWallpaperSetCount++
+                setTargets += target
                 if (id > 0) runCatching { dir.mkdirs(); (if (target == WallpaperTarget.LOCK) lockIdFile else idFile).writeText(id.toString()) }
             }
     }
@@ -246,29 +257,41 @@ class WallpaperController(
      * it is still Xe's. True when something was redrawn. Seas and photos don't change with the sky.
      */
     suspend fun refreshSky(now: Instant = Instant.now(), force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        // one at a time: Home coming back, the job and a zone change can ask together; the sky is drawn once
+        skyLock.withLock { refreshSkyLocked(now, force) }
+    }
+
+    private val skyLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun refreshSkyLocked(now: Instant, force: Boolean): Boolean {
         val s = settings.current()
         val home = if (s.liveOnHome) spaceWallpapers().byId(resolveWallpaperId(s.wallpaperId)) else null
         val lockLine = runCatching { skyLockFile.takeIf { it.exists() }?.readText()?.trim()?.split(' ') }.getOrNull()
-        val lock = lockLine?.getOrNull(0)?.let { spaceWallpapers().byId(it) }
+        var lock = lockLine?.getOrNull(0)?.let { spaceWallpapers().byId(it) }
         val lockBoth = lockLine?.getOrNull(1) == WallpaperTarget.BOTH.name
-        if (home == null && lock == null) return@withContext false
+        if (home == null && lock == null) return false
         val key = skyKeyFor(now)
-        if (!force && key == skyKey) return@withContext false
-        skyKey = key
+        if (!force && key == skyKey) return false
         val (w, h) = screenSize()
+        val homeOurs = isOurs()
+        // a lock screen the person has since changed is never written again, and no longer followed
+        if (lock != null && !lockIsOurs(lockBoth, homeOurs)) { runCatching { skyLockFile.delete() }; lock = null; _skyChanged.value++ }
         var drew = false
         if (home != null) {
-            val both = lockBoth && lock?.id == home.id
+            val both = lockBoth && lock?.id == home.id && homeOurs
             val bmp = render(home, w, h, now)
-            if (isOurs()) applyBitmap(bmp, if (both) WallpaperTarget.BOTH else WallpaperTarget.HOME) else { save(bmp); show(bmp) }
+            if (homeOurs) applyBitmap(bmp, if (both) WallpaperTarget.BOTH else WallpaperTarget.HOME) else { save(bmp); show(bmp) }
             drew = true
-            if (both) return@withContext true
+            if (both) lock = null
         }
-        if (lock != null && !lockBoth && lockIsOurs()) {
+        // the lock screen on its own: set alone, or left with the sky when Home was changed elsewhere
+        if (lock != null) {
             applyBitmap(render(lock, w, h, now), WallpaperTarget.LOCK)
             drew = true
         }
-        drew
+        // only a sky really drawn counts: after a failure the next call tries again
+        skyKey = key
+        return drew
     }
 
     /** Removes what 2.2 kept and 2.3 no longer uses: pictures imported from the gallery. */
@@ -280,9 +303,10 @@ class WallpaperController(
 
     private fun save(bmp: Bitmap) {
         dir.mkdirs()
-        val tmp = File(dir, "current.tmp")
+        // a file of its own per save, so two saves at once never write into each other
+        val tmp = File.createTempFile("current", ".tmp", dir)
         tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        tmp.renameTo(file)
+        if (!tmp.renameTo(file)) tmp.delete()
     }
 
     companion object {
