@@ -46,8 +46,15 @@ class SkyMirrorJob : JobService() {
     /** What a run does (a seam for tests). True when it redrew. */
     internal var refresh: suspend () -> Boolean = { applicationContext.xeGraph.wallpaper.refreshSky() }
 
+    /** Whether the screen is on: with it off nobody sees the wallpaper, so nothing is drawn (a seam for tests). */
+    internal var interactive: () -> Boolean = { getSystemService(android.os.PowerManager::class.java)?.isInteractive == true }
+
+    /** Whether the phone's Home or lock wallpaper is still Xenion's sky (a seam for tests). */
+    internal var owned: suspend () -> Boolean = { applicationContext.xeGraph.wallpaper.skyStillOurs() }
+
     internal fun runOnce(done: () -> Unit): Job = scope.launch {
-        try { runCatching { refresh() } } finally { done() }
+        // the screen coming on brings the sky up to date anyway; the job only covers a screen left on elsewhere
+        try { runCatching { if (interactive() && owned()) refresh() } } finally { done() }
     }
 
     override fun onStartJob(params: JobParameters?): Boolean {
@@ -64,14 +71,15 @@ class SkyMirrorJob : JobService() {
 }
 
 /**
- * The phone's clock or time zone changed: when the space wallpaper follows the phone's zone (or the clock was set by
- * hand), the sky is redrawn at once ([redraw] with force = true) instead of at the next quarter hour.
+ * The phone's time zone changed while the space wallpaper follows it: the sky is redrawn at once ([redraw] with
+ * force = true). The clock set by hand, the screen coming on or the phone unlocked: the sky is looked at
+ * (force = false), and redrawn only when its quarter hour has changed.
  */
 class SkyClockReceiver(private val settings: () -> XeSettings, private val redraw: (Boolean) -> Unit) : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         when (intent?.action) {
             Intent.ACTION_TIMEZONE_CHANGED -> if (settings().wallpaperZone == null) redraw(true)
-            Intent.ACTION_TIME_CHANGED -> redraw(true)
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> redraw(false)
         }
     }
 }

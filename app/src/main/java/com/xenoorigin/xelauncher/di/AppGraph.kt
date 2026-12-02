@@ -136,11 +136,14 @@ class AppGraph(val context: Context) {
                 .distinctUntilChanged()
                 .collect { want -> runCatching { withContext(Dispatchers.IO) { com.xenoorigin.xelauncher.wallpaper.SkyMirror.schedule(context, want) } } }
         }
-        // The phone's zone or clock changed: redraw the sky now, not at the next quarter hour.
+        // The phone's zone changed: redraw the sky now. The clock set, the screen on, the phone unlocked: look at it.
         runCatching {
-            val filter = android.content.IntentFilter().apply { addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED) }
+            val filter = android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
+            }
             val receiver = com.xenoorigin.xelauncher.wallpaper.SkyClockReceiver({ latestSettings }) { force ->
-                zoneTick.value++
+                if (force) zoneTick.value++
                 scope.launch(Dispatchers.IO) { runCatching { wallpaper.refreshSky(force = force) } }
             }
             androidx.core.content.ContextCompat.registerReceiver(context, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
