@@ -165,3 +165,59 @@ class MotionHandOffTest {
         l.recycle()
     }
 }
+
+/** 4: each painted bitmap gets its shader once; later frames only change uniforms. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class MotionShaderCacheTest {
+    private val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val tint = AsciiTint(AsciiColor.SKY, 0)
+
+    private class FakeOps : ShaderOps<String> {
+        var made = 0
+        var draws = 0
+        override fun make(kind: MotionKind, bmp: Bitmap): String { made++; return "$kind@${System.identityHashCode(bmp)}" }
+        override fun uniform(s: String, name: String, vararg v: Float) {}
+        override fun draw(c: android.graphics.Canvas, s: String, l: Float, t: Float, r: Float, b: Float) { draws++ }
+    }
+
+    @Test fun twoFramesOfTheSea_makeNoNewShaders() {
+        val l = com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.layers(ctx, SeaScene.STORM, 180, 390)
+        val ops = FakeOps()
+        val motion = CachedMotionDraw(ops)
+        val c = android.graphics.Canvas(Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888))
+        com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.drawFrame(c, l, 1f, tint, motion)
+        val first = ops.made
+        assertThat(first).isEqualTo(15) // 12 rows and 3 cloud banks
+        com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.drawFrame(c, l, 1.016f, tint, motion)
+        assertThat(ops.made).isEqualTo(first)
+        assertThat(ops.draws).isEqualTo(30)
+        l.recycle()
+    }
+
+    @Test fun recycledBitmapsAreForgotten() {
+        val ops = FakeOps()
+        val motion = CachedMotionDraw(ops)
+        val c = android.graphics.Canvas(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
+        repeat(5) {
+            val b = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+            motion.stars(c, b, android.graphics.RectF(0f, 0f, 4f, 4f), 0f, Color.WHITE)
+            b.recycle()
+        }
+        assertThat(motion.cached).isAtMost(1)
+    }
+}
+
+/** 9: the shaders are compiled at start, off the main thread. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class MotionWarmUpTest {
+    @Test fun appStartWarmsTheShadersUp() {
+        val graph = (androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>() as com.xenoorigin.xelauncher.XeApplication).graph
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!MotionShaders.tried && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        assertThat(graph).isNotNull()
+        assertThat(MotionShaders.tried).isTrue()
+    }
+}

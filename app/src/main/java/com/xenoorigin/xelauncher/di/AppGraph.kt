@@ -136,6 +136,8 @@ class AppGraph(val context: Context) {
                 .distinctUntilChanged()
                 .collect { want -> runCatching { withContext(Dispatchers.IO) { com.xenoorigin.xelauncher.wallpaper.SkyMirror.schedule(context, want) } } }
         }
+        // Compile the wallpaper motion shaders now, off the main thread, so the first moving frame doesn't wait.
+        scope.launch(Dispatchers.Default) { runCatching { com.xenoorigin.xelauncher.wallpaper.gpu.MotionShaders.warmUp() } }
         // The phone's zone changed: redraw the sky now. The clock set, the screen on, the phone unlocked: look at it.
         runCatching {
             val filter = android.content.IntentFilter().apply {
