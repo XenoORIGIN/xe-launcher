@@ -440,4 +440,7 @@
     <string name="space_earth_name">Earth from orbit</string>
     <string name="space_moon_name">Moon over Earth</string>
     <string name="space_orbit_name">Sun &amp; Moon orbits</string>
+    <string name="sea_dusk_name">Dusk Sea</string>
+    <string name="sea_night_name">Night Sea</string>
+    <string name="sea_storm_name">Storm</string>
 </resources>

@@ -197,12 +197,15 @@ private fun ZoneSheet(visible: Boolean, chosen: String?, dismiss: () -> Unit, on
     }
 }
 
-/** A wallpaper's name in the phone's language (the space ones are translated). */
+/** A wallpaper's name in the phone's language. */
 @Composable
 private fun presetName(p: WallpaperPreset): String = when (p.id) {
     com.xenoorigin.xelauncher.wallpaper.SPACE_EARTH_ID -> stringResource(R.string.space_earth_name)
     com.xenoorigin.xelauncher.wallpaper.SPACE_MOON_ID -> stringResource(R.string.space_moon_name)
     com.xenoorigin.xelauncher.wallpaper.SPACE_ORBIT_ID -> stringResource(R.string.space_orbit_name)
+    com.xenoorigin.xelauncher.wallpaper.SEA_DUSK_ID -> stringResource(R.string.sea_dusk_name)
+    com.xenoorigin.xelauncher.wallpaper.SEA_NIGHT_ID -> stringResource(R.string.sea_night_name)
+    com.xenoorigin.xelauncher.wallpaper.SEA_STORM_ID -> stringResource(R.string.sea_storm_name)
     else -> p.name
 }
 

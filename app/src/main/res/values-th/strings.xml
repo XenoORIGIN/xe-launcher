@@ -439,4 +439,7 @@
     <string name="space_earth_name">โลกจากวงโคจร</string>
     <string name="space_moon_name">ดวงจันทร์เหนือโลก</string>
     <string name="space_orbit_name">วงโคจรดวงอาทิตย์–ดวงจันทร์</string>
+    <string name="sea_dusk_name">ทะเลสนธยา</string>
+    <string name="sea_night_name">ทะเลยามค่ำ</string>
+    <string name="sea_storm_name">พายุ</string>
 </resources>

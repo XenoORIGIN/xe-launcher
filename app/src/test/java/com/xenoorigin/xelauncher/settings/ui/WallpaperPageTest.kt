@@ -177,4 +177,11 @@ class WallpaperPageTest {
         Thread.sleep(3000); rule.waitForIdle()
         rule.onRoot().captureRoboImage("src/test/screenshots/settings_wallpaper_space.png")
     }
+
+    @Test @Config(qualifiers = "th-w390dp-h844dp-xxhdpi") fun seaCardsAreNamedInThai() {
+        show()
+        rule.onNodeWithText("ทะเลสนธยา").assertExists()
+        rule.onNodeWithText("ทะเลยามค่ำ").assertExists()
+        rule.onNodeWithText("พายุ").assertExists()
+    }
 }
