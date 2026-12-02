@@ -32,7 +32,7 @@ class SettingsScreenshotTest {
     }
 
     /** Over the Dusk Sea, as on a phone: Liquid Glass bending the real wallpaper, the preview showing it too. */
-    private fun seaShot(name: String, dark: Boolean, content: @Composable (backdrop: @Composable () -> Unit) -> Unit) {
+    private fun seaShot(name: String, dark: Boolean, slowMs: Long = 0, content: @Composable (backdrop: @Composable () -> Unit) -> Unit) {
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val wall = com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.still(
             ctx, com.xenoorigin.xelauncher.wallpaper.sea.SeaScene.DUSK, 780, 1688,
@@ -56,6 +56,8 @@ class SettingsScreenshotTest {
             }
         }
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        // pictures painted off the main thread (wallpaper cards) need real time too
+        repeat((slowMs / 250).toInt()) { Thread.sleep(250); rule.mainClock.advanceTimeBy(100); rule.waitForIdle() }
         rule.onRoot().captureRoboImage("$SHOT_DIR/settings_$name.png")
     }
 
@@ -66,6 +68,7 @@ class SettingsScreenshotTest {
 
     @Test fun rootSeaDark() = seaShot("root_sea_dark_th", dark = true) { b -> SettingsRoot(XeSettings(), { _, _ -> }, {}, layout = sampleLayout, backdrop = b) }
     @Test fun rootSeaLight() = seaShot("root_sea_light_th", dark = false) { b -> SettingsRoot(XeSettings(themeMode = com.xenoorigin.xelauncher.settings.ThemeMode.LIGHT), { _, _ -> }, {}, layout = sampleLayout, backdrop = b) }
+    @Test fun wallpaperSeaDark() = seaShot("wallpaper_sea_dark_th", dark = true, slowMs = 6000) { WallpaperPage(XeSettings(), {}, { _, _ -> }, {}) { _, _, _ -> } }
     @Test fun appearanceSeaDark() = seaShot("appearance_sea_dark_th", dark = true) { AppearanceScreen(XeSettings(), {}, {}) }
 
     @Test fun root() = shot("root_th") { SettingsRoot(XeSettings(), { _, _ -> }, {}) }

@@ -380,9 +380,16 @@ private class GlassNode(var spec: ((Size) -> GlassShapeSpec)?, var shape: Shape?
 private val ShadowNear = Color.Black.copy(alpha = .06f)
 private val ShadowFar = Color.Black.copy(alpha = .035f)
 
+/** Tests count how often [LiquidSurface] composes. */
+internal var liquidSurfaceSpy: (() -> Unit)? = null
+
 /** A panel (dock, folder, widget): clear Liquid Glass over the wallpaper, the usual glass over app content. */
 @Composable
 fun LiquidSurface(shape: Shape, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    if (LocalGlassBackdrop.current?.image() == null && !LocalLiquidGlass.current) return GlassSurface(shape, modifier, content = content)
+    liquidSurfaceSpy?.invoke()
+    // Whether there is a copy to bend, not which frame of the moving sea it is (that only redraws the glass).
+    val backdrop = LocalGlassBackdrop.current
+    val hasCopy by remember(backdrop) { androidx.compose.runtime.derivedStateOf { backdrop?.image() != null } }
+    if (!hasCopy && !LocalLiquidGlass.current) return GlassSurface(shape, modifier, content = content)
     Box(modifier.liquidGlass(shape, film = .03f), content = content)
 }

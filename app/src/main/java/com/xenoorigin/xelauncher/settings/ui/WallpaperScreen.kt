@@ -20,6 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import com.xenoorigin.xelauncher.design.pressSquish
+import com.xenoorigin.xelauncher.design.appear
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -100,31 +107,27 @@ internal fun WallpaperPage(
     val onPickPhoto = { com.xenoorigin.xelauncher.wallpaper.Picks.start(ctx, com.xenoorigin.xelauncher.wallpaper.PickKind.PHOTO, com.xenoorigin.xelauncher.wallpaper.PICK_WALLPAPER) }
     SettingsPage(stringResource(R.string.wallpaper), back) {
         if (s == null) return@SettingsPage
-        WallpaperCards(stringResource(R.string.wallpapers_seas), seaWallpapers(), s) { choosing = it }
-        WallpaperCards(stringResource(R.string.wallpapers_space), spaceWallpapers(), s) { choosing = it }
+        WallpaperCards(stringResource(R.string.wallpapers_seas), seaWallpapers(), s, Modifier.testTag("wallpaper_cards_seas")) { choosing = it }
+        WallpaperCards(stringResource(R.string.wallpapers_space), spaceWallpapers(), s, Modifier.testTag("wallpaper_cards_space")) { choosing = it }
         SettingsGroup {
             Box(Modifier.testTag("wallpaper_zone")) {
                 val zone = s.wallpaperZone?.let { id -> zoneLabel(id) } ?: stringResource(R.string.wallpaper_zone_follow)
                 val spaceInUse = spaceWallpapers().any { it.id == resolveWallpaperId(s.wallpaperId) }
                 XeRow(
-                    stringResource(R.string.wallpaper_zone),
+                    stringResource(R.string.wallpaper_zone), icon = R.drawable.ti_world, iconTint = RowColors.Cyan,
                     subtitle = if (spaceInUse) zone else "$zone · ${stringResource(R.string.wallpaper_zone_space_only)}",
                     onClick = { zones = true },
                 ) {}
             }
-        }
-        SettingsGroup {
             Box(Modifier.testTag("wallpaper_gallery")) {
                 XeRow(
-                    stringResource(R.string.photo_pick),
+                    stringResource(R.string.photo_pick), icon = R.drawable.ti_photo, iconTint = RowColors.Green,
                     subtitle = if (isPhoto(s.wallpaperId)) stringResource(R.string.photo_in_use) else stringResource(R.string.photo_pick_desc),
                     onClick = onPickPhoto,
                 ) {}
             }
-        }
-        SettingsGroup {
             Box(Modifier.testTag("wallpaper_motion")) {
-                XeRow(stringResource(R.string.wallpaper_motion), subtitle = stringResource(R.string.wallpaper_motion_desc), onClick = { update { it.copy(wallpaperMotion = !it.wallpaperMotion) } }) {
+                XeRow(stringResource(R.string.wallpaper_motion), icon = R.drawable.ti_wind, iconTint = RowColors.Blue, subtitle = stringResource(R.string.wallpaper_motion_desc), onClick = { update { it.copy(wallpaperMotion = !it.wallpaperMotion) } }) {
                     GlassSwitch(s.wallpaperMotion, { v -> update { it.copy(wallpaperMotion = v) } })
                 }
             }
@@ -203,32 +206,51 @@ private fun presetName(p: WallpaperPreset): String = when (p.id) {
     else -> p.name
 }
 
-/** A row of large cards, one per wallpaper, under a [title]; the one in use is ringed in the accent. */
+/**
+ * A glass card holding a row of wallpaper cards under its [title]; the one in use is ringed in the accent with a
+ * tick. Cards squish under the finger like the tiles on the main page.
+ */
 @Composable
-private fun WallpaperCards(title: String, presets: List<WallpaperPreset>, s: XeSettings, onPick: (WallpaperPreset) -> Unit) {
+private fun WallpaperCards(title: String, presets: List<WallpaperPreset>, s: XeSettings, modifier: Modifier = Modifier, onPick: (WallpaperPreset) -> Unit) {
     val ctx = LocalContext.current
     val scheme = LocalXeScheme.current
     val chosen = resolveWallpaperId(s.wallpaperId)
-    Text(title, style = XeType.Label, color = scheme.textSecondary, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        presets.forEach { p ->
-            Column(Modifier.weight(1f)) {
-                // a space card shows the sky now, for the wallpaper's time zone
-                val zone = com.xenoorigin.xelauncher.wallpaper.space.wallpaperZone(s)
-                val thumb by produceState<ImageBitmap?>(null, p, s.asciiColor, s.accent, zone) {
-                    value = withContext(Dispatchers.Default) {
-                        runCatching { WallpaperRenderer.render(ctx, p, 270, 585, AsciiTint(s.asciiColor, s.accent.toInt()), java.time.Instant.now(), zone).asImageBitmap() }.getOrNull()
+    SeaGlass(RoundedCornerShape(26.dp), modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).appear(1)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(title, style = XeType.Label, color = scheme.textSecondary, modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                presets.forEach { p ->
+                    Column(Modifier.weight(1f)) {
+                        // a space card shows the sky now, for the wallpaper's time zone
+                        val zone = com.xenoorigin.xelauncher.wallpaper.space.wallpaperZone(s)
+                        val thumb by produceState<ImageBitmap?>(null, p, s.asciiColor, s.accent, zone) {
+                            value = withContext(Dispatchers.Default) {
+                                runCatching { WallpaperRenderer.render(ctx, p, 270, 585, AsciiTint(s.asciiColor, s.accent.toInt()), java.time.Instant.now(), zone).asImageBitmap() }.getOrNull()
+                            }
+                        }
+                        val sel = chosen == p.id
+                        val name = presetName(p)
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        Box(
+                            Modifier.testTag("thumb_${p.id}").fillMaxWidth().aspectRatio(270f / 585f)
+                                .pressSquish(src)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color.White.copy(alpha = .06f))
+                                .border(if (sel) 2.5.dp else .5.dp, if (sel) scheme.accent else Color.White.copy(alpha = .3f), RoundedCornerShape(18.dp))
+                                .clickable(src, indication = null) { com.xenoorigin.xelauncher.sound.XeSound.tap(); onPick(p) },
+                        ) {
+                            thumb?.let { Image(it, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                            if (sel) Box(
+                                Modifier.align(Alignment.BottomEnd).padding(6.dp).size(22.dp).background(scheme.accent, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(painterResource(R.drawable.ti_check), null, Modifier.size(14.dp), tint = com.xenoorigin.xelauncher.design.XeColors.Night) }
+                        }
+                        Text(
+                            name, style = XeType.Label, color = if (sel) scheme.text else scheme.textSecondary, maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 2.dp),
+                        )
                     }
                 }
-                val sel = chosen == p.id
-                val name = presetName(p)
-                Box(
-                    Modifier.testTag("thumb_${p.id}").fillMaxWidth().aspectRatio(270f / 585f).clip(RoundedCornerShape(18.dp))
-                        .background(Color.White.copy(alpha = .06f))
-                        .border(if (sel) 2.5.dp else .5.dp, if (sel) scheme.accent else scheme.text.copy(alpha = .2f), RoundedCornerShape(18.dp))
-                        .clickable { onPick(p) },
-                ) { thumb?.let { Image(it, name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } }
-                Text(name, style = XeType.Label, color = if (sel) scheme.text else scheme.textSecondary, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
             }
         }
     }
