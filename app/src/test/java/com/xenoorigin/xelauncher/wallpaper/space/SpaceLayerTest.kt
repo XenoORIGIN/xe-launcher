@@ -19,6 +19,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.setValue
 
 @RunWith(AndroidJUnit4::class)
@@ -104,5 +105,23 @@ class SpaceLayerTest {
         }
         rule.waitUntil(20_000) { frames.count { it != null } >= 3 }
         assertThat(frames.filterNotNull().first().width).isEqualTo(720)
+    }
+
+    // B (beta1): battery saver stops the motion; the glass must still show the scene Home shows, also after a switch
+    @Test fun stillSpace_handsGlassTheSceneShown_andFollowsASwitch() {
+        val frames = mutableListOf<androidx.compose.ui.graphics.ImageBitmap?>()
+        var scene by androidx.compose.runtime.mutableStateOf(SpaceScene.MOON)
+        rule.setContent {
+            SpaceLayer(scene, bkk, { Offset.Zero }, false, tint, 60, Modifier.size(120.dp, 260.dp), onGlassFrame = { frames += it })
+        }
+        rule.waitUntil(20_000) { frames.lastOrNull() != null }
+        val moon = frames.last()!!
+        rule.runOnIdle { scene = SpaceScene.ORBIT }
+        rule.waitUntil(20_000) { frames.last() != null && frames.last() !== moon }
+        val orbit = frames.last()!!.asAndroidBitmap()
+        val m = moon.asAndroidBitmap()
+        var diff = 0
+        for (y in 0 until orbit.height step 9) for (x in 0 until orbit.width step 9) if (orbit.getPixel(x, y) != m.getPixel(x, y)) diff++
+        assertThat(diff).isGreaterThan(100)
     }
 }

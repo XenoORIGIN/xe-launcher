@@ -53,12 +53,15 @@ class SeaLayerTest {
         assertThat(frames.filterNotNull().first().width).isEqualTo(720)
     }
 
-    @Test fun stillSeaLeavesGlassToTheStillCopy() {
+    // B (beta1): a still sea (motion off, battery saver) hands glass one picture of itself, not the old still copy
+    @Test fun stillSeaHandsGlassOnePictureOfItself() {
         val frames = mutableListOf<androidx.compose.ui.graphics.ImageBitmap?>()
         rule.setContent {
             SeaLayer(SeaScene.DUSK, { Offset.Zero }, false, AsciiTint(AsciiColor.SKY, 0), Modifier.size(120.dp, 260.dp), onGlassFrame = { frames += it })
         }
+        rule.waitUntil(20_000) { frames.lastOrNull() != null }
         rule.waitForIdle(); Thread.sleep(500); rule.waitForIdle()
-        assertThat(frames.filterNotNull()).isEmpty()
+        assertThat(frames.filterNotNull()).hasSize(1)
+        assertThat(frames.last()!!.width).isEqualTo(720)
     }
 }

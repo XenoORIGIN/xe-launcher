@@ -116,12 +116,21 @@ fun SpaceLayer(
             }
         }
         val glassOut by rememberUpdatedState(onGlassFrame)
-        LaunchedEffect(run, layers) {
+        LaunchedEffect(run, layers, tint) {
             val l = layers
-            if (!run || l == null) { glassOut(null); return@LaunchedEffect }
+            if (l == null) { glassOut(null); return@LaunchedEffect }
             val twin = l.twin()
             val gw = 720
             val gh = (gw * l.h / l.w.toFloat()).roundToInt().coerceAtLeast(1)
+            if (!run) {
+                // still (motion off, battery saver): glass gets one picture of exactly this scene, so it never shows
+                // another wallpaper's still copy
+                val one = android.graphics.Bitmap.createBitmap(gw, gh, android.graphics.Bitmap.Config.ARGB_8888)
+                val at = t
+                withContext(Dispatchers.Default) { SpacePainter.drawGlassFrame(one, twin, at, tint) }
+                glassOut(one.asImageBitmap())
+                return@LaunchedEffect
+            }
             val bufs = List(3) { android.graphics.Bitmap.createBitmap(gw, gh, android.graphics.Bitmap.Config.ARGB_8888) }
             var next = 0
             try {

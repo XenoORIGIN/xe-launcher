@@ -356,4 +356,42 @@ class WallpaperControllerTest {
         assertThat(c.refreshSky(bkk("10:02"))).isTrue()
         sc.cancel()
     }
+
+    // B (beta1): Home showed Orbit while glass and the phone's wallpaper showed the Moon. A sky refresh that began with
+    // the old settings (Moon) and finished after the person applied Orbit must not leave the Moon anywhere.
+    @Test fun refreshSkyRacingApply_endsOnTheAppliedWallpaper() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_race-${System.nanoTime()}")
+        settings.update { it.copy(wallpaperId = "space_moon", wallpaperZone = "Asia/Bangkok") }
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        // the first drawing (the refresh) is slow, the second (apply) quick: the refresh would land last
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), {
+            if (calls.getAndIncrement() == 0) Thread.sleep(900) else Thread.sleep(50)
+            90 to 195
+        }, systemWallpaperIsOurs = { true })
+        val refresh = sc.async { c.refreshSky(force = true) }
+        Thread.sleep(150)
+        c.apply(allWallpapers().byId("space_orbit")!!, WallpaperTarget.HOME)
+        refresh.await()
+        assertThat(settings.current().wallpaperId).isEqualTo("space_orbit")
+        assertThat(c.shownId).isEqualTo("space_orbit")
+        assertThat(c.systemIds.last()).isEqualTo("space_orbit")
+        sc.cancel()
+    }
+
+    // a refresh that finds the settings changed while it drew throws its picture away
+    @Test fun refreshSky_dropsAPictureOfAWallpaperNoLongerChosen() = runBlocking<Unit> {
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = SettingsStore(ctx, sc, "wp_drop-${System.nanoTime()}")
+        settings.update { it.copy(wallpaperId = "space_moon", wallpaperZone = "Asia/Bangkok") }
+        val c = WallpaperController(ctx, settings, File(ctx.filesDir, "wp-${System.nanoTime()}"), {
+            // the settings change behind the controller's back (a backup restored, another screen) while it draws
+            runBlocking { settings.update { it.copy(wallpaperId = "sea_night") } }
+            90 to 195
+        }, systemWallpaperIsOurs = { true })
+        c.refreshSky(force = true)
+        assertThat(c.systemIds).doesNotContain("space_moon")
+        assertThat(c.shownId).isNotEqualTo("space_moon")
+        sc.cancel()
+    }
 }

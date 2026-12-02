@@ -63,6 +63,7 @@ class WallpaperController(
     val glassBackdrop: StateFlow<ImageBitmap?> = _glassBackdrop.asStateFlow()
 
     private suspend fun render(p: WallpaperPreset, w: Int, h: Int, at: Instant = Instant.now()): Bitmap {
+        drawing = p.id
         val s = settings.current()
         return WallpaperRenderer.render(
             context, p, w, h, com.xenoorigin.xelauncher.wallpaper.sea.AsciiTint(s.asciiColor, s.accent.toInt()),
@@ -73,6 +74,7 @@ class WallpaperController(
     /** The picture the settings name: the chosen sea, or the saved photo. A photo that's gone becomes the dusk sea. */
     private suspend fun pictureFor(id: String, w: Int, h: Int): Bitmap {
         if (isPhoto(id)) {
+            drawing = id
             val f = File(dir, id.removePrefix(PHOTO_PREFIX))
             BitmapFactory.decodeFile(f.path)?.let { return WallpaperRenderer.centerCrop(it, w, h) }
             settings.update { it.copy(wallpaperId = SEA_DUSK_ID) }
@@ -81,7 +83,24 @@ class WallpaperController(
         return render(allWallpapers().byId(resolveWallpaperId(id))!!, w, h)
     }
 
+    /** Which wallpaper the picture being shown or set is (for tests; null for pictures from outside). */
+    @Volatile private var drawing: String? = null
+
+    /** For tests: the wallpaper last shown on Home and glass. */
+    @Volatile internal var shownId: String? = null
+        private set
+
+    /** For tests: the wallpaper of each change of the phone's wallpaper. */
+    internal val systemIds: MutableList<String?> = java.util.Collections.synchronizedList(mutableListOf())
+
+    /**
+     * One wallpaper change at a time: applying, restoring, recolouring and the sky's refresh all take turns, so a
+     * slow refresh that began with the old wallpaper can never land after a new one was applied.
+     */
+    private val wallLock = kotlinx.coroutines.sync.Mutex()
+
     private fun show(bmp: Bitmap) {
+        shownId = drawing
         _current.value = bmp.asImageBitmap()
         _backdrop.value = runCatching { WallpaperRenderer.backdrop(bmp).asImageBitmap() }.getOrNull()
         _glassBackdrop.value = runCatching { WallpaperRenderer.glassBackdrop(bmp).asImageBitmap() }.getOrNull()
@@ -95,7 +114,7 @@ class WallpaperController(
     /** For tests: where each change of the phone's wallpaper went. */
     internal val setTargets: MutableList<WallpaperTarget> = java.util.Collections.synchronizedList(mutableListOf())
 
-    suspend fun restore() = withContext(Dispatchers.IO) {
+    suspend fun restore() = withContext(Dispatchers.IO) { wallLock.withLock {
         val s = settings.current()
         // The built-in wallpapers got new art (2.3: the sea): redraw the one in use once.
         if (s.wallpaperArtVersion < ART_VERSION) {
@@ -105,19 +124,20 @@ class WallpaperController(
                 val art = pictureFor(s.wallpaperId, w, h)
                 // Never overwrite a wallpaper the person has since set in another app.
                 if (isOurs()) applyBitmap(art, WallpaperTarget.HOME) else { save(art); show(art) }
-                return@withContext
+                return@withLock
             }
         }
         val saved = if (file.exists()) BitmapFactory.decodeFile(file.path) else null
-        if (saved != null) { show(saved); return@withContext }
+        if (saved != null) { show(saved); return@withLock }
         val (w, h) = screenSize()
         val bmp = pictureFor(s.wallpaperId, w, h)
         save(bmp)
         show(bmp)
     }
+    }
 
     /** Draws [preset] and sets it on the phone; Home, lock screen or both. A lock-only wallpaper leaves Home as it is. */
-    suspend fun apply(preset: WallpaperPreset, target: WallpaperTarget) = withContext(Dispatchers.IO) {
+    suspend fun apply(preset: WallpaperPreset, target: WallpaperTarget) = withContext(Dispatchers.IO) { wallLock.withLock {
         val (w, h) = screenSize()
         val now = Instant.now()
         applyBitmap(render(preset, w, h, now), target)
@@ -127,15 +147,17 @@ class WallpaperController(
         } else lockKeepsItsSky()
         if (preset is WallpaperPreset.Space) skyKey = skyKeyFor(now)
         _skyChanged.value++
-        if (target == WallpaperTarget.LOCK) return@withContext
+        if (target == WallpaperTarget.LOCK) return@withLock
         settings.update { it.copy(wallpaperId = preset.id, liveOnHome = true) }
+    }
     }
 
     /** Draws the wallpaper the settings name and sets it on Home (after restoring a backup). */
-    suspend fun applyCurrent() = withContext(Dispatchers.IO) {
+    suspend fun applyCurrent() = withContext(Dispatchers.IO) { wallLock.withLock {
         val (w, h) = screenSize()
         applyBitmap(pictureFor(settings.current().wallpaperId, w, h), WallpaperTarget.HOME)
         settings.update { it.copy(wallpaperArtVersion = ART_VERSION, liveOnHome = true) }
+    }
     }
 
     /**
@@ -147,22 +169,24 @@ class WallpaperController(
         target: WallpaperTarget,
         /** The part of the photo to use (fractions, from [photoCrop]); null = cover the screen from the middle. */
         crop: androidx.compose.ui.geometry.Rect? = null,
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Boolean = withContext(Dispatchers.IO) { wallLock.withLock {
+        drawing = null
         val (w, h) = screenSize()
         // read enough pixels for the zoomed part to stay sharp, but never more than 3x the screen (big photos run out of memory)
         val zoom = crop?.let { 1f / minOf(it.width, it.height).coerceIn(.01f, 1f) }?.coerceAtMost(3f) ?: 1f
-        val src = runCatching { decodeScaled(uri, (w * zoom).toInt(), (h * zoom).toInt()) }.getOrNull() ?: return@withContext false
+        val src = runCatching { decodeScaled(uri, (w * zoom).toInt(), (h * zoom).toInt()) }.getOrNull() ?: return@withLock false
         val bmp = if (crop == null) WallpaperRenderer.centerCrop(src, w, h) else cropTo(src, crop, w, h)
         applyBitmap(bmp, target)
         if (target != WallpaperTarget.HOME) skyLockFile.delete() else lockKeepsItsSky()
         _skyChanged.value++
-        if (target == WallpaperTarget.LOCK) return@withContext true
+        if (target == WallpaperTarget.LOCK) return@withLock true
         val name = "photo_${System.currentTimeMillis()}.jpg"
         dir.mkdirs()
         File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
         dir.listFiles { f -> f.name.startsWith("photo_") && f.name != name }?.forEach { it.delete() }
         settings.update { it.copy(wallpaperId = PHOTO_PREFIX + name, liveOnHome = true, wallpaperArtVersion = ART_VERSION) }
         true
+    }
     }
 
     /** The [crop] part of [src] (fractions), scaled to [w]×[h]. */
@@ -188,13 +212,14 @@ class WallpaperController(
     }
 
     /** Redraws the wallpaper in use (after the ASCII colours or the accent changed), where Xe set it. */
-    suspend fun redraw() = withContext(Dispatchers.IO) {
+    suspend fun redraw() = withContext(Dispatchers.IO) { wallLock.withLock {
         val s = settings.current()
         // A photo has no ASCII to recolour.
-        if (!s.liveOnHome || isPhoto(s.wallpaperId)) return@withContext
+        if (!s.liveOnHome || isPhoto(s.wallpaperId)) return@withLock
         val (w, h) = screenSize()
         val bmp = pictureFor(s.wallpaperId, w, h)
         if (isOurs()) applyBitmap(bmp, WallpaperTarget.HOME) else { save(bmp); show(bmp) }
+    }
     }
 
     /** Applies an already-rendered bitmap (used by Xe Studio and imports). */
@@ -212,6 +237,7 @@ class WallpaperController(
             .onSuccess { id ->
                 systemWallpaperSetCount++
                 setTargets += target
+                systemIds += drawing
                 if (id > 0) runCatching { dir.mkdirs(); (if (target == WallpaperTarget.LOCK) lockIdFile else idFile).writeText(id.toString()) }
             }
     }
@@ -267,10 +293,8 @@ class WallpaperController(
      */
     suspend fun refreshSky(now: Instant = Instant.now(), force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         // one at a time: Home coming back, the job and a zone change can ask together; the sky is drawn once
-        skyLock.withLock { refreshSkyLocked(now, force) }
+        wallLock.withLock { refreshSkyLocked(now, force) }
     }
-
-    private val skyLock = kotlinx.coroutines.sync.Mutex()
 
     private suspend fun refreshSkyLocked(now: Instant, force: Boolean): Boolean {
         val s = settings.current()
@@ -289,6 +313,9 @@ class WallpaperController(
         if (home != null) {
             val both = lockBoth && lock?.id == home.id && homeOurs
             val bmp = render(home, w, h, now)
+            // the settings may have changed while it drew (a restored backup, another screen): then it isn't shown
+            val still = settings.current().let { it.liveOnHome && resolveWallpaperId(it.wallpaperId) == home.id }
+            if (!still) return drew
             if (homeOurs) applyBitmap(bmp, if (both) WallpaperTarget.BOTH else WallpaperTarget.HOME) else { save(bmp); show(bmp) }
             drew = true
             if (both) lock = null
