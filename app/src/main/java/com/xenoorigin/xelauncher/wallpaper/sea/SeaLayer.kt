@@ -139,7 +139,7 @@ fun SeaLayer(
                 val nc = c.nativeCanvas
                 nc.save()
                 nc.translate((size.width - l.w) / 2f, (size.height - l.h) / 2f)
-                SeaPainter.drawFrame(nc, l, now, tint, if (nc.isHardwareAccelerated) motion else null)
+                SeaPainter.drawFrame(nc, l, now, tint, if (nc.isHardwareAccelerated) motion else null, cacheText = true)
                 nc.restore()
             }
         }

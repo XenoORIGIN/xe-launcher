@@ -57,12 +57,20 @@ class SeaLayers internal constructor(
     internal val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.LEFT }
     internal val dst = RectF()
 
+    /** The water's characters as one picture, for the screen at 60 a second (see [SeaPainter.drawFrame]). */
+    internal var water: Bitmap? = null
+    internal var waterT = Float.NaN
+    internal var waterTint: AsciiTint? = null
+    /** For tests: how many times the cached water was drawn again. */
+    internal var waterRedraws = 0
+
     /** The same layers with their own pens, for drawing on another thread at the same time. Never recycle a twin. */
     internal fun twin() = SeaLayers(w, h, scene, unit, dw, dh, horizon, sky, banks, rows, ship, drops, stars, guard)
 
     /** Frees the bitmaps; the layers can't be drawn afterwards. */
     fun recycle() = synchronized(guard) {
         guard.recycled = true
+        water?.recycle(); water = null
         sky?.recycle(); banks.forEach { it.bitmap.recycle() }; rows.forEach { it.bmp.recycle() }; ship?.bmp?.recycle()
     }
 }
@@ -188,10 +196,17 @@ object SeaPainter {
      * Draws the wallpaper at time [t] seconds onto [c], which covers [SeaLayers.w]×[SeaLayers.h] pixels. With
      * [motion] (the screen, Android 13+) the waves and clouds move on the GPU; without it, as painted.
      */
-    fun drawFrame(c: Canvas, l: SeaLayers, t: Float, ascii: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw? = null) {
+    fun drawFrame(
+        c: Canvas, l: SeaLayers, t: Float, ascii: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw? = null,
+        /**
+         * Draw the water's characters from a picture made again about 15 times a second, instead of hundreds of
+         * characters every frame (the screen, at 60 a second; not for twins drawn on other threads).
+         */
+        cacheText: Boolean = false,
+    ) {
         c.save()
         c.scale(l.unit, l.unit)
-        if (l.scene == SeaScene.NIGHT) drawNight(c, l, t, ascii) else drawSea(c, l, t, ascii, motion)
+        if (l.scene == SeaScene.NIGHT) drawNight(c, l, t, ascii, cacheText) else drawSea(c, l, t, ascii, motion, cacheText)
         c.restore()
     }
 
@@ -211,7 +226,7 @@ object SeaPainter {
 
     // ---- frame ----
 
-    private fun drawSea(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw?) {
+    private fun drawSea(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, motion: com.xenoorigin.xelauncher.wallpaper.gpu.MotionDraw?, cacheText: Boolean) {
         val storm = l.scene == SeaScene.STORM
         val pal = if (storm) STORM else DUSK
         // under everything: the open sea, so no row edge ever shows a gap
@@ -243,7 +258,7 @@ object SeaPainter {
         l.fill.shader = LinearGradient(0f, l.dh * .55f, 0f, l.dh, Color.argb(0, 21, 19, 26), Color.argb(140, 21, 19, 26), Shader.TileMode.CLAMP)
         c.drawRect(0f, l.dh * .55f, l.dw, l.dh, l.fill)
         l.fill.shader = null
-        waterText(c, l, t, tint, l.horizon - 4, l.dh, 9f, 22f, .9f * if (storm) .9f else 1f, masked = true)
+        water(c, l, t, tint, l.horizon - 4, l.dh, 9f, 22f, .9f * if (storm) .9f else 1f, masked = true, cacheText)
         if (storm) drawRain(c, l, t, tint, l.dh)
     }
 
@@ -303,6 +318,32 @@ object SeaPainter {
         }
     }
 
+    /** Seconds between two drawings of the cached water (about 15 a second: slow water, easy on the main thread). */
+    private const val WATER_FRAME = 1f / 15f
+
+    /** The water's characters: straight onto [c], or from the cached picture, drawn again when it is due. */
+    private fun water(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, top: Float, bottom: Float, min: Float, max: Float, alpha: Float, masked: Boolean, cacheText: Boolean) {
+        if (!cacheText) { waterText(c, l, t, tint, top, bottom, min, max, alpha, masked); return }
+        val pk = min(l.unit, 2f)
+        val bw = (l.dw * pk).roundToInt().coerceAtLeast(1)
+        val bh = ((bottom - top) * pk).roundToInt().coerceAtLeast(1)
+        var b = l.water
+        if (b == null || b.isRecycled || b.width != bw || b.height != bh) {
+            b?.recycle()
+            b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+            l.water = b; l.waterT = Float.NaN
+        }
+        if (l.waterT.isNaN() || abs(t - l.waterT) >= WATER_FRAME * .98f || l.waterTint != tint) {
+            b.eraseColor(Color.TRANSPARENT)
+            val wc = Canvas(b)
+            wc.scale(pk, pk); wc.translate(0f, -top)
+            waterText(wc, l, t, tint, top, bottom, min, max, alpha, masked)
+            l.waterT = t; l.waterTint = tint; l.waterRedraws++
+        }
+        l.dst.set(0f, top, l.dw, bottom)
+        c.drawBitmap(b, null, l.dst, l.bmp)
+    }
+
     /** Rows of characters that roll like the painted swell: far rows small, near rows large, crests heavier. */
     private fun waterText(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, top: Float, bottom: Float, min: Float, max: Float, alpha: Float, masked: Boolean) {
         val ink = colours(tint, l.scene)
@@ -357,7 +398,7 @@ object SeaPainter {
         return .5f + .38f * sin(x / len * 6.283f - t * lerp(.9f, 1.6f, z) + r * 1.9f) + .12f * sin(x / (len * .37f) + t * 2.1f + r * 3.3f)
     }
 
-    private fun drawNight(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint) {
+    private fun drawNight(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, cacheText: Boolean) {
         val hz = l.horizon
         l.fill.shader = LinearGradient(0f, 0f, 0f, l.dh, intArrayOf(0xFF1E2233.toInt(), 0xFF3A3B52.toInt(), 0xFF141621.toInt()), floatArrayOf(0f, .42f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, l.dw, l.dh, l.fill)
@@ -386,7 +427,7 @@ object SeaPainter {
         l.text.color = rgb(ink.star, .35f)
         var x = 0f
         while (x < l.dw) { c.drawText("_", x, hz - fs * .2f, l.text); x += fs * .62f }
-        waterText(c, l, t, tint, hz, l.dh, fs * .7f, fs * 1.6f, 1f, masked = false)
+        water(c, l, t, tint, hz, l.dh, fs * .7f, fs * 1.6f, 1f, masked = false, cacheText)
     }
 
     // ---- painting (once) ----

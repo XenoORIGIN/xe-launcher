@@ -131,4 +131,49 @@ class SeaPainterTest {
         // the same row of water is inked more where the light falls on it than in the shade
         assertThat(SeaPainter.waterLight(SeaScene.DUSK, .62f, .3f)).isGreaterThan(SeaPainter.waterLight(SeaScene.DUSK, .05f, .3f) + .2f)
     }
+
+    // ---- 3: 60 fps on the main thread without ~1,200 characters a frame ----
+
+    private class CountingCanvas(b: Bitmap) : Canvas(b) {
+        var texts = 0
+        override fun drawText(text: String, x: Float, y: Float, paint: android.graphics.Paint) { texts++; super.drawText(text, x, y, paint) }
+        override fun drawText(text: String, start: Int, end: Int, x: Float, y: Float, paint: android.graphics.Paint) { texts++; super.drawText(text, start, end, x, y, paint) }
+        override fun drawText(text: CharArray, index: Int, count: Int, x: Float, y: Float, paint: android.graphics.Paint) { texts++; super.drawText(text, index, count, x, y, paint) }
+        override fun drawText(text: CharSequence, start: Int, end: Int, x: Float, y: Float, paint: android.graphics.Paint) { texts++; super.drawText(text, start, end, x, y, paint) }
+    }
+
+    /** Characters drawn on the screen's canvas per frame, over one second at 60 frames. */
+    private fun textsPerFrame(scene: SeaScene, cache: Boolean): Double {
+        val l = SeaPainter.layers(ctx, scene, 360, 780)
+        val c = CountingCanvas(Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888))
+        for (i in 0 until 60) SeaPainter.drawFrame(c, l, 10f + i / 60f, tint, null, cacheText = cache)
+        l.recycle()
+        return c.texts / 60.0
+    }
+
+    @Test fun sixtyFps_waterCharactersComeFromACachedLayer() = SeaScene.entries.forEach { s ->
+        val plain = textsPerFrame(s, cache = false)
+        val cached = textsPerFrame(s, cache = true)
+        assertThat(plain).isGreaterThan(500.0) // the water alone is hundreds of characters
+        assertThat(cached).isLessThan(250.0) // rain and stars only; the water is one picture
+    }
+
+    @Test fun cachedWater_isRedrawnAboutFifteenTimesASecond() {
+        val l = SeaPainter.layers(ctx, SeaScene.DUSK, 360, 780)
+        val c = Canvas(Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888))
+        val before = l.waterRedraws
+        for (i in 0 until 60) SeaPainter.drawFrame(c, l, 10f + i / 60f, tint, null, cacheText = true)
+        assertThat(l.waterRedraws - before).isIn(com.google.common.collect.Range.closed(12, 17))
+        l.recycle()
+    }
+
+    @Test fun cachedWater_looksLikeTheWaterDrawnDirectly() {
+        val l = SeaPainter.layers(ctx, SeaScene.DUSK, 360, 780)
+        val a = Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888).also { SeaPainter.drawFrame(Canvas(it), l, 3f, tint, null, cacheText = true) }
+        val b = Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888).also { SeaPainter.drawFrame(Canvas(it), l, 3f, tint) }
+        var far = 0
+        for (y in 300 until 780 step 7) for (x in 0 until 360 step 5) if (Math.abs(luma(a.getPixel(x, y)) - luma(b.getPixel(x, y))) > 60) far++
+        assertThat(far).isLessThan(120)
+        l.recycle()
+    }
 }
