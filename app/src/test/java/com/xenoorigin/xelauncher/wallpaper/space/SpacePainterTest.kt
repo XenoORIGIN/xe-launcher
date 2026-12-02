@@ -143,4 +143,15 @@ class SpacePainterTest {
             File("src/test/screenshots/space_${s.name.lowercase()}.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
+
+    // the phone's still copy never needs the GPU's star layer
+    @Test fun stillPicture_buildsNoGpuStarLayer() {
+        val was = SpacePainter.gpuDefault
+        SpacePainter.gpuDefault = { true }
+        try {
+            val before = SpacePainter.starLayersMade
+            still(SpaceScene.ORBIT, "2026-12-01T05:00:00Z", 120, 260)
+            assertThat(SpacePainter.starLayersMade).isEqualTo(before)
+        } finally { SpacePainter.gpuDefault = was }
+    }
 }

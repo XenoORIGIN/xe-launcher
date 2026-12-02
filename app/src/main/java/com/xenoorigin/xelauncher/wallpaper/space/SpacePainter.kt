@@ -159,7 +159,8 @@ object SpacePainter {
 
     /** A still picture of [scene] at [w]×[h] pixels, for the sky at [at] seen from [zone]. */
     fun still(ctx: Context, scene: SpaceScene, w: Int, h: Int, ascii: AsciiTint, at: Instant, zone: ZoneId): Bitmap {
-        val l = layers(ctx, scene, w, h, at, zone)
+        // a still picture is drawn on the CPU: no GPU star layer
+        val l = layers(ctx, scene, w, h, at, zone, gpu = false)
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         drawFrame(Canvas(out), l, 0f, ascii)
         l.recycle()
@@ -185,7 +186,7 @@ object SpacePainter {
     fun layers(
         ctx: Context, scene: SpaceScene, w: Int, h: Int, at: Instant, zone: ZoneId,
         /** Also paint what the GPU motion needs (the star glyphs). */
-        gpu: Boolean = com.xenoorigin.xelauncher.wallpaper.gpu.MotionShaders.available(),
+        gpu: Boolean = gpuDefault(),
     ): SpaceLayers {
         val unit = min(w, h) / DESIGN
         val dw = w / unit
@@ -333,8 +334,15 @@ object SpacePainter {
 
     // ---- painting (once) ----
 
+    /** Whether layers are painted for GPU motion unless told otherwise (a seam for tests). */
+    internal var gpuDefault: () -> Boolean = { com.xenoorigin.xelauncher.wallpaper.gpu.MotionShaders.available() }
+
+    /** For tests: how many GPU star layers were painted. */
+    @Volatile internal var starLayersMade = 0
+
     /** The stars as white glyphs for the GPU: each one's twinkle phase in red, its pace in green. */
     private fun starGlyphs(dw: Float, dh: Float, pk: Float, s: FloatArray): Bitmap {
+        starLayersMade++
         val b = Bitmap.createBitmap((dw * pk).roundToInt().coerceAtLeast(1), (dh * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(b).apply { scale(pk, pk) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.CENTER }

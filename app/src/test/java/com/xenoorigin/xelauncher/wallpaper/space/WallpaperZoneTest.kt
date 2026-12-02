@@ -3,6 +3,7 @@ package com.xenoorigin.xelauncher.wallpaper.space
 import com.google.common.truth.Truth.assertThat
 import com.xenoorigin.xelauncher.settings.XeSettings
 import org.junit.Test
+import kotlinx.coroutines.flow.toList
 import java.time.Instant
 import java.time.ZoneId
 
@@ -43,5 +44,15 @@ class WallpaperZoneTest {
     @Test fun defaults() {
         assertThat(XeSettings().wallpaperZone).isNull()
         assertThat(XeSettings().wallpaperFps).isEqualTo(60)
+    }
+}
+
+/** Changing the wallpaper time zone redraws the sky at once (the first value is the saved one, not a change). */
+class WallpaperZoneChangeTest {
+    @Test fun onlyRealZoneChangesCount() = kotlinx.coroutines.runBlocking {
+        val seen = zoneChanges(kotlinx.coroutines.flow.flowOf(
+            XeSettings(), XeSettings(wallpaperFps = 30), XeSettings(wallpaperZone = "Asia/Tokyo"), XeSettings(wallpaperZone = "Asia/Tokyo", wallpaperMotion = false), XeSettings(),
+        )).toList()
+        assertThat(seen).containsExactly("Asia/Tokyo", null).inOrder()
     }
 }

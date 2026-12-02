@@ -5,6 +5,9 @@ import com.xenoorigin.xelauncher.wallpaper.ZoneCentres
 import com.xenoorigin.xelauncher.wallpaper.latLonFor
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 
 /** A place on Earth in degrees: north and east are positive. */
 data class GeoPoint(val lat: Double, val lon: Double)
@@ -31,3 +34,7 @@ val WALLPAPER_ZONE_CHOICES: List<String> = run {
     val ref = Instant.parse("2026-01-15T00:00:00Z")
     ZoneCentres.keys.sortedWith(compareBy<String> { ZoneId.of(it).rules.getOffset(ref).totalSeconds }.thenBy { it })
 }
+
+/** The wallpaper time zone each time it is changed (null = back to following the phone); not the saved value at start. */
+fun zoneChanges(settings: kotlinx.coroutines.flow.Flow<XeSettings>): kotlinx.coroutines.flow.Flow<String?> =
+    settings.map { it.wallpaperZone }.distinctUntilChanged().drop(1)
