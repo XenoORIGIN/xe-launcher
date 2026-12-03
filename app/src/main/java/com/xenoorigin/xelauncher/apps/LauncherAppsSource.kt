@@ -69,7 +69,10 @@ class AndroidAppPlatform(private val context: Context) : AppPlatform {
 class LauncherAppsSource(private val context: Context, scope: CoroutineScope) : AppSource {
     private val platform = AndroidAppPlatform(context)
     private val la = context.getSystemService(LauncherApps::class.java)
-    private val catalog = AppCatalog(platform, scope, ownPackage = context.packageName).also { it.start() }
+    private val catalog = AppCatalog(
+        platform, scope, ownPackage = context.packageName,
+        snapshot = FileAppSnapshot(java.io.File(context.filesDir, "apps_snapshot.txt")),
+    ).also { it.start() }
 
     override val apps: StateFlow<List<AppEntry>> = catalog.apps
     override val packageChanges = catalog.packageChanges

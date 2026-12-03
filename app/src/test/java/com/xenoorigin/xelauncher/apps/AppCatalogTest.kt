@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 
 private class FakePlatform : AppPlatform {
@@ -73,5 +74,46 @@ class AppCatalogTest {
         c.start()
         p.pkgListener!!.invoke("x.y", 0)
         assertThat(seen).containsExactly("x.y")
+    }
+}
+
+/**
+ * After Android stopped Xenion (memory, battery saver), Home came back with only the wallpaper until every app's
+ * name had been read again from the system (a second or more on a full phone). The last list is kept on disk and
+ * shown at once; the fresh one replaces it when it is ready.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppCatalogSnapshotTest {
+    private val dir = java.nio.file.Files.createTempDirectory("catalog").toFile()
+
+    @Test fun lastKnownApps_showAtOnce_whileTheSystemIsStillListingThem() = runTest(UnconfinedTestDispatcher()) {
+        val file = java.io.File(dir, "apps.txt")
+        // the list from the last run
+        val first = FakePlatform().apply { activities[0]!! += listOf(raw("a.b", "Alpha"), raw("c.d", "Charlie")) }
+        AppCatalog(first, backgroundScope, UnconfinedTestDispatcher(testScheduler), snapshot = FileAppSnapshot(file)).start()
+        // a fresh start where the system takes its time
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = object : AppPlatform by first {
+            override fun activities(profile: Profile, packageName: String?): List<RawActivity> {
+                kotlinx.coroutines.runBlocking { gate.await() }
+                return first.activities(profile, packageName) + raw("e.f", "Echo")
+            }
+        }
+        val io = kotlinx.coroutines.Dispatchers.IO
+        val c = AppCatalog(slow, backgroundScope, io, snapshot = FileAppSnapshot(file))
+        c.start()
+        val shown = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.withTimeout(5_000) { c.apps.first { it.isNotEmpty() } } }
+        assertThat(shown.map { it.label }).containsExactly("Alpha", "Charlie")
+        gate.complete(Unit)
+        val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.withTimeout(5_000) { c.apps.first { it.size == 3 } } }
+        assertThat(fresh.map { it.label }).containsExactly("Alpha", "Charlie", "Echo")
+    }
+
+    @Test fun anUnreadableSnapshot_isIgnored() = runTest(UnconfinedTestDispatcher()) {
+        val file = java.io.File(dir, "bad.txt").apply { writeText("garbage\n\t\t\nmore") }
+        val p = FakePlatform().apply { activities[0]!! += raw("a.b", "Alpha") }
+        val c = AppCatalog(p, backgroundScope, UnconfinedTestDispatcher(testScheduler), snapshot = FileAppSnapshot(file))
+        c.start()
+        assertThat(c.apps.value.map { it.label }).containsExactly("Alpha")
     }
 }

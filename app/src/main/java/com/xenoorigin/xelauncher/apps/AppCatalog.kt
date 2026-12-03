@@ -18,6 +18,8 @@ class AppCatalog(
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val ownPackage: String? = null,
+    /** The list of the last run, shown until the system has listed the apps again. */
+    private val snapshot: AppSnapshot? = null,
 ) {
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
@@ -32,7 +34,12 @@ class AppCatalog(
             onPackageChanged = { pkg, serial -> scope.launch(io) { refreshPackage(pkg, serial) } },
             onProfilesChanged = { scope.launch(io) { refreshAll() } },
         )
-        scope.launch(io) { refreshAll() }
+        scope.launch(io) {
+            // the last run's list first (a small file), so Home is not empty while every app's name is read again
+            snapshot?.load()?.let { last -> _apps.compareAndSet(emptyList(), last) }
+            refreshAll()
+            snapshot?.save(_apps.value)
+        }
     }
 
     fun stop() { unregister?.invoke(); unregister = null }
@@ -46,6 +53,7 @@ class AppCatalog(
         val fresh = platform.activities(profile, pkg).toEntries(profile)
         _apps.update { cur -> cur.filterNot { it.key.packageName == pkg && it.key.userSerial == serial } + fresh }
         _changes.tryEmit(pkg)
+        snapshot?.save(_apps.value)
     }
 
     private fun List<RawActivity>.toEntries(p: Profile) = filter { it.packageName != ownPackage }.map {
