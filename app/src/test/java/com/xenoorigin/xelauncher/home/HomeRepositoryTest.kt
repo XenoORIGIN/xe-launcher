@@ -46,6 +46,31 @@ class HomeRepositoryTest {
         assertThat(l.pages[1].single().x to l.pages[1].single().y).isEqualTo(0 to 0)
     }
 
+    /**
+     * Apps that let you pick another icon (or rename their start screen) switch which of their activities is the
+     * launcher one. The app was then hidden from Home and the dock, though it is still installed; it now stays,
+     * as the same app's new entry.
+     */
+    @Test fun appWhoseLauncherActivityChanged_staysOnHome() = runBlocking<Unit> {
+        repo.addApp(all[0].key)
+        repo.moveToDock(idOf("A1"), 0)
+        repo.addApp(all[1].key)
+        val renamed = all[0].copy(key = AppKey(all[0].key.packageName, "p.A1.IconAlias", 0))
+        val moved = all[1].copy(key = AppKey(all[1].key.packageName, "p.A2.Launcher2", 0))
+        apps.value = listOf(renamed, moved) + all.drop(2)
+        val l = layout()
+        assertThat(l.dock.map { (it as AppCell).app }).containsExactly(renamed)
+        assertThat(l.pages[0].map { (it as AppCell).app }).containsExactly(moved)
+    }
+
+    /** A clone (another profile) of the same package is a different app: it never stands in for the original. */
+    @Test fun missingApp_isNotReplacedByItsCloneInAnotherProfile() = runBlocking<Unit> {
+        repo.addApp(all[0].key)
+        val clone = all[0].copy(key = AppKey(all[0].key.packageName, "p.A1.Other", 95), isClone = true)
+        apps.value = listOf(clone) + all.drop(1)
+        assertThat(layout().pages[0]).isEmpty()
+    }
+
     @Test fun addApp_alreadyOnHome_returnsFalse() = runBlocking<Unit> {
         assertThat(repo.addApp(all[0].key)).isTrue()
         assertThat(repo.addApp(all[0].key)).isFalse()

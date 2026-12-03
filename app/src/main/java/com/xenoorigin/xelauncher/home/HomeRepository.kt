@@ -34,12 +34,18 @@ class HomeRepository(
     /** Current layout. Items whose app isn't (yet) known are hidden, never deleted here. */
     val layout: Flow<HomeLayout> = combine(dao.observe(), dao.observeFolders(), apps) { items, folders, all ->
         val byKey = all.associateBy { it.key.encode() }
+        // An app that switched its launcher activity (a new icon picked inside it) keeps its place: the same
+        // package in the same profile stands in, unless that entry is already on Home under its own key.
+        val placed = items.mapNotNullTo(HashSet()) { it.appKey }
+        val byPackage = all.filter { it.key.encode() !in placed }.groupBy { it.key.packageName to it.key.userSerial }
+        fun appOf(appKey: String?): AppEntry? = byKey[appKey]
+            ?: appKey?.let(AppKey::decode)?.let { k -> byPackage[k.packageName to k.userSerial]?.firstOrNull() }
         val folderNames = folders.associate { it.id to it.name }
         fun cellOf(i: HomeItemEntity): HomeCell? = when (i.type) {
-            APP -> byKey[i.appKey]?.let { AppCell(i.id, i.x, i.y, it) }
+            APP -> appOf(i.appKey)?.let { AppCell(i.id, i.x, i.y, it) }
             FOLDER -> {
                 val members = items.filter { it.container == C_FOLDER && it.folderId == i.folderId }.sortedBy { it.position }
-                    .mapNotNull { byKey[it.appKey] }
+                    .mapNotNull { appOf(it.appKey) }
                 when {
                     members.isEmpty() -> null
                     else -> FolderCell(i.id, i.x, i.y, i.folderId!!, folderNames[i.folderId] ?: "", members)
@@ -222,7 +228,11 @@ class HomeRepository(
 
     /** Removes the item showing [key] (used after uninstall or "remove from Home"). */
     suspend fun removeApp(key: AppKey) {
-        dao.all().filter { it.appKey == key.encode() }.forEach { remove(it.id) }
+        val items = dao.all().filter { it.type == APP }
+        val exact = items.filter { it.appKey == key.encode() }
+        // shown through its package (its launcher activity changed since it was placed)
+        val samePackage = { i: HomeItemEntity -> AppKey.decode(i.appKey ?: "")?.let { it.packageName == key.packageName && it.userSerial == key.userSerial } == true }
+        exact.ifEmpty { items.filter(samePackage) }.forEach { remove(it.id) }
     }
 
     /** A folder with one app left becomes that app, in the folder's place. */
