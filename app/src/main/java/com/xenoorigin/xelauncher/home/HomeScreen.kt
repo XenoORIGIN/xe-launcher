@@ -440,13 +440,18 @@ private fun Dock(
     val lift = remember { androidx.compose.animation.core.Animatable(0f) }
     var rowWidth by remember { mutableStateOf(1f) }
     val liquid = look.liquidDock && !editMode
+    // Read inside the gesture: the touch handler itself stays put when edit mode starts. Taking it off the Row
+    // mid-touch (holding a dock app turns edit mode on) cut the icon underneath off from that same touch, so the
+    // app could not be dragged and its menu stayed open.
+    val liquidNow by androidx.compose.runtime.rememberUpdatedState(liquid)
     com.xenoorigin.xelauncher.design.LiquidSurface(RoundedCornerShape(36.dp), modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp).height(look.iconSize.dp + 30.dp)) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 10.dp).testTag("dock")
                 .onGloballyPositioned { rowWidth = it.size.width.toFloat().coerceAtLeast(1f) }
-                .then(if (!liquid) Modifier else Modifier.pointerInput(cells) {
+                .pointerInput(cells) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        if (!liquidNow) return@awaitEachGesture
                         var active = false
                         var x = down.position.x
                         while (true) {
@@ -461,6 +466,8 @@ private fun Dock(
                                 break
                             }
                             x = c.position.x
+                            // edit mode began during this touch (a hold): the icon underneath takes it from here
+                            if (!liquidNow) { if (active) fingerX = null; break }
                             val d = c.position - down.position
                             if (!active && kotlin.math.abs(d.x) > viewConfiguration.touchSlop && kotlin.math.abs(d.x) > kotlin.math.abs(d.y)) {
                                 active = true
@@ -471,7 +478,7 @@ private fun Dock(
                         }
                         scope.launch { lift.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = .55f, stiffness = 380f)) }
                     }
-                }),
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             (0 until look.dockSize).forEach { slot ->
