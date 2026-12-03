@@ -425,4 +425,14 @@
     <string name="news_channel">News</string>
     <string name="news_notif_many">%1$d new posts from Xenion</string>
     <string name="news_notif_many_text">Tap to read them</string>
+    <string name="news">News</string>
+    <string name="news_row_desc">Posts about new Xenion versions</string>
+    <string name="news_unread">%1$d unread</string>
+    <string name="news_empty">No news yet. New posts show up here.</string>
+    <string name="news_notify">News notifications</string>
+    <string name="news_notify_desc">A notification when there\'s a new post</string>
+    <string name="news_play">Play clip</string>
+    <string name="news_clip_error">Can\'t play the clip</string>
+    <string name="news_gone">This post is no longer available</string>
+    <string name="news_open">Open link</string>
 </resources>

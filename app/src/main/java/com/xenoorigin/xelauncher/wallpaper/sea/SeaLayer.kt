@@ -64,7 +64,8 @@ fun SeaLayer(
         val layers by produceState<SeaLayers?>(null, scene, w, h) {
             val made = withContext(Dispatchers.Default) { runCatching { SeaPainter.layers(ctx, scene, w, h) }.getOrNull() }
             value = made
-            awaitDispose { made?.recycle() }
+            // the old sea is no longer shown before its bitmaps are freed (the new one may take a moment)
+            awaitDispose { value = null; made?.recycle() }
         }
         var t by remember { mutableFloatStateOf(0f) }
         val frame by rememberUpdatedState(onFrame)
@@ -107,6 +108,7 @@ fun SeaLayer(
         }
         Canvas(Modifier.fillMaxSize().graphicsLayer { val p = parallaxPx(); translationX = p.x; translationY = p.y }) {
             val l = layers ?: return@Canvas
+            if (l.guard.recycled) return@Canvas
             val now = t
             drawIntoCanvas { c ->
                 val nc = c.nativeCanvas

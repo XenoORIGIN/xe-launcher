@@ -64,6 +64,9 @@ class AppGraph(val context: Context) {
     val newsStore = com.xenoorigin.xelauncher.news.NewsStore(settings, File(context.filesDir, "news_feed.json"))
     val news = com.xenoorigin.xelauncher.news.NewsNotifier(settings, newsStore, post = com.xenoorigin.xelauncher.news.NewsNotifier.systemPoster(context))
 
+    /** A settings page asked for from outside (a News notification): XeApp opens it and clears this. */
+    val openRequest = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     /** Fires when the Home button is pressed while Xe is already in front. */
     val homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val crashes = com.xenoorigin.xelauncher.bugs.CrashStore(File(context.filesDir, "crashes"))

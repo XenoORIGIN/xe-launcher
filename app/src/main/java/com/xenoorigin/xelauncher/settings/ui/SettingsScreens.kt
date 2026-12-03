@@ -101,6 +101,7 @@ private val PageEntries = listOf(
     SettingsEntry(R.string.search_page, R.drawable.ti_search, RowColors.Cyan, "pages/search", "search calculator web keyboard ค้นหา เครื่องคิดเลข เว็บ คีย์บอร์ด", R.string.search_page_desc),
 )
 private val HelpEntries = listOf(
+    SettingsEntry(R.string.news, R.drawable.ti_news, RowColors.Orange, "news", "news post clip video announcement ข่าว คลิป วิดีโอ ประกาศ", R.string.news_row_desc),
     SettingsEntry(R.string.bug_report, R.drawable.ti_bug, RowColors.Red, "bugs", "bug report problem crash บั๊ก แจ้งปัญหา", R.string.bug_report_row_desc),
     SettingsEntry(R.string.about, R.drawable.ti_info_circle, RowColors.Grey, "about", "about version update เกี่ยวกับ เวอร์ชัน อัปเดต"),
 )
@@ -110,7 +111,7 @@ private fun EntryRow(e: SettingsEntry, push: (String) -> Unit) =
     NavRow(stringResource(e.title), e.icon, e.tint, subtitle = e.subtitle?.let { stringResource(it) }) { push(e.route) }
 
 @Composable
-fun SettingsRoot(s: XeSettings, push: (String) -> Unit, onClose: () -> Unit, newVersion: String? = null, update: Update = {}) {
+fun SettingsRoot(s: XeSettings, push: (String) -> Unit, onClose: () -> Unit, newVersion: String? = null, update: Update = {}, newsUnread: Int = 0) {
     var query by remember { mutableStateOf("") }
     SettingsPage(stringResource(R.string.settings), onBack = onClose) {
         SettingsSearchField(query) { query = it }
@@ -141,7 +142,16 @@ fun SettingsRoot(s: XeSettings, push: (String) -> Unit, onClose: () -> Unit, new
         }
         SettingsGroup(stringResource(R.string.pages)) { PageEntries.forEach { EntryRow(it, push) } }
         SettingsGroup {
-            HelpEntries.forEach { EntryRow(it, push) }
+            HelpEntries.forEach { e ->
+                if (e.route == "news") XeRow(
+                    stringResource(e.title), Modifier.testTag("settings_news"), icon = e.icon, iconTint = e.tint,
+                    subtitle = if (newsUnread > 0) stringResource(R.string.news_unread, newsUnread) else stringResource(R.string.news_row_desc),
+                    onClick = { push(e.route) },
+                ) {
+                    if (newsUnread > 0) Box(Modifier.padding(end = 8.dp).size(10.dp).background(LocalXeScheme.current.accent, androidx.compose.foundation.shape.CircleShape).testTag("news_unread_dot"))
+                    Icon(painterResource(R.drawable.ti_chevron_right), null, Modifier.size(20.dp), tint = LocalXeScheme.current.textSecondary)
+                } else EntryRow(e, push)
+            }
             if (s.devMode) NavRow(stringResource(R.string.developer), R.drawable.ti_bug, RowColors.Grey) { push("developer") }
         }
     }
