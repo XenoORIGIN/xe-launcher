@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Xenion · News admin</title>
+<link rel="icon" href="../assets/favicon.png">
+<style>
+@font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(../assets/fonts/anuphan-thai-400-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(../assets/fonts/anuphan-thai-600-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(../assets/fonts/anuphan-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(../assets/fonts/anuphan-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(../assets/fonts/trirong-thai-500-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(../assets/fonts/trirong-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+:root{--bg:#0d0e13;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--ink:#efeadf;--dim:#a3a2ab;--accent:#9db4c8;--good:#5fd38d;--bad:#ff7a70}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg) radial-gradient(120% 900px at 20% 0%,#24273a,var(--bg)) no-repeat;min-height:100%;color:var(--ink);font:15px/1.45 Anuphan,system-ui,sans-serif}
+body{margin:0 auto;max-width:560px;padding:18px 14px 80px}
+h1{font-size:26px;margin:6px 4px 2px}
+h2{font-size:17px;margin:0 0 10px}
+.muted{color:var(--dim);font-size:13px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:14px 0;backdrop-filter:blur(18px)}
+label{display:block;font-size:13px;color:var(--dim);margin:10px 2px 4px}
+input[type=text],input[type=url],input[type=password],textarea{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;padding:11px 12px}
+textarea{min-height:96px;resize:vertical}
+input[type=file]{width:100%;color:var(--dim);font:inherit;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:rgba(255,255,255,.12);color:var(--ink);border-radius:999px;padding:11px 18px;cursor:pointer}
+button.primary{background:var(--ink);color:#15161c;width:100%;margin-top:14px;padding:14px}
+button.small{padding:7px 12px;font-size:13px}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.switch{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;color:var(--ink)}
+.switch input{width:22px;height:22px;accent-color:var(--accent)}
+.status{min-height:22px;margin:10px 2px 0;font-size:14px;color:var(--dim)}
+.status.good{color:var(--good)} .status.bad{color:var(--bad)}
+.post{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.post:first-child{border-top:0}
+.thumb{width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.08) center/cover;flex:none}
+.post-text{flex:1;min-width:0}
+.post-text b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post-text small{color:var(--dim)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--ink);color:#15161c}
+.notif{background:#202128;border-radius:20px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.notif.muted-box{opacity:.45}
+.notif .app{font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.notif .app img{width:16px;height:16px;border-radius:4px}
+.notif b{display:block;margin-top:4px}
+.notif p{margin:2px 0 0;color:#cfcdd5;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notif .pic{margin-top:10px;height:150px;border-radius:12px;background:center/cover}
+.phone{margin-top:14px;background:#0a0a0d;border-radius:28px;padding:16px;border:1px solid var(--line)}
+.phone .media{aspect-ratio:16/9;border-radius:18px;background:#000 center/cover;display:grid;place-items:center}
+.phone .play{width:56px;height:56px;border-radius:50%;background:rgba(40,40,48,.75);border:1px solid var(--line);display:grid;place-items:center;font-size:22px}
+.phone h3{font-family:Trirong,Georgia,serif;font-weight:500;font-size:22px;margin:14px 2px 2px}
+.phone .date{color:var(--dim);font-size:13px;margin:0 2px}
+.phone .body{white-space:pre-wrap;margin:10px 2px}
+.phone .link{display:block;text-align:center;border:1px solid var(--line);border-radius:999px;padding:12px;font-weight:600;background:rgba(255,255,255,.07)}
+code{background:rgba(255,255,255,.1);padding:1px 5px;border-radius:6px}
+ol{padding-left:20px;margin:6px 0;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<h1>ข่าว Xenion</h1>
+<p class="muted">News admin · หน้านี้ไม่มีลิงก์จากเว็บ และค้นหาไม่เจอ</p>
+
+<section class="card" id="token-box" hidden>
+  <h2>ใส่โทเคน GitHub · GitHub token</h2>
+  <ol>
+    <li>github.com → Settings → Developer settings → Fine-grained tokens → Generate</li>
+    <li>Repository access: only <code>XenoORIGIN/xe-launcher</code></li>
+    <li>Permissions → Contents: <b>Read and write</b></li>
+  </ol>
+  <label for="token">โทเคน (เก็บไว้ในเบราว์เซอร์นี้เท่านั้น · kept only in this browser)</label>
+  <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+  <button id="token-save" class="primary" type="button">บันทึกโทเคน · Save</button>
+</section>
+
+<section class="card" id="token-saved" hidden>
+  <div class="row"><span style="flex:1">มีโทเคนแล้ว ✓ · Token saved in this browser</span><button id="token-forget" class="small danger" type="button">ลืมโทเคน · Forget</button></div>
+</section>
+
+<div id="editor" hidden>
+  <section class="card" id="editor-form">
+    <h2 id="form-title">ข่าวใหม่ · New post</h2>
+    <div class="two">
+      <div><label for="title-th">หัวข้อ (ไทย)</label><input id="title-th" type="text"></div>
+      <div><label for="title-en">Title (English)</label><input id="title-en" type="text"></div>
+    </div>
+    <label for="body-th">เนื้อหา (ไทย)</label><textarea id="body-th"></textarea>
+    <label for="body-en">Text (English)</label><textarea id="body-en"></textarea>
+    <label for="cover">รูปปก (ย่อเหลือ ≤ 1080 px ให้เอง) · Cover</label><input id="cover" type="file" accept="image/*">
+    <label for="clip">คลิป mp4 ไม่เกิน 50 MB · Clip</label><input id="clip" type="file" accept="video/mp4">
+    <label for="link-url">ลิงก์ปุ่ม (ไม่ใส่ก็ได้) · Button link</label><input id="link-url" type="url" placeholder="https://…">
+    <div class="two">
+      <div><label for="label-th">ชื่อปุ่ม (ไทย)</label><input id="label-th" type="text" placeholder="ดาวน์โหลด"></div>
+      <div><label for="label-en">Button label</label><input id="label-en" type="text" placeholder="Get it"></div>
+    </div>
+    <label class="switch"><input id="notify" type="checkbox" checked> ส่งการแจ้งเตือน · Send a notification</label>
+    <button id="publish" class="primary" type="button">เผยแพร่ · Publish</button>
+    <button id="cancel-edit" class="small" type="button" hidden style="margin-top:8px">ยกเลิกการแก้ไข · Cancel edit</button>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>ตัวอย่างบนมือถือ · Preview</h2>
+    <div class="tabs"><button type="button" data-lang="th">ไทย</button><button type="button" data-lang="en">English</button></div>
+    <div class="notif" id="pv-notif">
+      <div class="app"><img src="../assets/icon.png" alt=""> Xenion · ตอนนี้</div>
+      <b id="pv-n-title"></b>
+      <p id="pv-n-text"></p>
+      <div class="pic" id="pv-n-pic" hidden></div>
+    </div>
+    <p class="muted" id="pv-notif-off" hidden style="margin-top:6px">ไม่ส่งการแจ้งเตือน ข่าวนี้จะอยู่ในหน้าข่าวเท่านั้น</p>
+    <div class="phone">
+      <div class="media" id="pv-media" hidden><div class="play" id="pv-play" hidden>▶</div></div>
+      <h3 id="pv-title"></h3>
+      <p class="date" id="pv-date"></p>
+      <p class="body" id="pv-body"></p>
+      <span class="link" id="pv-link" hidden></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>ข่าวทั้งหมด · Posts</h2>
+    <div id="posts"></div>
+  </section>
+</div>
+
+<script type="module">
+import { initAdmin } from './admin.js';
+initAdmin(window.XENION_ADMIN_TEST || {});
+</script>
+</body>
+</html>
