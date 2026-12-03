@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Xenion · News admin</title>
-<link rel="icon" href="../assets/favicon.png">
+<link rel="icon" href="assets/favicon.png">
 <style>
-@font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(../assets/fonts/anuphan-thai-400-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
-@font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(../assets/fonts/anuphan-thai-600-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
-@font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(../assets/fonts/anuphan-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(../assets/fonts/anuphan-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(../assets/fonts/trirong-thai-500-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
-@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(../assets/fonts/trirong-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(assets/fonts/anuphan-thai-400-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(assets/fonts/anuphan-thai-600-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(assets/fonts/anuphan-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(assets/fonts/anuphan-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(assets/fonts/trirong-thai-500-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Trirong;font-weight:500;font-display:swap;src:url(assets/fonts/trirong-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
 :root{--bg:#0d0e13;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--ink:#efeadf;--dim:#a3a2ab;--accent:#9db4c8;--good:#5fd38d;--bad:#ff7a70}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -72,17 +72,20 @@ ol{padding-left:20px;margin:6px 0;color:var(--dim);font-size:13px}
 <section class="card" id="token-box" hidden>
   <h2>ใส่โทเคน GitHub · GitHub token</h2>
   <ol>
-    <li>github.com → Settings → Developer settings → Fine-grained tokens → Generate</li>
-    <li>Repository access: only <code>XenoORIGIN/xe-launcher</code></li>
-    <li>Permissions → Contents: <b>Read and write</b></li>
+    <li>github.com → Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token</li>
+    <li>Expiration: ตั้งวันหมดอายุ (เช่น 90 วัน) · set an expiry</li>
+    <li>Repository access: <b>Only select repositories</b> → <code>XenoORIGIN/xenion-news</code> เท่านั้น</li>
+    <li>Permissions → Contents: <b>Read and write</b> (ไม่ต้องให้สิทธิ์อื่น · nothing else)</li>
   </ol>
-  <label for="token">โทเคน (เก็บไว้ในเบราว์เซอร์นี้เท่านั้น · kept only in this browser)</label>
+  <label for="token">โทเคน · Token</label>
   <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
-  <button id="token-save" class="primary" type="button">บันทึกโทเคน · Save</button>
+  <label class="switch"><input id="token-remember" type="checkbox"> จำไว้ในมือถือนี้ · Remember on this phone</label>
+  <p class="muted" style="margin-top:6px">ถ้าไม่ติ๊ก โทเคนจะหายเมื่อปิดแท็บ โทเคนอยู่ในเบราว์เซอร์นี้เท่านั้น ไม่ถูกส่งไปไหนนอกจาก GitHub</p>
+  <button id="token-save" class="primary" type="button">ใช้โทเคนนี้ · Use this token</button>
 </section>
 
 <section class="card" id="token-saved" hidden>
-  <div class="row"><span style="flex:1">มีโทเคนแล้ว ✓ · Token saved in this browser</span><button id="token-forget" class="small danger" type="button">ลืมโทเคน · Forget</button></div>
+  <div class="row"><span style="flex:1">มีโทเคนแล้ว ✓ <small class="muted" id="token-where"></small></span><button id="token-forget" class="small danger" type="button">ลืมโทเคน · Forget</button></div>
 </section>
 
 <div id="editor" hidden>
@@ -95,7 +98,7 @@ ol{padding-left:20px;margin:6px 0;color:var(--dim);font-size:13px}
     <label for="body-th">เนื้อหา (ไทย)</label><textarea id="body-th"></textarea>
     <label for="body-en">Text (English)</label><textarea id="body-en"></textarea>
     <label for="cover">รูปปก (ย่อเหลือ ≤ 1080 px ให้เอง) · Cover</label><input id="cover" type="file" accept="image/*">
-    <label for="clip">คลิป mp4 ไม่เกิน 50 MB · Clip</label><input id="clip" type="file" accept="video/mp4">
+    <label for="clip">คลิป mp4 ไม่เกิน 15 MB · Clip</label><input id="clip" type="file" accept="video/mp4">
     <label for="link-url">ลิงก์ปุ่ม (ไม่ใส่ก็ได้) · Button link</label><input id="link-url" type="url" placeholder="https://…">
     <div class="two">
       <div><label for="label-th">ชื่อปุ่ม (ไทย)</label><input id="label-th" type="text" placeholder="ดาวน์โหลด"></div>
@@ -111,7 +114,7 @@ ol{padding-left:20px;margin:6px 0;color:var(--dim);font-size:13px}
     <h2>ตัวอย่างบนมือถือ · Preview</h2>
     <div class="tabs"><button type="button" data-lang="th">ไทย</button><button type="button" data-lang="en">English</button></div>
     <div class="notif" id="pv-notif">
-      <div class="app"><img src="../assets/icon.png" alt=""> Xenion · ตอนนี้</div>
+      <div class="app"><img src="assets/icon.png" alt=""> Xenion · ตอนนี้</div>
       <b id="pv-n-title"></b>
       <p id="pv-n-text"></p>
       <div class="pic" id="pv-n-pic" hidden></div>

@@ -1,12 +1,19 @@
-// Xenion news admin: posts news to website/news/ in the GitHub repo with the owner's own token.
+// Xenion news admin: posts news to the news repo with the owner's own token.
 // The publishing logic (publish, remove, makeId) has no DOM and is tested by admin.test.mjs in node.
 
-export const REPO = 'XenoORIGIN/xe-launcher';
-export const BRANCH = 'main';
-export const DIR = 'website/news';
-export const LIVE_FEED = 'https://xenoorigin.github.io/xe-launcher/news/feed.json';
-export const SITE_NEWS = 'https://xenoorigin.github.io/xe-launcher/news/';
-export const MAX_CLIP = 50 * 1024 * 1024;
+/**
+ * Where the news lives. Moving the news to another repo or folder is a change here only (and NewsFeed.BASE in
+ * the app). `path` is the folder inside the repo ('' = the repo root); `site` is where GitHub Pages serves it.
+ */
+export const CONFIG = {
+  owner: 'XenoORIGIN',
+  repo: 'xenion-news',
+  branch: 'main',
+  path: '',
+  site: 'https://xenoorigin.github.io/xenion-news/',
+};
+export const LIVE_FEED = CONFIG.site + 'feed.json';
+export const MAX_CLIP = 15 * 1024 * 1024;
 export const MAX_ITEMS = 30;
 const TOKEN_KEY = 'xenion-news-token';
 
@@ -70,7 +77,7 @@ async function putFile(api, path, base64, message) {
 export async function publish(api, item, files = {}, { now = new Date(), onStep = () => {} } = {}) {
   const title = clean(item.title);
   if (blank(title.en) && blank(title.th)) throw new Error('A title (English or Thai) is needed.');
-  if (files.clip && files.clip.size > MAX_CLIP) throw new Error('The clip is over 50 MB. Make it shorter or smaller.');
+  if (files.clip && files.clip.size > MAX_CLIP) throw new Error('The clip is over 15 MB. Make it shorter or smaller.');
   let id = item.id;
   if (!id) {
     const { feed } = await readFeed(api);
@@ -86,22 +93,40 @@ export async function publish(api, item, files = {}, { now = new Date(), onStep 
     ...(item.link && !blank(item.link.url) ? { link: { url: item.link.url.trim(), label: clean(item.link.label) } } : {}),
     notify: item.notify !== false,
   };
+  // A new name for every upload: phones cache pictures by URL, so an edited cover must not reuse the old one.
+  const stamp = now.getTime().toString(36);
+  const before = item.id ? (await readFeed(api)).feed.items.find((i) => i.id === id) : null;
+  const replaced = [];
   if (files.cover) {
     onStep('cover');
-    saved.cover = `media/${id}-cover.jpg`;
+    saved.cover = `media/${id}-cover-${stamp}.jpg`;
     await putFile(api, saved.cover, files.cover.base64, `news: cover for ${id}`);
+    if (before && before.cover && before.cover !== saved.cover) replaced.push(before.cover);
   }
   if (files.clip) {
     onStep('clip');
-    saved.clip = `media/${id}-clip.mp4`;
+    saved.clip = `media/${id}-clip-${stamp}.mp4`;
     await putFile(api, saved.clip, files.clip.base64, `news: clip for ${id}`);
+    if (before && before.clip && before.clip !== saved.clip) replaced.push(before.clip);
   }
   onStep('feed');
+  let dropped = [];
   await updateFeed(api, `news: ${item.id ? 'edit' : 'post'} ${id}`, (items) => {
-    const rest = items.filter((i) => i.id !== id);
-    return [saved, ...rest].sort(newestFirst).slice(0, MAX_ITEMS);
+    const all = [saved, ...items.filter((i) => i.id !== id)].sort(newestFirst);
+    dropped = all.slice(MAX_ITEMS);
+    return all.slice(0, MAX_ITEMS);
   });
+  // The feed no longer points at these, so they can go (posts past the newest 30, and replaced media).
+  await deleteMedia(api, [...replaced, ...dropped.flatMap((i) => [i.cover, i.clip])], `news: tidy media after ${id}`);
   return saved;
+}
+
+async function deleteMedia(api, paths, message) {
+  for (const path of paths) {
+    if (!path || !path.startsWith('media/')) continue;
+    const f = await api.get(path);
+    if (f) await api.del(path, f.sha, message);
+  }
 }
 
 /** Takes a post out of the feed, then deletes its cover and clip. */
@@ -111,19 +136,16 @@ export async function remove(api, id) {
     gone = items.find((i) => i.id === id) || null;
     return items.filter((i) => i.id !== id);
   });
-  for (const path of [gone && gone.cover, gone && gone.clip]) {
-    if (!path || !path.startsWith('media/')) continue;
-    const f = await api.get(path);
-    if (f) await api.del(path, f.sha, `news: delete media of ${id}`);
-  }
+  if (gone) await deleteMedia(api, [gone.cover, gone.clip], `news: delete media of ${id}`);
   return gone;
 }
 
 // ---------- GitHub contents API ----------
 
-/** The contents API for website/news/ on main, with the owner's token. Paths are relative to website/news/. */
-export function githubApi(token, fetchFn = (...a) => fetch(...a)) {
-  const url = (path) => `https://api.github.com/repos/${REPO}/contents/${DIR}/${path}`;
+/** The contents API for the news folder of CONFIG's repo, with the owner's token. Paths are relative to that folder. */
+export function githubApi(token, fetchFn = (...a) => fetch(...a), config = CONFIG) {
+  const dir = config.path ? config.path.replace(/^\/+|\/+$/g, '') + '/' : '';
+  const url = (path) => `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${dir}${path}`;
   const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   async function fail(res) {
     let msg = res.statusText;
@@ -134,7 +156,7 @@ export function githubApi(token, fetchFn = (...a) => fetch(...a)) {
   }
   return {
     async get(path) {
-      const res = await fetchFn(`${url(path)}?ref=${BRANCH}&t=${Date.now()}`, { headers, cache: 'no-store' });
+      const res = await fetchFn(`${url(path)}?ref=${encodeURIComponent(config.branch)}&t=${Date.now()}`, { headers, cache: 'no-store' });
       if (res.status === 404) return null;
       if (!res.ok) await fail(res);
       const j = await res.json();
@@ -146,15 +168,31 @@ export function githubApi(token, fetchFn = (...a) => fetch(...a)) {
       return { content, sha: j.sha };
     },
     async put(path, base64, sha, message) {
-      const body = { message, content: base64, branch: BRANCH };
-      if (sha) body.sha = sha;
-      const res = await fetchFn(url(path), { method: 'PUT', headers, body: JSON.stringify(body) });
+      // Built as one string around the (possibly 20 MB) base64, so it isn't copied again by JSON.stringify.
+      const body = `{"message":${JSON.stringify(message)},"branch":${JSON.stringify(config.branch)}${sha ? `,"sha":${JSON.stringify(sha)}` : ''},"content":"${base64}"}`;
+      const res = await fetchFn(url(path), { method: 'PUT', headers, body });
       if (!res.ok) await fail(res);
     },
     async del(path, sha, message) {
-      const res = await fetchFn(url(path), { method: 'DELETE', headers, body: JSON.stringify({ message, sha, branch: BRANCH }) });
+      const res = await fetchFn(url(path), { method: 'DELETE', headers, body: JSON.stringify({ message, sha, branch: config.branch }) });
       if (!res.ok) await fail(res);
     },
+  };
+}
+
+/**
+ * Where the token is kept: for this visit only (sessionStorage) unless the person ticks
+ * "remember on this phone" (localStorage).
+ */
+export function tokenStore(session, local) {
+  return {
+    get: () => session.getItem(TOKEN_KEY) || local.getItem(TOKEN_KEY) || '',
+    remembered: () => !!local.getItem(TOKEN_KEY),
+    set(token, remember) {
+      session.removeItem(TOKEN_KEY); local.removeItem(TOKEN_KEY);
+      (remember ? local : session).setItem(TOKEN_KEY, token);
+    },
+    forget() { session.removeItem(TOKEN_KEY); local.removeItem(TOKEN_KEY); },
   };
 }
 
@@ -187,10 +225,11 @@ export async function shrinkCover(file, max = 1080) {
 
 // ---------- the page ----------
 
-export function initAdmin({ api: makeApi = githubApi, liveFeed = LIVE_FEED, mediaBase = SITE_NEWS } = {}) {
+export function initAdmin({ api: makeApi = githubApi, liveFeed = LIVE_FEED, mediaBase = CONFIG.site } = {}) {
   const $ = (id) => document.getElementById(id);
   const state = { items: [], editing: null, cover: null, clip: null, lang: 'th' };
-  const token = () => localStorage.getItem(TOKEN_KEY) || '';
+  const tokens = tokenStore(sessionStorage, localStorage);
+  const token = () => tokens.get();
   const api = () => makeApi(token());
   const say = (text, kind = '') => { const s = $('status'); s.textContent = text; s.className = 'status ' + kind; };
 
@@ -198,17 +237,18 @@ export function initAdmin({ api: makeApi = githubApi, liveFeed = LIVE_FEED, medi
     const has = !!token();
     $('token-box').hidden = has;
     $('token-saved').hidden = !has;
+    $('token-where').textContent = tokens.remembered() ? 'จำไว้ในมือถือนี้ · remembered on this phone' : 'ใช้ได้จนปิดแท็บนี้ · until this tab closes';
     $('editor').hidden = !has;
     if (has) loadPosts();
   }
   $('token-save').onclick = () => {
     const t = $('token').value.trim();
     if (!t) return;
-    localStorage.setItem(TOKEN_KEY, t);
+    tokens.set(t, $('token-remember').checked);
     $('token').value = '';
     showToken();
   };
-  $('token-forget').onclick = () => { localStorage.removeItem(TOKEN_KEY); state.items = []; renderPosts(); showToken(); };
+  $('token-forget').onclick = () => { tokens.forget(); state.items = []; renderPosts(); showToken(); };
 
   async function loadPosts() {
     try {
@@ -284,7 +324,7 @@ export function initAdmin({ api: makeApi = githubApi, liveFeed = LIVE_FEED, medi
     const f = $('clip').files[0];
     state.clip = null;
     if (!f) return preview();
-    if (f.size > MAX_CLIP) { say(`คลิปใหญ่เกิน 50 MB (${(f.size / 1048576).toFixed(1)} MB) · The clip is over 50 MB`, 'bad'); $('clip').value = ''; return preview(); }
+    if (f.size > MAX_CLIP) { say(`คลิปใหญ่เกิน 15 MB (${(f.size / 1048576).toFixed(1)} MB) · The clip is over 15 MB`, 'bad'); $('clip').value = ''; return preview(); }
     state.clip = { file: f, size: f.size, url: URL.createObjectURL(f) };
     say(`คลิป ${(f.size / 1048576).toFixed(1)} MB`);
     preview();
