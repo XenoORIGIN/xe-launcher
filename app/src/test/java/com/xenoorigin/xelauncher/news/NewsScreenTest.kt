@@ -76,7 +76,7 @@ class NewsScreenTest {
         var item by mutableStateOf(newest)
         rule.setContent { XeTheme { NewsPage(item, "en", player = { played += it }, onLink = {}, onBack = {}) } }
         rule.waitForIdle()
-        assertThat(played.distinct()).containsExactly("https://xenoorigin.github.io/xe-launcher/news/media/c.mp4")
+        assertThat(played.distinct()).containsExactly("https://xenoorigin.github.io/xenion-news/media/c.mp4")
         rule.onNodeWithTag("news_clip").assertExists()
         played.clear()
         item = older
@@ -132,5 +132,55 @@ class NewsScreenTest {
         // Back from a post opened by a notification goes to the News list.
         assertThat(initialSettingsStack("news/abc")).containsExactly("news", "news/abc").inOrder()
         assertThat(initialSettingsStack("root")).containsExactly("root")
+    }
+
+    @Test fun longList_composesOnlyWhatIsOnScreen() {
+        val many = (1..30).map { newsItem("p$it", java.time.Instant.parse("2026-12-01T00:00:00Z").plusSeconds(it * 3600L).toString()) }.reversed()
+        rule.setContent { XeTheme { NewsList(many, emptySet(), onOpen = {}, onBack = {}) } }
+        rule.onNodeWithTag("news_row_p30").assertExists()
+        rule.onNodeWithTag("news_row_p1").assertDoesNotExist()
+    }
+
+    @Test fun openingTheList_asksForANewsCheck_once() {
+        var checks = 0
+        rule.setContent { XeTheme { NewsList(listOf(older), emptySet(), onOpen = {}, onBack = {}, onShown = { checks++ }) } }
+        rule.waitForIdle()
+        assertThat(checks).isEqualTo(1)
+    }
+
+    @Test fun covers_areDecodedDownToTheShownSize() {
+        val jpeg = java.io.ByteArrayOutputStream().also {
+            android.graphics.Bitmap.createBitmap(3000, 1700, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it)
+        }.toByteArray()
+        val row = NewsImages.decode(jpeg, NewsImages.ROW_PX)!!
+        assertThat(maxOf(row.width, row.height)).isAtMost(256)
+        assertThat(maxOf(row.width, row.height)).isAtLeast(200)
+        val page = NewsImages.decode(jpeg, NewsImages.PAGE_PX)!!
+        assertThat(maxOf(page.width, page.height)).isAtMost(1080)
+        assertThat(NewsImages.decode(ByteArray(10), 256)).isNull()
+    }
+
+    @Test fun coverCache_isSizedInBytes() {
+        val f = NewsImages.cacheFile(ctx, "https://x.test/c.jpg")
+        f.outputStream().use { android.graphics.Bitmap.createBitmap(1080, 608, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+        NewsImages.clearMemory()
+        val img = NewsImages.load(ctx, "https://x.test/c.jpg", NewsImages.PAGE_PX)!!
+        assertThat(NewsImages.memoryBytes()).isEqualTo(img.width * img.height * 4)
+        assertThat(NewsImages.MEMORY_BYTES).isAtMost(16 * 1024 * 1024)
+    }
+
+    @Test fun clipPlayer_playsAsAMovie_andTakesAudioFocus() {
+        val p = newsPlayer(ctx)
+        assertThat(p.audioAttributes.usage).isEqualTo(androidx.media3.common.C.USAGE_MEDIA)
+        assertThat(p.audioAttributes.contentType).isEqualTo(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+        p.release()
+    }
+
+    @Test fun attachDetails_mentionsRecentRestarts() {
+        assertThat(ctx.getString(com.xenoorigin.xelauncher.R.string.bug_attach_details_desc)).contains("restart")
+    }
+
+    @Test @Config(qualifiers = "th") fun attachDetails_mentionsRecentRestarts_inThai() {
+        assertThat(ctx.getString(com.xenoorigin.xelauncher.R.string.bug_attach_details_desc)).contains("รีสตาร์ท")
     }
 }

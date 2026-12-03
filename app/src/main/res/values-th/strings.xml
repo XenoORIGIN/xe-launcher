@@ -236,7 +236,7 @@
     <string name="bug_report_desc">เล่าว่าเกิดอะไรขึ้น ตอนนั้นกำลังทำอะไรอยู่ แอปอีเมลจะเปิดขึ้นพร้อมข้อมูลครบ ตรวจดูก่อนกดส่งได้</string>
     <string name="bug_hint">เกิดอะไรขึ้น?</string>
     <string name="bug_attach_details">แนบข้อมูลเครื่องและบันทึกล่าสุด</string>
-    <string name="bug_attach_details_desc">รุ่นมือถือ เวอร์ชัน Android การตั้งค่า Xe และบันทึกของ Xe เอง</string>
+    <string name="bug_attach_details_desc">รุ่นมือถือ เวอร์ชัน Android การตั้งค่า Xe บันทึกของ Xe และสาเหตุที่ Xe ต้องรีสตาร์ทช่วงนี้</string>
     <string name="bug_attach_crash">แนบรายงานตอนแอปปิดเองครั้งล่าสุด</string>
     <string name="bug_send">ส่งทางอีเมล</string>
     <string name="bug_to">ส่งถึง %1$s</string>

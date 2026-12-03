@@ -89,9 +89,15 @@ class NewsFeedTest {
     }
 
     @Test fun mediaUrl_isRelativeToNews() {
-        assertThat(NewsFeed.mediaUrl("media/a.mp4")).isEqualTo("https://xenoorigin.github.io/xe-launcher/news/media/a.mp4")
-        assertThat(NewsFeed.mediaUrl("/media/a.mp4")).isEqualTo("https://xenoorigin.github.io/xe-launcher/news/media/a.mp4")
+        assertThat(NewsFeed.mediaUrl("media/a.mp4")).isEqualTo("https://xenoorigin.github.io/xenion-news/media/a.mp4")
+        assertThat(NewsFeed.mediaUrl("/media/a.mp4")).isEqualTo("https://xenoorigin.github.io/xenion-news/media/a.mp4")
         assertThat(NewsFeed.mediaUrl("https://cdn.example/a.mp4")).isEqualTo("https://cdn.example/a.mp4")
+    }
+
+    @Test fun feedAndMedia_comeFromOneBase() {
+        assertThat(NewsFeed.BASE).isEqualTo("https://xenoorigin.github.io/xenion-news/")
+        assertThat(NewsFeed.URL).isEqualTo(NewsFeed.BASE + "feed.json")
+        assertThat(NewsFeed.mediaUrl("media/x.jpg")).isEqualTo(NewsFeed.BASE + "media/x.jpg")
     }
 
     @Test fun fetchFailure_isNull() = runBlocking<Unit> {

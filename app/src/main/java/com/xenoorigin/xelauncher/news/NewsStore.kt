@@ -15,12 +15,13 @@ object NewsLogic {
     const val KEEP = 100
 
     /**
-     * The posts to announce now: wanted (`notify`), not seen yet, and not dated more than three days before the
-     * first check. On the very first check ([firstCheck] 0) undated posts stay quiet too, since they may be old.
+     * The posts to announce now: wanted (`notify`), not seen yet, and published in the last three days — counted
+     * from now and from the first check, so neither a new install nor notifications turned back on after weeks
+     * bring old posts. On the very first check ([firstCheck] 0) undated posts stay quiet too, since they may be old.
      */
     fun toNotify(items: List<NewsItem>, seen: Set<String>, firstCheck: Long, now: Instant): List<NewsItem> {
         val first = if (firstCheck == 0L) now else Instant.ofEpochMilli(firstCheck)
-        val cutoff = first.minus(QUIET_BEFORE_FIRST_CHECK)
+        val cutoff = maxOf(first, now).minus(QUIET_BEFORE_FIRST_CHECK)
         return items.filter { i ->
             i.notify && i.id !in seen && when (val p = i.published) {
                 null -> firstCheck != 0L

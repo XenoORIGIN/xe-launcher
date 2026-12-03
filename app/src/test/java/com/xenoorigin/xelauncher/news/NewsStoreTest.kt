@@ -42,6 +42,14 @@ class NewsStoreTest {
         assertThat(NewsLogic.toNotify(listOf(old, recent), emptySet(), firstCheck = first, now = now)).containsExactly(recent)
     }
 
+    @Test fun onlyPostsFromTheLastThreeDaysAreAnnounced() {
+        val first = Instant.parse("2026-11-01T00:00:00Z").toEpochMilli()
+        // Xenion first looked long ago; a post from 10 days back that was never announced (notifications were off)
+        // stays quiet now, while yesterday's is announced.
+        val tenDays = newsItem("ten", "2026-12-10T12:00:00Z")
+        assertThat(NewsLogic.toNotify(listOf(recent, tenDays), emptySet(), firstCheck = first, now = now)).containsExactly(recent)
+    }
+
     @Test fun seenItemsNeverAgain() {
         assertThat(NewsLogic.toNotify(listOf(recent), setOf("recent"), firstCheck = 1, now = now)).isEmpty()
     }

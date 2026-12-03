@@ -16,15 +16,6 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this) {}
         preferFastestRefresh()
         setContent { XeApp(xeGraph) }
-        if (savedInstanceState == null) openFrom(intent)
-    }
-
-    /** A News notification names the page to open; the extras are removed so it opens once. */
-    private fun openFrom(intent: Intent?) {
-        val route = com.xenoorigin.xelauncher.news.newsRoute(intent) ?: return
-        xeGraph.openRequest.value = route
-        intent?.removeExtra(com.xenoorigin.xelauncher.news.NewsNotifier.EXTRA_NEWS_ID)
-        intent?.removeExtra(com.xenoorigin.xelauncher.news.NewsNotifier.EXTRA_NEWS_LIST)
     }
 
     override fun onStart() {
@@ -44,7 +35,6 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) xeGraph.homePressed.tryEmit(Unit)
-        openFrom(intent)
     }
 
     /**

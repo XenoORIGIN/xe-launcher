@@ -5,10 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.xenoorigin.xelauncher.MainActivity
 import com.xenoorigin.xelauncher.R
 import com.xenoorigin.xelauncher.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
@@ -114,9 +112,9 @@ class NewsNotifier(
             }
         }.getOrNull()
 
-        /** Opens Xenion on one post's page ([id]) or on the News list (null). */
+        /** Opens Xenion on one post's page ([id]) or on the News list (null), through [NewsOpenActivity]. */
         fun openIntent(context: Context, id: String?): PendingIntent {
-            val i = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val i = Intent(context, NewsOpenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (id != null) i.putExtra(EXTRA_NEWS_ID, id) else i.putExtra(EXTRA_NEWS_LIST, true)
             return PendingIntent.getActivity(context, 7101 + (id?.hashCode() ?: 0) % 1000, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
@@ -140,7 +138,7 @@ class NewsNotifier(
                 b.setContentTitle(title).setContentText(text).setContentIntent(openIntent(context, item.id))
                 val picture = item.cover?.let { c ->
                     cover(NewsFeed.mediaUrl(c))?.takeIf { it.size <= MAX_COVER_BYTES }
-                        ?.let { bytes -> runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull() }
+                        ?.let { bytes -> NewsImages.decode(bytes, NewsImages.PAGE_PX) }
                 }
                 if (picture != null) {
                     b.setLargeIcon(picture).setStyle(NotificationCompat.BigPictureStyle().bigPicture(picture).bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(text))

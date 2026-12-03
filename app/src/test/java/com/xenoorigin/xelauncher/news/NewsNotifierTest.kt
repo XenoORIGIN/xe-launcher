@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import com.xenoorigin.xelauncher.MainActivity
 import com.xenoorigin.xelauncher.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -123,7 +122,8 @@ class NewsNotifierTest {
         assertThat(n.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Title a")
         assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).isEqualTo("Body a")
         val intent = shadowOf(n.contentIntent).savedIntent
-        assertThat(intent.component?.className).isEqualTo(MainActivity::class.java.name)
+        // Through Xenion's own non-exported activity, never straight to MainActivity.
+        assertThat(intent.component?.className).isEqualTo(NewsOpenActivity::class.java.name)
         assertThat(intent.getStringExtra(NewsNotifier.EXTRA_NEWS_ID)).isEqualTo("a")
         assertThat(ctx.getSystemService(NotificationManager::class.java).getNotificationChannel("news").name.toString()).isEqualTo("News")
     }
@@ -153,7 +153,7 @@ class NewsNotifierTest {
         val withCover = a.copy(cover = "media/c.jpg")
         var asked = ""
         NewsNotifier.systemPoster(ctx, cover = { asked = it; png })(listOf(withCover))
-        assertThat(asked).isEqualTo("https://xenoorigin.github.io/xe-launcher/news/media/c.jpg")
+        assertThat(asked).isEqualTo("https://xenoorigin.github.io/xenion-news/media/c.jpg")
         assertThat(shadow.allNotifications.single().extras.containsKey(Notification.EXTRA_PICTURE)).isTrue()
         ctx.getSystemService(NotificationManager::class.java).cancelAll()
         assertThat(NewsNotifier.systemPoster(ctx, cover = { ByteArray(NewsNotifier.MAX_COVER_BYTES + 1) })(listOf(withCover))).isTrue()

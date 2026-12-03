@@ -36,8 +36,9 @@ fun NewsItem.text(map: Map<String, String>, lang: String): String =
 
 /** Reads `news/feed.json` from the Xenion website. Anything odd about it means "no news", never an error. */
 object NewsFeed {
-    const val URL = "https://xenoorigin.github.io/xe-launcher/news/feed.json"
-    private const val BASE = "https://xenoorigin.github.io/xe-launcher/news/"
+    /** Where the news lives (the news repo's GitHub Pages site). Moving the news is a change here only. */
+    const val BASE = "https://xenoorigin.github.io/xenion-news/"
+    const val URL = BASE + "feed.json"
     const val MAX_ITEMS = 30
     /** A feed bigger than this is not ours (or broken): no news. */
     const val MAX_CHARS = 1_000_000

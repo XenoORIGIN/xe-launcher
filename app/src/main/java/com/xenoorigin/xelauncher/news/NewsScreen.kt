@@ -21,6 +21,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import com.xenoorigin.xelauncher.design.GlassSurface
+import com.xenoorigin.xelauncher.settings.ui.SettingsHeader
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -87,7 +98,10 @@ fun newsDate(published: Instant?, lang: String): String? = published?.let {
     runCatching { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(lang)).withZone(ZoneId.systemDefault()).format(it) }.getOrNull()
 }
 
-/** Settings → News: the "News notifications" switch and every post, newest first. */
+/**
+ * Settings → News: the "News notifications" switch and every post, newest first. The posts are a lazy list, so
+ * only the rows on screen are drawn (and their covers loaded). [onShown] runs once when the page opens.
+ */
 @Composable
 fun NewsList(
     items: List<NewsItem>,
@@ -96,19 +110,31 @@ fun NewsList(
     onBack: () -> Unit,
     notifyOn: Boolean? = null,
     onNotify: (Boolean) -> Unit = {},
+    onShown: suspend () -> Unit = {},
 ) {
     val lang = newsLang()
-    SettingsPage(stringResource(R.string.news), onBack) {
-        if (notifyOn != null) SettingsGroup {
-            XeRow(stringResource(R.string.news_notify), icon = R.drawable.ti_bell, iconTint = com.xenoorigin.xelauncher.settings.ui.RowColors.Red, subtitle = stringResource(R.string.news_notify_desc)) {
-                GlassSwitch(notifyOn, onNotify, Modifier.testTag("news_notify_switch"))
+    val scheme = LocalXeScheme.current
+    LaunchedEffect(Unit) { onShown() }
+    LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 40.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "header") { SettingsHeader(stringResource(R.string.news), onBack) }
+        if (notifyOn != null) item(key = "switch") {
+            SettingsGroup {
+                XeRow(stringResource(R.string.news_notify), icon = R.drawable.ti_bell, iconTint = com.xenoorigin.xelauncher.settings.ui.RowColors.Red, subtitle = stringResource(R.string.news_notify_desc)) {
+                    GlassSwitch(notifyOn, onNotify, Modifier.testTag("news_notify_switch"))
+                }
             }
         }
-        SettingsGroup {
-            if (items.isEmpty()) {
-                Text(stringResource(R.string.news_empty), Modifier.padding(vertical = 18.dp), style = XeType.Body, color = LocalXeScheme.current.textSecondary)
+        if (items.isEmpty()) item(key = "empty") {
+            SettingsGroup { Text(stringResource(R.string.news_empty), Modifier.padding(vertical = 18.dp), style = XeType.Body, color = scheme.textSecondary) }
+        }
+        items(items, key = { it.id }) { item ->
+            GlassSurface(RoundedCornerShape(24.dp), Modifier.fillMaxWidth()) {
+                Box(Modifier.padding(horizontal = 16.dp)) { NewsRow(item, lang, item.id in unreadIds) { onOpen(item) } }
             }
-            items.forEach { item -> NewsRow(item, lang, item.id in unreadIds) { onOpen(item) } }
         }
     }
 }
@@ -124,7 +150,7 @@ private fun NewsRow(item: NewsItem, lang: String, unread: Boolean, onClick: () -
     ) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(scheme.text.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
             val cover = item.cover
-            if (cover != null) NetImage(NewsFeed.mediaUrl(cover), Modifier.fillMaxSize())
+            if (cover != null) NetImage(NewsFeed.mediaUrl(cover), Modifier.fillMaxSize(), NewsImages.ROW_PX)
             else Icon(painterResource(if (item.clip != null) R.drawable.ti_player_play else R.drawable.ti_news), null, Modifier.size(26.dp), tint = scheme.textSecondary)
         }
         Spacer(Modifier.width(14.dp))
@@ -153,7 +179,7 @@ fun NewsPage(
         val cover = item.cover
         val media = Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(22.dp))
         if (clip != null) Box(media.background(Color.Black).testTag("news_clip")) { player(NewsFeed.mediaUrl(clip)) }
-        else if (cover != null) NetImage(NewsFeed.mediaUrl(cover), media)
+        else if (cover != null) NetImage(NewsFeed.mediaUrl(cover), media, NewsImages.PAGE_PX)
         Column(Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(item.text(item.title, lang), style = XeType.Title, color = scheme.text)
             newsDate(item.published, lang)?.let { Text(it, style = XeType.Caption, color = scheme.textSecondary) }
@@ -186,13 +212,13 @@ fun ClipPlayer(url: String, cover: String? = null) {
                 style = XeType.Body, color = Color.White.copy(alpha = .85f),
             )
             !started -> {
-                if (cover != null) NetImage(cover, Modifier.fillMaxSize())
+                if (cover != null) NetImage(cover, Modifier.fillMaxSize(), NewsImages.PAGE_PX)
                 GlassIconButton(R.drawable.ti_player_play, stringResource(R.string.news_play), { started = true }, Modifier.testTag("news_clip_play"), size = 64.dp)
             }
             else -> {
                 val ctx = LocalContext.current
                 val player = remember(url) {
-                    ExoPlayer.Builder(ctx).build().apply {
+                    newsPlayer(ctx).apply {
                         addListener(object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) { failed = true }
                         })
@@ -213,26 +239,43 @@ fun ClipPlayer(url: String, cover: String? = null) {
     }
 }
 
-/** A picture from the website (cover), cached on the phone; nothing while it loads or when it can't. */
+/** A player for news clips: played as a film, pausing other audio while it plays (and pausing for calls). */
+fun newsPlayer(ctx: Context): ExoPlayer = ExoPlayer.Builder(ctx)
+    .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+    .setHandleAudioBecomingNoisy(true)
+    .build()
+
+/** A picture from the website (cover), decoded at about [maxPx] on its long side; nothing while it loads or when it can't. */
 @Composable
-fun NetImage(url: String, modifier: Modifier = Modifier) {
+fun NetImage(url: String, modifier: Modifier = Modifier, maxPx: Int = NewsImages.PAGE_PX) {
     val ctx = LocalContext.current
-    val image by produceState<ImageBitmap?>(NewsImages.cached(url), url) {
-        if (value == null) value = withContext(Dispatchers.IO) { NewsImages.load(ctx, url) }
+    val image by produceState<ImageBitmap?>(NewsImages.cached(url, maxPx), url, maxPx) {
+        if (value == null) value = withContext(Dispatchers.IO) { NewsImages.load(ctx, url, maxPx) }
     }
     image?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) } ?: Box(modifier)
 }
 
-/** Covers: kept in memory and in the cache folder, at most 2 MB each, shrunk to ≤ 1080 px. */
+/**
+ * Covers: the file (≤ 2 MB) is kept in the cache folder, and pictures decoded at the size they are shown
+ * ([ROW_PX] in the list, [PAGE_PX] on a post) are kept in memory up to [MEMORY_BYTES].
+ */
 object NewsImages {
-    private val memory = android.util.LruCache<String, ImageBitmap>(8)
+    const val ROW_PX = 256
+    const val PAGE_PX = 1080
+    const val MEMORY_BYTES = 8 * 1024 * 1024
+    private val memory = object : android.util.LruCache<String, ImageBitmap>(MEMORY_BYTES) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
 
-    fun cached(url: String): ImageBitmap? = memory.get(url)
+    fun memoryBytes(): Int = memory.size()
+    fun clearMemory() = memory.evictAll()
 
-    fun load(ctx: Context, url: String): ImageBitmap? = runCatching {
+    fun cached(url: String, maxPx: Int): ImageBitmap? = memory.get("$maxPx@$url")
+
+    fun load(ctx: Context, url: String, maxPx: Int): ImageBitmap? = runCatching {
         val file = cacheFile(ctx, url)
         val bytes = if (file.exists()) file.readBytes() else download(url)?.also { runCatching { file.writeBytes(it) } }
-        bytes?.let { decode(it) }?.asImageBitmap()?.also { memory.put(url, it) }
+        bytes?.let { decode(it, maxPx) }?.asImageBitmap()?.also { memory.put("$maxPx@$url", it) }
     }.getOrNull()
 
     /** Where the picture at [url] is kept on the phone. */
@@ -247,11 +290,23 @@ object NewsImages {
         }
     }.getOrNull()
 
-    private fun decode(bytes: ByteArray): Bitmap? {
+    /**
+     * [bytes] decoded no bigger than [maxPx] on the long side: read at a power-of-two fraction first (so a big
+     * photo never sits in memory at full size), then scaled to fit. Null when it isn't a picture.
+     */
+    fun decode(bytes: ByteArray, maxPx: Int): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val long = maxOf(bounds.outWidth, bounds.outHeight)
+        if (long <= 0) return@runCatching null
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1080) sample *= 2
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-    }
+        while (long / (sample * 2) >= maxPx) sample *= 2
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
+        val now = maxOf(bmp.width, bmp.height)
+        if (now <= maxPx) bmp
+        else {
+            val f = maxPx.toFloat() / now
+            Bitmap.createScaledBitmap(bmp, (bmp.width * f).toInt().coerceAtLeast(1), (bmp.height * f).toInt().coerceAtLeast(1), true).also { if (it !== bmp) bmp.recycle() }
+        }
+    }.getOrNull()
 }

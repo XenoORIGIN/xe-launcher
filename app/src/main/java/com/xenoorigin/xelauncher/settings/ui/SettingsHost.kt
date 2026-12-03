@@ -73,13 +73,11 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit) {
             when (route) {
                 "root" -> SettingsRoot(settings, ::push, onClose, newVersion?.tag, update, newsUnread = com.xenoorigin.xelauncher.news.NewsLogic.unread(news, newsRead))
                 "news" -> {
-                    // Nothing read yet (just installed, or the feed was never reached): look now.
-                    androidx.compose.runtime.LaunchedEffect(Unit) {
-                        if (news.isEmpty()) launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { graph.news.checkNow() } }
-                    }
                     com.xenoorigin.xelauncher.news.NewsList(
                         news, news.map { it.id }.filterTo(HashSet()) { it !in newsRead }, onOpen = { push("news/${it.id}") }, onBack = back,
                         notifyOn = settings.newsNotify, onNotify = { v -> update { it.copy(newsNotify = v) } },
+                        // Opening News looks for new posts too, at most once an hour like the other checks.
+                        onShown = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { graph.news.checkIfDue() } } },
                     )
                 }
                 "wallpaper" -> WallpaperScreen(graph, back)

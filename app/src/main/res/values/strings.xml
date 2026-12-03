@@ -237,7 +237,7 @@
     <string name="bug_report_desc">Tell us what happened and what you were doing. Your email app opens with everything filled in, so you can check it before sending.</string>
     <string name="bug_hint">What went wrong?</string>
     <string name="bug_attach_details">Attach device details and recent log</string>
-    <string name="bug_attach_details_desc">Phone model, Android version, Xe settings and Xe\'s own log</string>
+    <string name="bug_attach_details_desc">Phone model, Android version, Xe settings, Xe\'s own log and why it had to restart lately</string>
     <string name="bug_attach_crash">Attach the last crash</string>
     <string name="bug_send">Send by email</string>
     <string name="bug_to">Goes to %1$s</string>
