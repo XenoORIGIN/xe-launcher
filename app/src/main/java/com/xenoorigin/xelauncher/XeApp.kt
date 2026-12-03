@@ -109,10 +109,25 @@ import kotlinx.coroutines.launch
 private enum class MenuSource { HOME, DRAWER, FOLDER }
 private data class MenuState(val bounds: Rect, val app: AppEntry?, val cell: HomeCell?, val source: MenuSource)
 
+/** What Home is drawn from: settings (null until first read), the Home layout and the drawer's categories. */
+internal class LauncherData(
+    val settings: XeSettings?,
+    val layout: HomeLayout,
+    val categories: List<com.xenoorigin.xelauncher.categories.CategoryWithApps>,
+)
+
+@Composable
+internal fun rememberLauncherData(graph: AppGraph): LauncherData {
+    val settings by graph.settingsNow.collectAsState()
+    val layout by graph.layoutNow.collectAsState()
+    val categories by graph.categoriesNow.collectAsState()
+    return LauncherData(settings, layout, categories)
+}
+
 @Composable
 fun XeApp(graph: AppGraph) {
-    val loaded by graph.settings.settings.collectAsState(initial = null)
-    val settings = loaded ?: return Box(Modifier.fillMaxSize().background(Color.Black)) {}
+    val data = rememberLauncherData(graph)
+    val settings = data.settings ?: return Box(Modifier.fillMaxSize().background(Color.Black)) {}
     val ctx = LocalContext.current
     val systemOff = com.xenoorigin.xelauncher.design.rememberSystemAnimationsOff()
     val dark = when (settings.themeMode) { ThemeMode.DARK -> true; ThemeMode.LIGHT -> false; ThemeMode.AUTO -> isSystemInDarkTheme() }
@@ -150,13 +165,13 @@ fun XeApp(graph: AppGraph) {
                 com.xenoorigin.xelauncher.design.LocalIconGlass provides (if (settings.animationSpeed == AnimationSpeed.OFF) com.xenoorigin.xelauncher.settings.IconGlass.OFF else settings.iconGlass),
                 com.xenoorigin.xelauncher.badges.LocalBadgeCounts provides unread,
                 com.xenoorigin.xelauncher.badges.LocalBadgeStyle provides settings.badgeStyle,
-            ) { LauncherRoot(graph, settings) }
+            ) { LauncherRoot(graph, settings, data) }
         }
     }
 }
 
 @Composable
-private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
+private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherData) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
@@ -164,9 +179,10 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
     val powerSave = com.xenoorigin.xelauncher.design.rememberPowerSave()
     val scope = rememberCoroutineScope()
     val apps by graph.labeledApps.collectAsState()
-    val categories by graph.categories.categories.collectAsState(initial = emptyList())
+    // Read through State, as before: remembered lambdas (the drawer's page count) see the latest values.
+    val categories by androidx.compose.runtime.rememberUpdatedState(data.categories)
     val editable by graph.categories.editable.collectAsState(initial = emptyList())
-    val layout by graph.home.layout.collectAsState(initial = HomeLayout.Empty)
+    val layout by androidx.compose.runtime.rememberUpdatedState(data.layout)
 
     val drawer = remember { Animatable(0f) }
     val drawerSounded = remember { booleanArrayOf(false) }

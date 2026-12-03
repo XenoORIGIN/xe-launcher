@@ -106,6 +106,14 @@ class AppGraph(val context: Context) {
         onSeeded = { settings.update { it.copy(homeSeeded = true) } },
     )
 
+    /**
+     * What Home is drawn from, kept for the whole app: when Android rebuilds Home's screen (theme colours, font,
+     * language) the new screen has them on its first frame instead of black, then a wallpaper without apps.
+     */
+    val settingsNow: StateFlow<com.xenoorigin.xelauncher.settings.XeSettings?> = settings.settings.stateIn(scope, SharingStarted.Eagerly, null)
+    val layoutNow: StateFlow<com.xenoorigin.xelauncher.home.HomeLayout> = home.layout.stateIn(scope, SharingStarted.Eagerly, com.xenoorigin.xelauncher.home.HomeLayout.Empty)
+    val categoriesNow: StateFlow<List<com.xenoorigin.xelauncher.categories.CategoryWithApps>> = categories.categories.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     /** Bumped when the phone's time zone or clock changes, so a sky that follows the phone is drawn for the new zone. */
     val zoneTick = kotlinx.coroutines.flow.MutableStateFlow(0)
     @Volatile private var latestSettings = com.xenoorigin.xelauncher.settings.XeSettings()
