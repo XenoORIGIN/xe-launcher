@@ -8,6 +8,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import java.net.HttpURLConnection
@@ -76,6 +79,27 @@ object NewsFeed {
     private fun texts(e: JsonElement?): Map<String, String> =
         (e as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }?.let { k to it } }
             ?.toMap().orEmpty()
+
+    /** Writes [items] back in the feed's own format (so [parse] reads them again), for the copy kept on the phone. */
+    fun encode(items: List<NewsItem>): String = buildJsonObject {
+        put("v", 1)
+        put("items", buildJsonArray {
+            items.forEach { i ->
+                add(buildJsonObject {
+                    put("id", i.id)
+                    i.published?.let { put("published", it.toString()) }
+                    put("title", JsonObject(i.title.mapValues { JsonPrimitive(it.value) }))
+                    put("body", JsonObject(i.body.mapValues { JsonPrimitive(it.value) }))
+                    i.cover?.let { put("cover", it) }
+                    i.clip?.let { put("clip", it) }
+                    i.linkUrl?.let { url ->
+                        put("link", buildJsonObject { put("url", url); put("label", JsonObject(i.linkLabel.mapValues { JsonPrimitive(it.value) })) })
+                    }
+                    put("notify", i.notify)
+                })
+            }
+        })
+    }.toString()
 
     /** The feed, or null when it couldn't be read (no network, site down, not found). */
     suspend fun fetch(get: suspend (String) -> HttpResult? = ::httpGet): List<NewsItem>? {

@@ -135,4 +135,14 @@ data class XeSettings(
     val clickSounds: Boolean = true,
     /** Developer mode (tap the version on About 7 times): shows the Developer page in settings. */
     val devMode: Boolean = false,
+    /** Post a notification for new posts from the Xenion website's News. */
+    val newsNotify: Boolean = true,
+    /** News post ids already notified or deliberately kept quiet (last 100), so none is announced twice. */
+    val newsSeen: List<String> = emptyList(),
+    /** News post ids opened in the app (last 100); the rest count as unread. */
+    val newsRead: List<String> = emptyList(),
+    /** When Xenion first looked at the news (epoch ms, 0 = never); older posts stay quiet. */
+    val newsFirstCheck: Long = 0L,
+    /** When Xenion last looked at the news (epoch ms). */
+    val newsLastCheck: Long = 0L,
 )
