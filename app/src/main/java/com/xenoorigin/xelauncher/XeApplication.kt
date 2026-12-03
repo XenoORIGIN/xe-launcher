@@ -13,6 +13,8 @@ class XeApplication : Application() {
             com.xenoorigin.xelauncher.bugs.CrashStore(java.io.File(filesDir, "crashes")), BuildConfig.VERSION_NAME,
         )
         graph = AppGraph(this)
+        // Why Xenion was last stopped (Android's record), kept for bug reports; read off the main thread.
+        Thread({ com.xenoorigin.xelauncher.bugs.ExitHistory.record(this) }, "xe-exit-history").start()
     }
 }
 

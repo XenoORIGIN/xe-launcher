@@ -236,7 +236,7 @@
     <string name="bug_report_desc">เล่าว่าเกิดอะไรขึ้น ตอนนั้นกำลังทำอะไรอยู่ แอปอีเมลจะเปิดขึ้นพร้อมข้อมูลครบ ตรวจดูก่อนกดส่งได้</string>
     <string name="bug_hint">เกิดอะไรขึ้น?</string>
     <string name="bug_attach_details">แนบข้อมูลเครื่องและบันทึกล่าสุด</string>
-    <string name="bug_attach_details_desc">รุ่นมือถือ เวอร์ชัน Android การตั้งค่า Xe และบันทึกของ Xe เอง</string>
+    <string name="bug_attach_details_desc">รุ่นมือถือ เวอร์ชัน Android การตั้งค่า Xe บันทึกของ Xe และสาเหตุที่ Xe ต้องรีสตาร์ทช่วงนี้</string>
     <string name="bug_attach_crash">แนบรายงานตอนแอปปิดเองครั้งล่าสุด</string>
     <string name="bug_send">ส่งทางอีเมล</string>
     <string name="bug_to">ส่งถึง %1$s</string>
@@ -442,4 +442,19 @@
     <string name="sea_dusk_name">ทะเลสนธยา</string>
     <string name="sea_night_name">ทะเลยามค่ำ</string>
     <string name="sea_storm_name">พายุ</string>
+    <!-- News (2.3.2) -->
+    <string name="news_lang">th</string>
+    <string name="news_channel">ข่าว</string>
+    <string name="news_notif_many">ข่าวใหม่จาก Xenion %1$d เรื่อง</string>
+    <string name="news_notif_many_text">แตะเพื่ออ่าน</string>
+    <string name="news">ข่าว</string>
+    <string name="news_row_desc">ข่าวเวอร์ชันใหม่ของ Xenion</string>
+    <string name="news_unread">ยังไม่อ่าน %1$d</string>
+    <string name="news_empty">ยังไม่มีข่าว ข่าวใหม่จะขึ้นที่นี่</string>
+    <string name="news_notify">แจ้งเตือนข่าว</string>
+    <string name="news_notify_desc">แจ้งเตือนเมื่อมีข่าวใหม่</string>
+    <string name="news_play">เล่นคลิป</string>
+    <string name="news_clip_error">เล่นคลิปไม่ได้</string>
+    <string name="news_gone">ข่าวนี้ไม่มีแล้ว</string>
+    <string name="news_open">เปิดลิงก์</string>
 </resources>

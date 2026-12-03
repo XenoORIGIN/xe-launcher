@@ -103,6 +103,7 @@ private val PageEntries = listOf(
     SettingsEntry(R.string.search_page, R.drawable.ti_search, RowColors.Cyan, "pages/search", "search calculator web keyboard ค้นหา เครื่องคิดเลข เว็บ คีย์บอร์ด", R.string.search_page_desc),
 )
 private val HelpEntries = listOf(
+    SettingsEntry(R.string.news, R.drawable.ti_news, RowColors.Orange, "news", "news post clip video announcement ข่าว คลิป วิดีโอ ประกาศ", R.string.news_row_desc),
     SettingsEntry(R.string.bug_report, R.drawable.ti_bug, RowColors.Red, "bugs", "bug report problem crash บั๊ก แจ้งปัญหา", R.string.bug_report_row_desc),
     SettingsEntry(R.string.about, R.drawable.ti_info_circle, RowColors.Grey, "about", "about version update เกี่ยวกับ เวอร์ชัน อัปเดต"),
 )
@@ -116,6 +117,7 @@ fun SettingsRoot(
     s: XeSettings, push: (route: String, from: androidx.compose.ui.geometry.Rect?) -> Unit, onClose: () -> Unit, newVersion: String? = null, update: Update = {},
     look: com.xenoorigin.xelauncher.home.HomeLook = settingsHomeLook(s), layout: com.xenoorigin.xelauncher.home.HomeLayout = com.xenoorigin.xelauncher.home.HomeLayout.Empty,
     backdrop: @Composable () -> Unit = {},
+    newsUnread: Int = 0,
 ) {
     var query by remember { mutableStateOf("") }
     val go: (String) -> Unit = { r -> push(r, null) }
@@ -156,10 +158,24 @@ fun SettingsRoot(
             XeRow(stringResource(R.string.click_sounds), icon = R.drawable.ti_bell_ringing, iconTint = RowColors.Indigo, subtitle = stringResource(R.string.click_sounds_desc)) {
                 GlassSwitch(s.clickSounds, { v -> update { it.copy(clickSounds = v) } })
             }
-            HelpEntries.forEach { e -> Box(Modifier.testTag("row_${e.route}")) { EntryRow(e, go) } }
+            HelpEntries.forEach { e ->
+                if (e.route == "news") Box(Modifier.testTag("row_news")) { NewsEntryRow(e, newsUnread, go) }
+                else Box(Modifier.testTag("row_${e.route}")) { EntryRow(e, go) }
+            }
             if (s.devMode) Box(Modifier.testTag("row_developer")) { NavRow(stringResource(R.string.developer), R.drawable.ti_code, RowColors.Grey) { go("developer") } }
         }
     }
+}
+
+/** News in the main page's list: how many posts are unread, with a dot, until they are opened. */
+@Composable
+private fun NewsEntryRow(e: SettingsEntry, unread: Int, push: (String) -> Unit) = XeRow(
+    stringResource(e.title), Modifier.testTag("settings_news"), icon = e.icon, iconTint = e.tint,
+    subtitle = if (unread > 0) stringResource(R.string.news_unread, unread) else stringResource(R.string.news_row_desc),
+    onClick = { push(e.route) },
+) {
+    if (unread > 0) Box(Modifier.padding(end = 8.dp).size(10.dp).background(com.xenoorigin.xelauncher.news.NewsUnreadDot, androidx.compose.foundation.shape.CircleShape).testTag("news_unread_dot"))
+    Icon(painterResource(R.drawable.ti_chevron_right), null, Modifier.size(20.dp), tint = LocalXeScheme.current.textSecondary)
 }
 
 /** The main page's tiles, in order. */

@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import com.xenoorigin.xelauncher.design.settingsGlassTint
 import com.xenoorigin.xelauncher.design.settingsTopShade
 import androidx.compose.ui.platform.testTag
@@ -32,6 +34,9 @@ import com.xenoorigin.xelauncher.di.AppGraph
 import com.xenoorigin.xelauncher.settings.XeSettings
 import kotlinx.coroutines.launch
 
+/** The pages under [start] when settings open there: a News post opened from a notification goes back to the list. */
+fun initialSettingsStack(start: String): List<String> = if (start.startsWith("news/")) listOf("news", start) else listOf(start)
+
 /**
  * Settings: a small route stack floating as glass over [backdrop] — the wallpaper as Home shows it (moving when
  * Home's moves), in the dark and the light theme alike.
@@ -47,9 +52,16 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
     val scope = rememberCoroutineScope()
     val speed = LocalAnimationSpeed.current
     val instant = speed == com.xenoorigin.xelauncher.design.AnimationSpeed.OFF
-    // The first page has no tile to grow from: it fades and scales in.
-    val stack = remember { mutableStateListOf(SettingsPageEntry(start, null, if (instant) 1f else 0f)) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { stack.first().let { if (!instant) it.progress.animateTo(1f, tileSpring(speed)) } }
+    // The first page has no tile to grow from: it fades and scales in (a News post opened from a notification has
+    // the News list already in place under it).
+    val stack = remember {
+        val routes = initialSettingsStack(start)
+        mutableStateListOf(*routes.mapIndexed { i, r -> SettingsPageEntry(r, null, if (instant || i < routes.lastIndex) 1f else 0f) }.toTypedArray())
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { stack.last().let { if (!instant) it.progress.animateTo(1f, tileSpring(speed)) } }
+    val news by graph.newsStore.items.collectAsState()
+    val newsRead = remember(settings.newsRead) { settings.newsRead.toSet() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val update: ((XeSettings) -> XeSettings) -> Unit = { f -> scope.launch { graph.settings.update(f) } }
     fun push(r: String, from: androidx.compose.ui.geometry.Rect? = null) {
         // a page still shrinking away goes at once
@@ -83,7 +95,16 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
                     TransformedPage(entry, above, covered, { origin }, tint) {
                         val back: () -> Unit = ::pop
                         when (entry.route) {
-                            "root" -> SettingsRoot(settings, { r, from -> push(r, from) }, onClose, newVersion?.tag, update, look, homeLayout, backdrop)
+                            "root" -> SettingsRoot(
+                                settings, { r, from -> push(r, from) }, onClose, newVersion?.tag, update, look, homeLayout, backdrop,
+                                newsUnread = com.xenoorigin.xelauncher.news.NewsLogic.unread(news, newsRead),
+                            )
+                            "news" -> com.xenoorigin.xelauncher.news.NewsList(
+                                news, news.map { it.id }.filterTo(HashSet()) { it !in newsRead }, onOpen = { push("news/${it.id}") }, onBack = back,
+                                notifyOn = settings.newsNotify, onNotify = { v -> update { it.copy(newsNotify = v) } },
+                                // Opening News looks for new posts too, at most once an hour like the other checks.
+                                onShown = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { graph.news.checkIfDue() } } },
+                            )
                             "wallpaper" -> WallpaperScreen(graph, back)
                             "appearance" -> AppearanceScreen(settings, update, back)
                             "icons" -> IconsScreen(settings, update, back, allApps.firstOrNull { it.key.packageName.contains("camera") } ?: allApps.firstOrNull()) { push("bulk") }
@@ -107,7 +128,22 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
                             "developer" -> DeveloperScreen(back, settings, update, graph.termi)
                             "themes" -> ThemesScreen(graph, settings, back)
                             "bugs" -> BugReportScreen(graph, settings, back)
-                            else -> SettingsRoot(settings, { r, from -> push(r, from) }, onClose, update = update)
+                            else -> if (entry.route.startsWith("news/")) {
+                                val item = news.firstOrNull { it.id == entry.route.removePrefix("news/") }
+                                if (item == null) SettingsPage(androidx.compose.ui.res.stringResource(com.xenoorigin.xelauncher.R.string.news), back) {
+                                    SettingsGroup {
+                                        androidx.compose.material3.Text(
+                                            androidx.compose.ui.res.stringResource(com.xenoorigin.xelauncher.R.string.news_gone),
+                                            Modifier.padding(vertical = 18.dp), style = com.xenoorigin.xelauncher.design.XeType.Body,
+                                            color = com.xenoorigin.xelauncher.design.LocalXeScheme.current.textSecondary,
+                                        )
+                                    }
+                                } else com.xenoorigin.xelauncher.news.NewsPage(
+                                    item, com.xenoorigin.xelauncher.news.newsLang(),
+                                    onLink = { url -> runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                                    onBack = back, onRead = { id -> scope.launch { graph.newsStore.markRead(id) } },
+                                )
+                            } else SettingsRoot(settings, { r, from -> push(r, from) }, onClose, update = update)
                         }
                     }
                 }

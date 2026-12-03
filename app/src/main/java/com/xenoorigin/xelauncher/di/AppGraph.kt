@@ -61,6 +61,12 @@ class AppGraph(val context: Context) {
     val wallpaper = WallpaperController(context, settings)
     val widgetHost = com.xenoorigin.xelauncher.widgets.XeWidgetHost(context)
     val updates = com.xenoorigin.xelauncher.update.UpdateNotifier(settings, post = com.xenoorigin.xelauncher.update.UpdateNotifier.systemPoster(context))
+    /** Posts from the Xenion website's News (the last feed read is kept on the phone). */
+    val newsStore = com.xenoorigin.xelauncher.news.NewsStore(settings, File(context.filesDir, "news_feed.json"))
+    val news = com.xenoorigin.xelauncher.news.NewsNotifier(settings, newsStore, post = com.xenoorigin.xelauncher.news.NewsNotifier.systemPoster(context))
+
+    /** A settings page asked for from outside (a News notification): XeApp opens it and clears this. */
+    val openRequest = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     /** Fires when the Home button is pressed while Xe is already in front. */
     val homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -128,6 +134,12 @@ class AppGraph(val context: Context) {
             wallpaper.deleteLegacyFiles()
             wallpaper.restore()
             updates.start(scope)
+        }
+        // The 6-hourly background news check follows the "News notifications" switch.
+        scope.launch {
+            settings.settings.map { it.newsNotify }.distinctUntilChanged().collect { on ->
+                launch(Dispatchers.IO) { com.xenoorigin.xelauncher.news.NewsJob.schedule(context, on) }
+            }
         }
         scope.launch { apps.packageChanges.collect { pkg -> icons.invalidate(pkg); home.pruneUninstalled() } }
         // A smaller grid or dock: move what no longer fits instead of hiding it.

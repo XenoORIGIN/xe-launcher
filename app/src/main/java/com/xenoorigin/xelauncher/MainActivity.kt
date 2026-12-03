@@ -23,6 +23,8 @@ class MainActivity : AppCompatActivity() {
         runCatching { xeGraph.widgetHost.startListening() }
         // Coming back to Home is a good moment to look for a new version (at most every 10 minutes).
         xeGraph.scope.launch { xeGraph.updates.checkIfDue() }
+        // …and for news from the Xenion website (at most every hour).
+        xeGraph.scope.launch(kotlinx.coroutines.Dispatchers.IO) { xeGraph.news.checkIfDue() }
     }
 
     override fun onStop() {

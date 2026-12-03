@@ -445,6 +445,13 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
         }
     }
 
+    // A News notification was tapped: open that post (or the list) over Home.
+    LaunchedEffect(Unit) {
+        graph.openRequest.collect { route ->
+            if (route != null) { settingsRoute = route; graph.openRequest.value = null }
+        }
+    }
+
     LaunchedEffect(Unit) {
         graph.homePressed.collect {
             val anyOverlay = menu != null || openFolder != null || drawerMenu || editor != null || moveFor != null ||

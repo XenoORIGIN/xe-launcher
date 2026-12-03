@@ -213,9 +213,10 @@ fun BugReportScreen(graph: AppGraph, s: XeSettings, back: () -> Unit) {
             stringResource(R.string.bug_send), {
                 scope.launch {
                     val log = if (withDetails) withContext(Dispatchers.IO) { BugReport.recentLog() } else null
+                    val stops = if (withDetails) withContext(Dispatchers.IO) { com.xenoorigin.xelauncher.bugs.ExitHistory.reportSection(ctx) } else null
                     val body = BugReport.body(
                         text, DeviceInfo.collect(ctx), if (withDetails) BugReport.settingsSummary(s) else null,
-                        if (withCrash) crash else null, log,
+                        if (withCrash) crash else null, log, stops,
                     )
                     val subject = BugReport.subject(BuildConfig.VERSION_NAME, crash = withCrash && crash != null)
                     val sent = try {
