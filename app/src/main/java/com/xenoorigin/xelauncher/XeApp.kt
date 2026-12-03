@@ -445,7 +445,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
         val heightPx = with(density) { maxHeight.toPx() }
         val threshold = with(density) { 48.dp.toPx() }
         val fling = with(density) { 900.dp.toPx() }
-        var totalDy by remember { mutableStateOf(0f) }
+        val swipe = remember { com.xenoorigin.xelauncher.drawer.HomeSwipe(drawer, scope) { heightPx } }
         var maxPointers by remember { mutableIntStateOf(1) }
 
         val widthPx = with(density) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
@@ -561,17 +561,15 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings) {
                 }
                 .draggable(
                     rememberDraggableState { delta ->
-                        totalDy += delta
-                        if (settings.swipeUp == GestureAction.OPEN_DRAWER && !editMode && (drawer.value > 0f || totalDy < 0f) && maxPointers == 1) {
-                            scope.launch { drawer.snapTo((drawer.value - delta / heightPx).coerceIn(0f, 1f)) }
-                        }
+                        swipe.delta(delta, follow = settings.swipeUp == GestureAction.OPEN_DRAWER && !editMode && maxPointers == 1)
                     },
                     Orientation.Vertical,
                     enabled = !drawerFull,
-                    onDragStarted = { totalDy = 0f },
+                    onDragStarted = { swipe.start() },
                     onDragStopped = { v ->
-                        if (drawer.value > 0f) settleDrawer(v < -fling * .6f || (drawer.value > .35f && v < fling * .6f))
-                        else perform(GestureResolver.resolve(0f, totalDy, v, maxPointers, settings, threshold, fling).takeUnless { editMode })
+                        val open = swipe.stop(v, fling)
+                        if (open != null) settleDrawer(open)
+                        else perform(GestureResolver.resolve(0f, swipe.totalDy, v, maxPointers, settings, threshold, fling).takeUnless { editMode })
                     },
                 ),
             widgetEdit = widgetEditId?.let { id ->
