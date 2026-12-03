@@ -85,7 +85,11 @@ class IconRepository(
         memory.get(ck)?.let { return it }
         val job = inFlight.computeIfAbsent(ck) {
             diskScope.async(renderDispatcher, start = kotlinx.coroutines.CoroutineStart.LAZY) {
-                try { render(key, v, ck, sizePx, contrast) } finally { inFlight.remove(ck) }
+                try { render(key, v, ck, sizePx, contrast) } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (_: Throwable) {
+                    // A drawable that throws while drawn, a cache file deleted mid-read, memory short for a moment:
+                    // no icon this time (the tile asks again) instead of an exception that takes Home down with it.
+                    null
+                } finally { inFlight.remove(ck) }
             }
         }
         return job.await()
