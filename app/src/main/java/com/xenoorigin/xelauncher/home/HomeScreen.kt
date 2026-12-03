@@ -230,12 +230,24 @@ fun HomeScreen(
         modifier.fillMaxSize().pointerInput(editMode, lens) {
             detectTapGestures(
                 onLongPress = { p ->
+                    // A hold on an app, folder or widget is that item's own (its menu, or lifting it to move):
+                    // Home's long press would also turn edit mode on behind the menu, where the next app tapped
+                    // does not open.
+                    if (touch.onItem) return@detectTapGestures
                     // With the lens on, Home's long-press action waits until the finger lifts without dragging.
-                    if (lens != null && !editMode && !touch.onItem) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); lens.begin(p) } else cb.onEmptyLongPress()
+                    if (lens != null && !editMode) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); lens.begin(p) } else cb.onEmptyLongPress()
                 },
                 onDoubleTap = { cb.onDoubleTap() }, onTap = { cb.onEmptyTap() },
             )
-        }.then(if (lens != null) Modifier.lensDrag(lens, touch) { cb.onEmptyLongPress() } else Modifier),
+        }.then(if (lens != null) Modifier.lensDrag(lens, touch) { cb.onEmptyLongPress() } else Modifier)
+            // Innermost of Home's own handlers, so it sees each new touch first, right after the items did.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    touch.onItem = touch.itemDown
+                    touch.itemDown = false
+                }
+            },
     ) {
         // Edit mode shrinks the whole page (keeping every cell the same shape, labels included) to make room for the bar.
         val editScale by androidx.compose.animation.core.animateFloatAsState(
@@ -321,8 +333,6 @@ private class HomeTouch {
 private fun Modifier.lensDrag(lens: LensState, touch: HomeTouch, onPlainLongPress: () -> Unit): Modifier = pointerInput(lens) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        touch.onItem = touch.itemDown
-        touch.itemDown = false
         var last = down.position
         var travelled = 0f
         while (true) {

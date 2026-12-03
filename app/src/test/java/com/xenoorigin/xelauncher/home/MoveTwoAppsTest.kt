@@ -39,6 +39,7 @@ class MoveTwoAppsTest {
     private var menu by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     private var menusShown = 0
     private val drops = mutableListOf<DropRequest>()
+    private val launched = mutableListOf<String>()
 
     private var pager: androidx.compose.foundation.pager.PagerState? = null
 
@@ -51,7 +52,7 @@ class MoveTwoAppsTest {
                         HomeScreen(
                             layout, look, rememberPagerState { layout.pages.size }.also { pager = it }, edit,
                             HomeCallbacks(
-                                onLaunch = { _, _ -> },
+                                onLaunch = { a, _ -> if (!edit) launched += a.label },
                                 onItemMenu = { _, _, b -> if (!edit) { menu = b; menusShown++ } },
                                 onFolderOpen = { _, _ -> },
                                 onEmptyLongPress = { edit = true },
@@ -139,10 +140,35 @@ class MoveTwoAppsTest {
         }
         Thread.sleep(50)
         // into the middle of the new page, then let go
-        node.performTouchInput { moveBy(Offset(-200f, 0f)); advanceEventTime(30); moveBy(Offset(-200f, 0f)); advanceEventTime(30); up() }
+        node.performTouchInput { moveBy(Offset(-200f, 300f)); advanceEventTime(30); moveBy(Offset(-200f, 300f)); advanceEventTime(30); up() }
         rule.waitForIdle()
         assertThat(pager!!.currentPage).isEqualTo(2)
         assertThat(drops).hasSize(1)
         assertThat((drops.single() as DropRequest.Move).page).isEqualTo(2)
+    }
+
+    /**
+     * Holding an app only to use its menu (a shortcut, App info) must not leave Home in edit mode: there a tap on
+     * an app does nothing, so the next app tapped after the menu did not open.
+     */
+    @Test fun holdingAnAppForItsMenu_thenTappingAnother_opensIt() {
+        show(HomeLayout(listOf(listOf(AppCell(1, 0, 0, sampleEntry(0)), AppCell(2, 1, 0, sampleEntry(1)))), emptyList()))
+        rule.onAllNodesWithText(sampleEntry(0).label).onFirst().performTouchInput { down(center); advanceEventTime(800); up() }
+        rule.waitForIdle()
+        assertThat(menu).isNotNull()
+        menu = null // a shortcut or an action was picked
+        rule.waitForIdle()
+        assertThat(edit).isFalse()
+        rule.onAllNodesWithText(sampleEntry(1).label).onFirst().performTouchInput { down(center); advanceEventTime(60); up() }
+        rule.waitForIdle()
+        assertThat(launched).containsExactly(sampleEntry(1).label)
+    }
+
+    @Test fun holdingEmptySpace_stillStartsEditMode() {
+        show(HomeLayout(listOf(listOf(AppCell(1, 0, 0, sampleEntry(0)))), emptyList()))
+        rule.onRoot().performTouchInput { down(Offset(width / 2f, height * .6f)); advanceEventTime(800); up() }
+        rule.waitForIdle()
+        assertThat(edit).isTrue()
+        assertThat(menu).isNull()
     }
 }
