@@ -35,7 +35,7 @@ object BugReport {
 
     fun subject(version: String, crash: Boolean) = "Xe Launcher $version — ${if (crash) "crash" else "bug"} report"
 
-    fun body(description: String, device: DeviceInfo, settings: String?, crash: String?, log: String?): String = buildString {
+    fun body(description: String, device: DeviceInfo, settings: String?, crash: String?, log: String?, stops: String? = null): String = buildString {
         appendLine(description.trim().ifEmpty { "(no description)" })
         appendLine(); appendLine("—— Device ——")
         appendLine("${device.manufacturer} ${device.model}")
@@ -44,6 +44,7 @@ object BugReport {
         appendLine("Screen ${device.screen} · ${device.locale}")
         if (!settings.isNullOrBlank()) { appendLine(); appendLine("—— Settings ——"); appendLine(settings) }
         if (!crash.isNullOrBlank()) { appendLine(); appendLine("—— Crash ——"); appendLine(crash.trim()) }
+        if (!stops.isNullOrBlank()) { appendLine(); appendLine("—— Recent stops ——"); appendLine(stops.trim()) }
         if (!log.isNullOrBlank()) { appendLine(); appendLine("—— Log ——"); appendLine(log.trim()) }
     }
 
