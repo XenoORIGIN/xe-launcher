@@ -374,6 +374,13 @@ private fun HomeItem(
     val latestCbs by androidx.compose.runtime.rememberUpdatedState(cbs)
     val latestEdit by androidx.compose.runtime.rememberUpdatedState(editMode)
     val isWidget = cell is WidgetCell
+    // While it is dragged, its page stays composed even when held at the edge turns Home two pages on: the touch
+    // lives in this item, and a page that left composition took the drop (and the floating icon's end) with it.
+    val pinnable = androidx.compose.ui.layout.LocalPinnableContainer.current
+    androidx.compose.runtime.DisposableEffect(isDragging, pinnable) {
+        val pin = if (isDragging) pinnable?.pin() else null
+        onDispose { pin?.release() }
+    }
     Box(
         Modifier.then(if (isWidget) Modifier.fillMaxSize() else Modifier)
             .appear(cell.y * look.columns + cell.x, distance = 46f, stepMs = 22, scaleFrom = .8f)

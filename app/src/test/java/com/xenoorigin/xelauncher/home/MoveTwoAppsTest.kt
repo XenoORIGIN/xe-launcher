@@ -120,4 +120,29 @@ class MoveTwoAppsTest {
         }
         rule.waitForIdle()
     }
+
+    /**
+     * Holding an app at the screen's edge turns the page; two turns away its own page is no longer composed. The
+     * drag must still end in a drop, not leave the floating icon and a pager that can't be swiped behind.
+     */
+    @Test fun draggingAnAppTwoPagesAway_stillDropsIt() {
+        show(HomeLayout(listOf(listOf(AppCell(1, 0, 0, sampleEntry(0))), emptyList(), emptyList()), emptyList()))
+        val node = rule.onAllNodesWithText(sampleEntry(0).label).onFirst()
+        node.performTouchInput { down(center); advanceEventTime(800); moveBy(Offset(30f, 10f)); advanceEventTime(50) }
+        rule.waitForIdle()
+        val rightEdge = rule.onRoot().fetchSemanticsNode().size.width - 8f
+        node.performTouchInput { moveTo(Offset(rightEdge - left, centerY)); advanceEventTime(30) }
+        repeat(2) {
+            Thread.sleep(700)
+            node.performTouchInput { moveBy(Offset(-2f, 0f)); advanceEventTime(30) }
+            rule.waitForIdle()
+        }
+        Thread.sleep(50)
+        // into the middle of the new page, then let go
+        node.performTouchInput { moveBy(Offset(-200f, 0f)); advanceEventTime(30); moveBy(Offset(-200f, 0f)); advanceEventTime(30); up() }
+        rule.waitForIdle()
+        assertThat(pager!!.currentPage).isEqualTo(2)
+        assertThat(drops).hasSize(1)
+        assertThat((drops.single() as DropRequest.Move).page).isEqualTo(2)
+    }
 }
