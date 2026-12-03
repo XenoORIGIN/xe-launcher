@@ -101,7 +101,7 @@ class IconRepository(
             if (v == Variant.STUDIO && customIcon(key) == null) return@withPermit renderStudio(key, ck, sizePx)
             val f = file(key, ck)
             val meta = File(f.path.removeSuffix(".png") + ".meta")
-            val cached = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
+            val cached = if (!cleaning.containsKey(key.packageName) && f.exists()) BitmapFactory.decodeFile(f.path) else null
             val cachedMeta = meta.takeIf { it.exists() }?.readText()?.split(';')
             if (cached != null && cachedMeta?.size == 2) {
                 val color = cachedMeta[0].toIntOrNull()
@@ -204,11 +204,25 @@ class IconRepository(
 
     fun clearMemory() = memory.evictAll()
 
-    fun invalidate(packageName: String) {
-        synchronized(generation) {
-            generation.merge(packageName, 1, Int::plus)
-            memory.snapshot().keys.filter { it.startsWith("v2|$packageName/") }.forEach { memory.remove(it) }
-            dir.listFiles { f -> f.name.startsWith("${packageName}__") }?.forEach { it.delete() }
+    /**
+     * Forgets [packageName]'s icons (it was updated or removed). Memory at once; the cache folder, which can hold
+     * thousands of files, is read and cleaned on a disk thread: callers include the main thread.
+     */
+    suspend fun invalidate(packageName: String) {
+        cleaning.merge(packageName, 1, Int::plus)
+        try {
+            synchronized(generation) {
+                generation.merge(packageName, 1, Int::plus)
+                memory.snapshot().keys.filter { it.startsWith("v2|$packageName/") }.forEach { memory.remove(it) }
+            }
+            withContext(Dispatchers.IO) {
+                synchronized(generation) { dir.listFiles { f -> f.name.startsWith("${packageName}__") }?.forEach { it.delete() } }
+            }
+        } finally {
+            cleaning.computeIfPresent(packageName) { _, n -> (n - 1).takeIf { it > 0 } }
         }
     }
+
+    /** Packages whose old cache files are being deleted: until then their icons are drawn fresh, not read from disk. */
+    private val cleaning = java.util.concurrent.ConcurrentHashMap<String, Int>()
 }

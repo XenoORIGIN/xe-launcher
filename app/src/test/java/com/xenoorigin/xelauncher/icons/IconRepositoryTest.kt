@@ -61,6 +61,30 @@ class IconRepositoryTest {
         }
     }
 
+    /**
+     * App updates arrive on the main thread (AppGraph's scope). The icon cache folder can hold thousands of files, so
+     * listing it there stalled Home for every update in a Play Store batch; it is read on a disk thread instead.
+     */
+    @Test fun invalidate_readsTheCacheFolderOffTheCallersThread() = runBlocking<Unit> {
+        val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val watched = object : File(dir.path) {
+            override fun listFiles(filter: java.io.FileFilter?): Array<File>? { seen += Thread.currentThread().name; return super.listFiles(filter) }
+        }
+        val repo = IconRepository(loader, watched)
+        repo.icon(key, IconStyle.GLASS_DARK, 96, 1.15f)
+        repo.flushDisk()
+        val caller = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "home-main") }.asCoroutineDispatcher()
+        kotlinx.coroutines.withContext(caller) { repo.invalidate("com.test.app") }
+        repo.flushDisk()
+        assertThat(seen).isNotEmpty()
+        assertThat(seen.filter { it.startsWith("home-main") }).isEmpty()
+        // and the old picture is gone from disk: the next request draws it again
+        repo.clearMemory()
+        repo.icon(key, IconStyle.GLASS_DARK, 96, 1.15f)
+        assertThat(loads).isEqualTo(2)
+        caller.close()
+    }
+
     @Test fun missingIcon_returnsNullWithoutCrash() = runBlocking<Unit> {
         val repo = IconRepository({ null }, dir)
         assertThat(repo.icon(key, IconStyle.ORIGINAL, 96, 1f)).isNull()
