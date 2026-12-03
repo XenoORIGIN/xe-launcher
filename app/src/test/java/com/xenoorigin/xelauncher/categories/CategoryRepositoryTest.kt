@@ -13,6 +13,7 @@ import com.xenoorigin.xelauncher.settings.XeSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.After
 import org.junit.Test
 import com.xenoorigin.xelauncher.design.moved
@@ -32,6 +33,24 @@ class CategoryRepositoryTest {
     private val repo = CategoryRepository(db, apps, settings) { it.name }
 
     @After fun close() = db.close()
+
+    /**
+     * Home collects the drawer's categories on the main thread. Sorting every app into its category (and each
+     * category's names in the phone's language order) ran there too, each time Xenion came back to the front, a
+     * setting changed or an app was installed; it is worked out on a background thread now.
+     */
+    @Test fun categoriesAreWorkedOut_offTheThreadThatCollectsThem() = runBlocking<Unit> {
+        val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val watched = CategoryRepository(db, apps, settings, usage = { seen += Thread.currentThread().name; null }) { it.name }
+        watched.ensureDefaults()
+        apps.value = listOf(app("com.whatsapp", "WhatsApp"), app("com.spotify.music", "Spotify"))
+        val main = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "home-main") }.asCoroutineDispatcher()
+        val cats = kotlinx.coroutines.withContext(main) { watched.categories.first { c -> c.isNotEmpty() } }
+        main.close()
+        assertThat(cats.flatMap { it.apps }.map { it.label }).containsExactly("WhatsApp", "Spotify")
+        assertThat(seen).isNotEmpty()
+        assertThat(seen.filter { it.startsWith("home-main") }).isEmpty()
+    }
 
     @Test fun ensureDefaults_twice_keepsOneOfEachBuiltIn() = runBlocking<Unit> {
         repo.ensureDefaults(); repo.ensureDefaults()

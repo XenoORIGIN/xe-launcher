@@ -1,5 +1,7 @@
 package com.xenoorigin.xelauncher.categories
 
+import kotlinx.coroutines.flow.flowOn
+
 import com.xenoorigin.xelauncher.apps.AppEntry
 import com.xenoorigin.xelauncher.apps.AppKey
 import com.xenoorigin.xelauncher.data.AppCategoryOverride
@@ -53,6 +55,8 @@ class CategoryRepository(
             CategoryWithApps(c.id, c.name ?: labelFor(builtIn ?: BuiltInCategory.OTHER), c.iconName, builtIn, members)
         }
     }
+        // Home collects this on the main thread: the sorting happens on a background one.
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     /** Every category (including empty ones) with its display title, for the editor. */
     val editable: Flow<List<Pair<CategoryEntity, String>>> = db.categories().observe().map { list ->
