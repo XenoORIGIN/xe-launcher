@@ -419,4 +419,9 @@
     <string name="item_CAPTAIN">หมวกกัปตัน</string>
     <string name="egg_captain">Termi ได้หมวกกัปตันแล้ว! อยู่ในตู้เสื้อผ้าของ Termi</string>
     <string name="egg_again">อะฮอย!</string>
+    <!-- News (2.3.2) -->
+    <string name="news_lang">th</string>
+    <string name="news_channel">ข่าว</string>
+    <string name="news_notif_many">ข่าวใหม่จาก Xenion %1$d เรื่อง</string>
+    <string name="news_notif_many_text">แตะเพื่ออ่าน</string>
 </resources>

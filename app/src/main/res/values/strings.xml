@@ -420,4 +420,9 @@
     <string name="item_CAPTAIN">Captain\'s hat</string>
     <string name="egg_captain">Termi found a captain\'s hat! It\'s in Termi\'s wardrobe</string>
     <string name="egg_again">Ahoy!</string>
+    <!-- News (2.3.2) -->
+    <string name="news_lang">en</string>
+    <string name="news_channel">News</string>
+    <string name="news_notif_many">%1$d new posts from Xenion</string>
+    <string name="news_notif_many_text">Tap to read them</string>
 </resources>
