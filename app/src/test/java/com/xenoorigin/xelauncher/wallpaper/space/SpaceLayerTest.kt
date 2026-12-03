@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -109,19 +110,19 @@ class SpaceLayerTest {
 
     // B (beta1): battery saver stops the motion; the glass must still show the scene Home shows, also after a switch
     @Test fun stillSpace_handsGlassTheSceneShown_andFollowsASwitch() {
-        val frames = mutableListOf<androidx.compose.ui.graphics.ImageBitmap?>()
+        val pictures = mutableListOf<androidx.compose.ui.graphics.ImageBitmap>()
         var scene by androidx.compose.runtime.mutableStateOf(SpaceScene.MOON)
         rule.setContent {
-            SpaceLayer(scene, bkk, { Offset.Zero }, false, tint, 60, Modifier.size(120.dp, 260.dp), onGlassFrame = { frames += it })
+            val v = scene
+            SpaceLayer(v, bkk, { Offset.Zero }, false, tint, 60, Modifier.size(120.dp, 260.dp), onGlassFrame = { if (it != null) pictures += it })
         }
-        rule.waitUntil(20_000) { frames.lastOrNull() != null }
-        val moon = frames.last()!!
+        rule.waitUntil(20_000) { pictures.size == 1 }
         rule.runOnIdle { scene = SpaceScene.ORBIT }
-        rule.waitUntil(20_000) { frames.last() != null && frames.last() !== moon }
-        val orbit = frames.last()!!.asAndroidBitmap()
-        val m = moon.asAndroidBitmap()
+        // the layer lives in a BoxWithConstraints: it takes the new scene at the next layout, so ask for one
+        rule.waitUntil(20_000) { rule.onRoot().fetchSemanticsNode(); rule.mainClock.advanceTimeByFrame(); pictures.size == 2 }
+        val m = pictures[0].asAndroidBitmap(); val o = pictures[1].asAndroidBitmap()
         var diff = 0
-        for (y in 0 until orbit.height step 9) for (x in 0 until orbit.width step 9) if (orbit.getPixel(x, y) != m.getPixel(x, y)) diff++
+        for (y in 0 until o.height step 9) for (x in 0 until o.width step 9) if (o.getPixel(x, y) != m.getPixel(x, y)) diff++
         assertThat(diff).isGreaterThan(100)
     }
 }
