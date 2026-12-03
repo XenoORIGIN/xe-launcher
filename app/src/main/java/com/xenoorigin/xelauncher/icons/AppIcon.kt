@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -99,8 +100,17 @@ fun IconTile(app: AppEntry, size: Dp, style: IconStyle, shape: IconShape, modifi
     @Suppress("NAME_SHADOWING") val style = if (style == IconStyle.STUDIO && studioVersion == null) IconStyle.GLASS_DARK else style
     val studioKey = if (style == IconStyle.STUDIO) studioVersion else null
     val ready = remember(app.key, style, px, contrast, custom, studioKey) { repo?.peek(app.key, style, px, contrast) }
+    var gaveUp by remember(app.key, style, px, contrast, custom, studioKey) { androidx.compose.runtime.mutableStateOf(false) }
     val icon by produceState(ready, app.key, style, px, contrast, custom, studioKey) {
-        if (value == null) value = repo?.icon(app.key, style, px, contrast)
+        // Nothing this time (the app mid-update, the system busy, a drawable that failed): ask again a little later
+        // rather than leaving a shimmering box for good; after a while a plain tile with the app's initial.
+        var wait = ICON_RETRY_FIRST_MS
+        repeat(ICON_ATTEMPTS) { n ->
+            if (value != null) return@produceState
+            value = repo?.icon(app.key, style, px, contrast)
+            if (value == null && n < ICON_ATTEMPTS - 1) { kotlinx.coroutines.delay(wait); wait *= 3 }
+        }
+        if (value == null) gaveUp = true
     }
     // Icons that were already rendered appear at once; ones that had to load pop in.
     val appear = remember(app.key, style, px, custom, studioKey) { androidx.compose.animation.core.Animatable(if (ready != null) 1f else 0f) }
@@ -120,6 +130,10 @@ fun IconTile(app: AppEntry, size: Dp, style: IconStyle, shape: IconShape, modifi
     Box(modifier.size(size).then(lens).iconSheen(s, glass)) {
         val i = icon
         when {
+            i == null && gaveUp -> Box(
+                Modifier.fillMaxSize().glassTile(s, base.copy(dark = true), Color(0xFF1C1C1E).copy(alpha = .78f)),
+                contentAlignment = Alignment.Center,
+            ) { Text(app.label.take(1).uppercase(), style = XeType.Title, color = Color.White.copy(alpha = .9f)) }
             i == null && (style == IconStyle.MONO || style == IconStyle.ORIGINAL || style == IconStyle.STUDIO) -> LoadingTile(s, base)
             // A Studio theme brings its own shape, colours and outline: draw it as made.
             i != null && style == IconStyle.STUDIO -> Image(i.bitmap, app.label, Modifier.fillMaxSize().then(pop))
@@ -165,6 +179,10 @@ fun IconTile(app: AppEntry, size: Dp, style: IconStyle, shape: IconShape, modifi
         }
     }
 }
+
+/** A tile with no icon yet asks again after 0.4 s, 1.2 s, 3.6 s and 10.8 s, then shows the app's initial. */
+internal const val ICON_ATTEMPTS = 5
+internal const val ICON_RETRY_FIRST_MS = 400L
 
 /** Empty glass tile with a moving sheen, shown while an icon is being prepared. */
 @Composable

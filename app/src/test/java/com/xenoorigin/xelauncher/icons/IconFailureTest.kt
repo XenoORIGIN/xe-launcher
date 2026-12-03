@@ -45,4 +45,15 @@ class IconFailureTest {
         }
         rule.waitForIdle()
     }
+
+    /** The first try finds nothing (the app was being updated, the system was busy): the tile tries again. */
+    @Test fun aTileWhoseFirstLoadFindsNothing_showsTheIconLater() {
+        var calls = 0
+        val repo = IconRepository({ calls++; if (calls == 1) null else ColorDrawable(Color.RED) as Drawable }, dir)
+        rule.setContent {
+            XeTheme { CompositionLocalProvider(LocalIconRepository provides repo) { IconTile(app, 60.dp, IconStyle.GLASS_DARK, IconShape.SQUIRCLE) } }
+        }
+        rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Tester")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("Tester").assertExists()
+    }
 }
