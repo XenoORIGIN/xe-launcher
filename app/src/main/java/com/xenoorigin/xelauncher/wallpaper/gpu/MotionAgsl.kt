@@ -37,7 +37,7 @@ half4 main(float2 p) {
     float x = q.x * iRect.z;
     // two swells along the row, at different lengths and speeds
     float dy = iWave.x * (0.7 * sin(x / iWave.y * 6.2831 + iTime * iWave.z)
-                        + 0.3 * sin(x / (iWave.y * 0.43) * 6.2831 - iTime * iWave.z * 1.37));
+                        + 0.3 * sin(x / (iWave.y * 0.5) * 6.2831 - iTime * iWave.z * 1.37));
     float2 s = float2(q.x, q.y - dy / iRect.w);
     if (s.y < 0.0 || s.y > 1.0 || s.x < 0.0 || s.x > 1.0) return half4(0.0);
     float4 c = float4(layer.eval(s * iResolution));
@@ -57,8 +57,8 @@ uniform float2 iDrift;
 
 half4 main(float2 p) {
     float2 q = (p - iRect.xy) / iRect.zw;
-    // the bank is painted twice side by side: slide along it and loop
-    float u = fract((q.x + iDrift.x) * 0.5);
+    // the bank is one width that loops: slide along it
+    float u = fract(q.x + iDrift.x);
     float v = q.y + iDrift.y * sin(q.x * 12.0 + iTime * 0.25) / iRect.w;
     if (v < 0.0 || v > 1.0) return half4(0.0);
     return layer.eval(float2(u, v) * iResolution);

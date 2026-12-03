@@ -68,8 +68,6 @@ class SpaceLayers internal constructor(
     internal val sprites: List<Sprite>,
     /** x, y, twinkle speed, kind for each star. */
     internal val stars: FloatArray,
-    /** The same stars as white glyphs (phase in red, pace in green) for the GPU to twinkle; null without GPU motion. */
-    internal val starBmp: Bitmap?,
     /** Orbit map only: the sun, the moon and the middle of the dial, in design pixels. */
     internal val sun: PointF?,
     internal val moon: PointF?,
@@ -86,12 +84,12 @@ class SpaceLayers internal constructor(
     internal var inkKey = 0L
 
     /** The same layers with their own pens, for drawing on another thread at the same time. Never recycle a twin. */
-    internal fun twin() = SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, starBmp, sun, moon, centre, guard)
+    internal fun twin() = SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, sun, moon, centre, guard)
 
     /** Frees the bitmaps; the layers can't be drawn afterwards. */
     fun recycle() = synchronized(guard) {
         guard.recycled = true
-        bg.recycle(); starBmp?.recycle(); sprites.forEach { it.bmp.recycle() }
+        bg.recycle(); sprites.forEach { it.bmp.recycle() }
     }
 }
 
@@ -160,11 +158,19 @@ object SpacePainter {
     /** A still picture of [scene] at [w]×[h] pixels, for the sky at [at] seen from [zone]. */
     fun still(ctx: Context, scene: SpaceScene, w: Int, h: Int, ascii: AsciiTint, at: Instant, zone: ZoneId): Bitmap {
         // a still picture is drawn on the CPU: no GPU star layer
-        val l = layers(ctx, scene, w, h, at, zone, gpu = false)
+        val l = layers(ctx, scene, w, h, at, zone)
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         drawFrame(Canvas(out), l, 0f, ascii)
         l.recycle()
         return out
+    }
+
+    /** Painted pixels per screen pixel of each layer as it is drawn (for tests: about 1 = sharp). */
+    internal fun density(l: SpaceLayers): Map<String, Float> {
+        val m = LinkedHashMap<String, Float>()
+        m["background"] = l.bg.width / (l.dw * l.unit)
+        l.sprites.forEachIndexed { i, sp -> m["${sp.kind.name.lowercase()}$i"] = sp.bmp.width / (sp.rect.width() * l.unit) }
+        return m
     }
 
     /** The big moon's disc on the Moon wallpaper, in pixels of a [w]×[h] picture. */
@@ -185,14 +191,12 @@ object SpacePainter {
     /** Paints every layer of [scene] for a [w]×[h] screen and the sky at [at]. Slow: call it off the main thread. */
     fun layers(
         ctx: Context, scene: SpaceScene, w: Int, h: Int, at: Instant, zone: ZoneId,
-        /** Also paint what the GPU motion needs (the star glyphs). */
-        gpu: Boolean = gpuDefault(),
     ): SpaceLayers {
         val unit = min(w, h) / DESIGN
         val dw = w / unit
         val dh = h / unit
-        val pkBg = min(unit, 1.5f)
-        val pk = min(unit, 2f)
+        val pkBg = min(unit, 3.5f)
+        val pk = min(unit, 3.5f)
         val rnd = Rnd(when (scene) { SpaceScene.EARTH -> 23L; SpaceScene.MOON -> 29L; SpaceScene.ORBIT -> 31L })
         val place = placeFor(zone, at)
         val bg = paintBackground(dw, dh, pkBg, rnd, chart = scene == SpaceScene.ORBIT)
@@ -243,8 +247,7 @@ object SpacePainter {
                 sprites += sunMarker(sunAt.x, sunAt.y, pk)
             }
         }
-        val starBmp = if (gpu) starGlyphs(dw, dh, pkBg, stars) else null
-        return SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, starBmp, sunAt, moonAt, centre)
+        return SpaceLayers(w, h, scene, unit, dw, dh, bg, sprites, stars, sunAt, moonAt, centre)
     }
 
     /**
@@ -257,14 +260,14 @@ object SpacePainter {
         c.scale(l.unit, l.unit)
         l.dst.set(0f, 0f, l.dw, l.dh)
         c.drawBitmap(l.bg, null, l.dst, l.bmp)
-        val starsOnGpu = l.starBmp != null && motion?.stars(c, l.starBmp, l.dst, t, Color.rgb(ink.star[0], ink.star[1], ink.star[2])) == true
-        if (!starsOnGpu) drawStars(c, l, t, ink)
+        // ~150 characters: cheap on the screen's GPU canvas, and no full-screen star layer to keep in memory
+        drawStars(c, l, t, ink)
         for (s in l.sprites) {
             when (s.kind) {
                 SpriteKind.PAINT -> c.drawBitmap(s.bmp, null, s.rect, l.bmp)
                 SpriteKind.INK, SpriteKind.LIGHTS -> {
-                    val col = if (s.kind == SpriteKind.INK) ink.ink else ink.lights
-                    l.ink.colorFilter = PorterDuffColorFilter(col, PorterDuff.Mode.SRC_IN)
+                    // characters kept as coverage only (ALPHA_8): drawn in the ink's colour
+                    l.ink.color = if (s.kind == SpriteKind.INK) ink.ink else ink.lights
                     c.drawBitmap(s.bmp, null, s.rect, l.ink)
                 }
                 SpriteKind.CLOUDS -> {
@@ -334,31 +337,6 @@ object SpacePainter {
 
     // ---- painting (once) ----
 
-    /** Whether layers are painted for GPU motion unless told otherwise (a seam for tests). */
-    internal var gpuDefault: () -> Boolean = { com.xenoorigin.xelauncher.wallpaper.gpu.MotionShaders.available() }
-
-    /** For tests: how many GPU star layers were painted. */
-    @Volatile internal var starLayersMade = 0
-
-    /** The stars as white glyphs for the GPU: each one's twinkle phase in red, its pace in green. */
-    private fun starGlyphs(dw: Float, dh: Float, pk: Float, s: FloatArray): Bitmap {
-        starLayersMade++
-        val b = Bitmap.createBitmap((dw * pk).roundToInt().coerceAtLeast(1), (dh * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        val c = Canvas(b).apply { scale(pk, pk) }
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.CENTER }
-        var i = 0
-        while (i < s.size) {
-            val k = s[i + 3]
-            p.textSize = if (k < .12f) 10f else if (k < .4f) 8.5f else 7.5f
-            val phase = ((i / 4) * .618f) % 1f
-            val pace = ((s[i + 2] - .4f) / 1.4f).coerceIn(0f, 1f)
-            p.color = Color.argb(((if (k < .4f) .8f else .56f) * 255).roundToInt(), (phase * 255).roundToInt(), (pace * 255).roundToInt(), 0)
-            c.drawText(if (k < .12f) "*" else if (k < .4f) "+" else ".", s[i], s[i + 1], p)
-            i += 4
-        }
-        return b
-    }
-
     private fun starField(dw: Float, dh: Float, rnd: Rnd): FloatArray {
         val n = (dw * dh / 2300f).roundToInt().coerceAtLeast(40)
         return FloatArray(n * 4).also { s ->
@@ -368,9 +346,10 @@ object SpacePainter {
 
     /** Deep space: a dark painted gradient, a faint band of the Milky Way, dust of tiny stars; a chart grid for the map. */
     private fun paintBackground(dw: Float, dh: Float, pk: Float, rnd: Rnd, chart: Boolean): Bitmap {
-        val b = Bitmap.createBitmap((dw * pk).roundToInt().coerceAtLeast(1), (dh * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        // opaque, so 16 bits a pixel; the gradients are dithered (no banding at the screen's own density)
+        val b = Bitmap.createBitmap((dw * pk).roundToInt().coerceAtLeast(1), (dh * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.RGB_565)
         val c = Canvas(b).apply { scale(pk, pk) }
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
         p.shader = LinearGradient(0f, 0f, 0f, dh, intArrayOf(0xFF0A0C17.toInt(), 0xFF141829.toInt(), 0xFF1B1D30.toInt(), 0xFF0C0E17.toInt()), floatArrayOf(0f, .45f, .7f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, dw, dh, p)
         p.shader = null
@@ -676,7 +655,7 @@ object SpacePainter {
 
     /** White characters over the lit ground: ripples on the sea, marks on land, heavier where it is brighter. */
     private fun groundGlyphs(bw: Int, bh: Int, pk: Float, ground: IntArray, kind: ByteArray, day: FloatArray, r: Float): Bitmap {
-        val b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        val b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
         val c = Canvas(b).apply { scale(pk, pk) }
         val cell = if (r > 120) 6.5f else 5f
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textSize = cell }
@@ -719,7 +698,7 @@ object SpacePainter {
 
     /** The towns at night as characters: the biggest heaviest (. : * #). */
     private fun townGlyphs(bw: Int, bh: Int, pk: Float, towns: List<FloatArray>): Bitmap {
-        val b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        val b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
         val c = Canvas(b).apply { scale(pk, pk) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.CENTER }
         for (t in towns) {
@@ -901,7 +880,7 @@ object SpacePainter {
         if (r > 30) brushStrokes(b, pk, mx, my, r, rnd, (r * r / 14f).toInt().coerceIn(40, 3000))
         val out = arrayListOf(Sprite(b, area, SpriteKind.PAINT))
         if (glyphs) {
-            val g = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+            val g = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
             val gc = Canvas(g).apply { scale(pk, pk) }
             val cell = 8.5f
             val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textSize = cell }
@@ -942,7 +921,7 @@ object SpacePainter {
     /** The orbit map's chart: the two rings dashed, hour marks, labels — white, inked at draw time. */
     private fun chart(dw: Float, dh: Float, cx: Float, cy: Float, sunR: Float, moonR: Float, sun: PointF, moon: PointF, phase: MoonPhase, city: String, pk: Float): Sprite {
         val area = RectF(0f, cy - sunR - 40f, dw, cy + sunR + 52f)
-        val b = Bitmap.createBitmap((area.width() * pk).roundToInt(), (area.height() * pk).roundToInt(), Bitmap.Config.ARGB_8888)
+        val b = Bitmap.createBitmap((area.width() * pk).roundToInt(), (area.height() * pk).roundToInt(), Bitmap.Config.ALPHA_8)
         val c = Canvas(b).apply { scale(pk, pk); translate(0f, -area.top) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = argb(.34f, 255f, 255f, 255f) }
         p.strokeWidth = .8f
@@ -1016,7 +995,7 @@ object SpacePainter {
         c.drawCircle(s, s, 24f, p)
         p.shader = RadialGradient(s - 2.5f, s - 2.5f, 10f, intArrayOf(argb(1f, 255f, 246f, 222f), argb(1f, 255f, 210f, 122f), argb(1f, 240f, 160f, 80f)), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(s, s, 9f, p)
-        val g = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val g = Bitmap.createBitmap(n, n, Bitmap.Config.ALPHA_8)
         val gc = Canvas(g).apply { scale(pk, pk) }
         val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE; textAlign = Paint.Align.CENTER; textSize = 8.5f }
         for (k in 0 until 12) {

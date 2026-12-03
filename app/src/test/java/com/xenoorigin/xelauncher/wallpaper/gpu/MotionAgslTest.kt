@@ -70,7 +70,8 @@ class MotionAgslTest {
     }
 
     @Test fun cloudDrift_scrollsTheBank() {
-        val wide = Bitmap.createBitmap(400, 100, Bitmap.Config.ARGB_8888).apply { for (x in 0 until 400) for (y in 0 until 100) setPixel(x, y, if (x < 100 || x in 200 until 300) Color.WHITE else Color.TRANSPARENT) }
+        // a bank is one width that loops: white on its left half
+        val wide = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888).apply { for (x in 0 until 200) for (y in 0 until 100) setPixel(x, y, if (x < 100) Color.WHITE else Color.TRANSPARENT) }
         val still = render(MotionKind.CLOUD_DRIFT, base(mapOf("iDrift" to floatArrayOf(0f, 0f)), wide), wide)
         val moved = render(MotionKind.CLOUD_DRIFT, base(mapOf("iDrift" to floatArrayOf(.5f, 0f)), wide), wide)
         assertThat(Color.alpha(still.getPixel(50, 50))).isGreaterThan(200)
@@ -138,7 +139,7 @@ class MotionHandOffTest {
         val l = com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.layers(ctx, SeaScene.DUSK, 180, 390)
         val f = Fake(true)
         val gpu = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888).also { com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.drawFrame(android.graphics.Canvas(it), l, 2f, tint, f) }
-        assertThat(f.calls.count { it == "row" }).isEqualTo(12)
+        assertThat(f.calls.count { it == "row" }).isEqualTo(24) // each row drawn twice side by side
         assertThat(f.calls.count { it == "bank" }).isAtLeast(1)
         // refused: drawn by the CPU exactly as without the GPU
         val no = Fake(false)
@@ -150,20 +151,15 @@ class MotionHandOffTest {
     }
 
     @Test fun space_starsAndCloudsGoToTheGpu() {
-        val l = com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.layers(ctx, com.xenoorigin.xelauncher.wallpaper.space.SpaceScene.EARTH, 180, 390, java.time.Instant.parse("2026-12-01T05:00:00Z"), java.time.ZoneId.of("Asia/Bangkok"), gpu = true)
+        val l = com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.layers(ctx, com.xenoorigin.xelauncher.wallpaper.space.SpaceScene.EARTH, 180, 390, java.time.Instant.parse("2026-12-01T05:00:00Z"), java.time.ZoneId.of("Asia/Bangkok"))
         val f = Fake(true)
         com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.drawFrame(android.graphics.Canvas(Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888)), l, 2f, tint, f)
-        assertThat(f.calls).containsAtLeast("stars", "globe")
-        l.recycle()
-    }
-
-    @Test fun space_withoutGpu_hasNoStarGlyphLayer() {
-        val l = com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.layers(ctx, com.xenoorigin.xelauncher.wallpaper.space.SpaceScene.ORBIT, 180, 390, java.time.Instant.parse("2026-12-01T05:00:00Z"), java.time.ZoneId.of("Asia/Bangkok"), gpu = false)
-        val f = Fake(true)
-        com.xenoorigin.xelauncher.wallpaper.space.SpacePainter.drawFrame(android.graphics.Canvas(Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888)), l, 2f, tint, f)
+        assertThat(f.calls).contains("globe")
+        // the stars stay characters on the canvas: no full-screen star layer at the screen's density
         assertThat(f.calls).doesNotContain("stars")
         l.recycle()
     }
+
 }
 
 /** 4: each painted bitmap gets its shader once; later frames only change uniforms. */
@@ -192,7 +188,7 @@ class MotionShaderCacheTest {
         assertThat(first).isEqualTo(15) // 12 rows and 3 cloud banks
         com.xenoorigin.xelauncher.wallpaper.sea.SeaPainter.drawFrame(c, l, 1.016f, tint, motion)
         assertThat(ops.made).isEqualTo(first)
-        assertThat(ops.draws).isEqualTo(30)
+        assertThat(ops.draws).isEqualTo(54) // per frame: each row twice side by side (24) and 3 banks
         l.recycle()
     }
 

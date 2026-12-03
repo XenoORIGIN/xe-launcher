@@ -59,6 +59,9 @@ class SeaLayers internal constructor(
 
     /** The water's characters as one picture, for the screen at 60 a second (see [SeaPainter.drawFrame]). */
     internal var water: Bitmap? = null
+    /** The water's body characters (the crests are in [water]); both kept as coverage only, inked when drawn. */
+    internal var waterBody: Bitmap? = null
+    internal val inkPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     internal var waterT = Float.NaN
     internal var waterTint: AsciiTint? = null
     /** For tests: how many times the cached water was drawn again. */
@@ -70,7 +73,7 @@ class SeaLayers internal constructor(
     /** Frees the bitmaps; the layers can't be drawn afterwards. */
     fun recycle() = synchronized(guard) {
         guard.recycled = true
-        water?.recycle(); water = null
+        water?.recycle(); water = null; waterBody?.recycle(); waterBody = null
         sky?.recycle(); banks.forEach { it.bitmap.recycle() }; rows.forEach { it.bmp.recycle() }; ship?.bmp?.recycle()
     }
 }
@@ -98,6 +101,8 @@ internal class SeaShip(val bmp: Bitmap, val cx: Float, val top: Float, val width
  */
 object SeaPainter {
     private const val DESIGN = 390f
+    /** Painted pixels per design pixel: the screen's own density (1 painted pixel = 1 screen pixel), up to 3.5. */
+    internal const val MAX_PK = 3.5f
     private const val WAVE = " .,-~:=+*#%"
     private const val CLOUD_RAMP = " .:-=+*#%"
 
@@ -129,6 +134,19 @@ object SeaPainter {
     private fun mix(a: IntArray, b: IntArray, t: Float) = IntArray(3) { (a[it] + (b[it] - a[it]) * t).roundToInt().coerceIn(0, 255) }
     private fun rgb(c: IntArray, a: Float = 1f) = Color.argb((a.coerceIn(0f, 1f) * 255).roundToInt(), c[0], c[1], c[2])
 
+    /** Painted pixels per screen pixel of each layer as it is drawn (for tests: about 1 = sharp). */
+    internal fun density(l: SeaLayers): Map<String, Float> {
+        val m = LinkedHashMap<String, Float>()
+        val screen = { designW: Float -> designW * l.unit }
+        l.sky?.let { m["sky"] = it.width / screen(l.dw) }
+        l.banks.forEachIndexed { i, b -> m["bank$i"] = b.bitmap.width / screen(l.dw) }
+        l.rows.forEachIndexed { i, r -> m["row$i"] = r.bmp.width / screen(l.dw) }
+        l.ship?.let { m["ship"] = it.bmp.width / screen(it.width) }
+        l.water?.let { m["water"] = it.width / screen(l.dw) }
+        l.waterBody?.let { m["waterBody"] = it.width / screen(l.dw) }
+        return m
+    }
+
     /** A still picture of [scene] at [w]×[h] pixels. */
     fun still(ctx: Context, scene: SeaScene, w: Int, h: Int, ascii: AsciiTint): Bitmap {
         val l = layers(ctx, scene, w, h)
@@ -143,7 +161,7 @@ object SeaPainter {
         val unit = min(w, h) / DESIGN
         val dw = w / unit
         val dh = h / unit
-        val pk = min(unit, 1.5f)
+        val pk = min(unit, MAX_PK)
         val rnd = Rnd(if (scene == SeaScene.STORM) 13 else 7)
         val horizon = (dh * .42f).roundToInt().toFloat()
         if (scene == SeaScene.NIGHT) {
@@ -158,7 +176,8 @@ object SeaPainter {
         val pal = if (scene == SeaScene.STORM) STORM else DUSK
         val storm = scene == SeaScene.STORM
 
-        val sky = Bitmap.createBitmap((dw * pk).roundToInt(), ((horizon + 4) * pk).roundToInt(), Bitmap.Config.ARGB_8888)
+        // the sky is opaque: 16 bits a pixel, its gradient dithered
+        val sky = Bitmap.createBitmap((dw * pk).roundToInt(), ((horizon + 4) * pk).roundToInt(), Bitmap.Config.RGB_565)
         Canvas(sky).apply { scale(pk, pk); paintSky(this, dw, horizon, pal, rnd, storm, pk) }
 
         val banks = cloudBanks(dw, horizon, pal, rnd, pk, storm)
@@ -179,7 +198,7 @@ object SeaPainter {
             if (i == shipRow) {
                 val sw = if (storm) min(dw * .22f, dh * .14f) else min(min(dw * .5f, 440f), dh * .42f)
                 val cx = dw * if (storm) .28f else .55f
-                ship = SeaShip(shipBitmap(ctx, sw * min(unit, 2.5f), storm), cx, top - sw * .655f + amp * .5f, sw, sw * 400f / 520f, i)
+                ship = SeaShip(shipBitmap(ctx, sw * min(unit, MAX_PK), storm), cx, top - sw * .655f + amp * .5f, sw, sw * 400f / 520f, i)
             }
         }
         val drops = run {
@@ -240,7 +259,8 @@ object SeaPainter {
             l.dst.set(0f, b.top, l.dw, b.top + b.height)
             if (motion?.cloudBank(c, b.bitmap, l.dst, t, scroll, 1.5f) != true) {
                 val x = -scroll * l.dw
-                l.dst.set(x, b.top, x + l.dw * 2, b.top + b.height); c.drawBitmap(b.bitmap, null, l.dst, l.bmp)
+                l.dst.set(x, b.top, x + l.dw, b.top + b.height); c.drawBitmap(b.bitmap, null, l.dst, l.bmp)
+                l.dst.offset(l.dw, 0f); c.drawBitmap(b.bitmap, null, l.dst, l.bmp)
             }
         }
         if (!storm) drawRain(c, l, t, tint, l.horizon)
@@ -248,9 +268,13 @@ object SeaPainter {
             val p = (t / r.drift) % 1f
             val x = if (r.reverse) -(1f - p) * l.dw else -p * l.dw
             val y = r.top - r.bob * cos(PI.toFloat() * t / r.bobPeriod + r.bobPhase)
-            l.dst.set(x, y, x + l.dw * 2, y + r.h)
-            // on the GPU the swell also rolls along the row, and glints ride its crests
-            if (motion?.seaRow(c, r.bmp, l.dst, t, r.h * .05f, r.h * 1.7f, 6.283f / r.bobPeriod, if (storm) .35f else .6f) != true) c.drawBitmap(r.bmp, null, l.dst, l.bmp)
+            // two copies side by side; on the GPU the swell also rolls along the row (whole swells per copy, so the
+            // copies join) and glints ride its crests
+            val swell = l.dw / max(1f, (l.dw / (r.h * 1.7f)).roundToInt().toFloat())
+            for (k in 0..1) {
+                l.dst.set(x + k * l.dw, y, x + (k + 1) * l.dw, y + r.h)
+                if (motion?.seaRow(c, r.bmp, l.dst, t, r.h * .05f, swell, 6.283f / r.bobPeriod, if (storm) .35f else .6f) != true) c.drawBitmap(r.bmp, null, l.dst, l.bmp)
+            }
             val s = l.ship
             if (s != null && s.afterRow == i) drawShip(c, l, s, t)
         }
@@ -324,29 +348,41 @@ object SeaPainter {
     /** The water's characters: straight onto [c], or from the cached picture, drawn again when it is due. */
     private fun water(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, top: Float, bottom: Float, min: Float, max: Float, alpha: Float, masked: Boolean, cacheText: Boolean) {
         if (!cacheText) { waterText(c, l, t, tint, top, bottom, min, max, alpha, masked); return }
-        val pk = min(l.unit, 2f)
+        val pk = min(l.unit, MAX_PK)
         val bw = (l.dw * pk).roundToInt().coerceAtLeast(1)
         val bh = ((bottom - top) * pk).roundToInt().coerceAtLeast(1)
-        var b = l.water
-        if (b == null || b.isRecycled || b.width != bw || b.height != bh) {
-            b?.recycle()
-            b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-            l.water = b; l.waterT = Float.NaN
+        var crest = l.water
+        var body = l.waterBody
+        if (crest == null || body == null || crest.isRecycled || body.isRecycled || crest.width != bw || crest.height != bh) {
+            crest?.recycle(); body?.recycle()
+            // coverage only (1 byte a pixel): the two inks are put on when drawn
+            crest = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
+            body = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
+            l.water = crest; l.waterBody = body; l.waterT = Float.NaN
         }
         if (l.waterT.isNaN() || abs(t - l.waterT) >= WATER_FRAME * .98f || l.waterTint != tint) {
-            b.eraseColor(Color.TRANSPARENT)
-            val wc = Canvas(b)
-            wc.scale(pk, pk); wc.translate(0f, -top)
-            waterText(wc, l, t, tint, top, bottom, min, max, alpha, masked)
+            for ((b, only) in listOf(crest to 1, body to 2)) {
+                b.eraseColor(Color.TRANSPARENT)
+                val wc = Canvas(b)
+                wc.scale(pk, pk); wc.translate(0f, -top)
+                waterText(wc, l, t, tint, top, bottom, min, max, alpha, masked, only)
+            }
             l.waterT = t; l.waterTint = tint; l.waterRedraws++
         }
+        val ink = colours(tint, l.scene)
         l.dst.set(0f, top, l.dw, bottom)
-        c.drawBitmap(b, null, l.dst, l.bmp)
+        l.inkPaint.color = rgb(ink.body); c.drawBitmap(body, null, l.dst, l.inkPaint)
+        l.inkPaint.color = rgb(ink.crest); c.drawBitmap(crest, null, l.dst, l.inkPaint)
     }
 
     /** Rows of characters that roll like the painted swell: far rows small, near rows large, crests heavier. */
-    private fun waterText(c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, top: Float, bottom: Float, min: Float, max: Float, alpha: Float, masked: Boolean) {
+    private fun waterText(
+        c: Canvas, l: SeaLayers, t: Float, tint: AsciiTint, top: Float, bottom: Float, min: Float, max: Float, alpha: Float, masked: Boolean,
+        /** 0: every character in its ink; 1: only the crests, 2: only the body, in white (coverage for the cache). */
+        only: Int = 0,
+    ) {
         val ink = colours(tint, l.scene)
+        val white = intArrayOf(255, 255, 255)
         val h = bottom - top
         var y = 0f
         var r = 0
@@ -369,10 +405,11 @@ object SeaPainter {
                 // the characters get heavier and brighter where the light falls on the water
                 val lit = waterLight(l.scene, x / l.dw, z)
                 val k = floor((v - .06f) * 1.12f * WAVE.length + lit * 1.6f).toInt().coerceIn(0, WAVE.length - 1)
-                if (k > 0) {
-                    val crest = k >= WAVE.length - 3
+                val crest = k >= WAVE.length - 3
+                if (k > 0 && (only == 0 || (only == 1) == crest)) {
                     val la = .7f + .55f * lit
-                    l.text.color = if (crest) rgb(ink.crest, alpha * m * la * (.6f + z * .3f)) else rgb(ink.body, alpha * m * la * (.3f + v * .45f))
+                    l.text.color = if (crest) rgb(if (only == 0) ink.crest else white, alpha * m * la * (.6f + z * .3f))
+                    else rgb(if (only == 0) ink.body else white, alpha * m * la * (.3f + v * .45f))
                     c.drawText(WAVE, k, k + 1, x, top + y + size * .8f, l.text)
                 }
                 x += cw
@@ -433,7 +470,7 @@ object SeaPainter {
     // ---- painting (once) ----
 
     private fun paintSky(c: Canvas, w: Float, horizon: Float, pal: Pal, rnd: Rnd, storm: Boolean, pk: Float) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
         p.shader = LinearGradient(0f, 0f, 0f, horizon, intArrayOf(rgb(pal.skyTop), rgb(pal.skyMid), rgb(pal.skyLow)), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, horizon + 4, p)
         p.shader = null
@@ -505,7 +542,8 @@ object SeaPainter {
         val cell = if (dw < 700) 8f else 10f
         // the new banks take their own random numbers, so the middle bank, the waves and the ship stay the website's
         val extra = Rnd(if (storm) 131 else 71)
-        fun bitmap(h: Float) = Bitmap.createBitmap((dw * 2 * pk).roundToInt(), (h * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        // one width each: the clouds are painted again one width either side, so two copies join without a seam
+        fun bitmap(h: Float) = Bitmap.createBitmap((dw * pk).roundToInt(), (h * pk).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         // far: low, small and hazy (mixed with the sky near the horizon)
         val farH = 70f
         val far = bitmap(farH)
@@ -537,11 +575,15 @@ object SeaPainter {
         while (x < w) { clusters += x to (18 + rnd.f().pow(1.5f) * 34); x += (if (storm) 70f else 120f) + rnd.f() * 140 }
         // dusk light comes low from the horizon: the clouds' undersides glow warm, their tops stay cool
         val warm = if (storm) mix(pal.cloud, pal.cloudShade, .3f) else intArrayOf(246, 214, 200)
-        for (off in floatArrayOf(0f, w)) for ((cx, r) in clusters) {
+        for ((cx, r) in clusters) {
             val cy = h * (.35f + rnd.f() * .3f)
-            puff(c, cx + off, cy + r * .25f, r * 1.2f, if (storm) pal.cloudShade else mix(pal.cloudShade, pal.skyMid, .3f), .4f, 16, rnd)
-            puff(c, cx + off, cy, r, pal.cloud, if (storm) .8f else .7f, 30, rnd)
-            puff(c, cx + off, cy + r * .35f, r * .8f, warm, .35f, 14, rnd)
+            // the same cloud (same random puffs) one width either side too, so the band loops
+            for (off in floatArrayOf(-w, 0f, w)) {
+                val seed = Rnd(((cx * 997 + r * 31).toLong() and 0x7fffffff) % 2147483646 + 1)
+                puff(c, cx + off, cy + r * .25f, r * 1.2f, if (storm) pal.cloudShade else mix(pal.cloudShade, pal.skyMid, .3f), .4f, 16, seed)
+                puff(c, cx + off, cy, r, pal.cloud, if (storm) .8f else .7f, 30, seed)
+                puff(c, cx + off, cy + r * .35f, r * .8f, warm, .35f, 14, seed)
+            }
         }
     }
 
@@ -549,9 +591,11 @@ object SeaPainter {
         val clusters = ArrayList<Pair<Float, Float>>()
         var x = 0f
         while (x < w) { clusters += x to (16 + rnd.f().pow(1.8f) * 60) * size; x += (50 + rnd.f() * 90) * gap }
-        for (off in floatArrayOf(0f, w)) {
-            for ((cx, h) in clusters) puff(c, cx + off, base - h * .3f, h * 1.1f, pal.cloudShade, .45f, 14, rnd, base + 2)
-            for ((cx, h) in clusters) puff(c, cx + off, base - h * .62f, h, pal.cloud, .9f, 40, rnd, base - 1)
+        // each cluster with its own puffs, painted again one width either side so the bank loops without a seam
+        for ((cx, h) in clusters) for (off in floatArrayOf(-w, 0f, w)) {
+            val seed = Rnd(((cx * 997 + h * 31).toLong() and 0x7fffffff) % 2147483646 + 1)
+            puff(c, cx + off, base - h * .3f, h * 1.1f, pal.cloudShade, .45f, 14, seed, base + 2)
+            puff(c, cx + off, base - h * .62f, h, pal.cloud, .9f, 40, seed, base - 1)
         }
         if (!band) return
         val p = Paint().apply { shader = LinearGradient(0f, base - 10, 0f, base + 18, Color.argb(0, 150, 150, 182), Color.argb(230, 120, 128, 164), Shader.TileMode.CLAMP) }
@@ -596,7 +640,9 @@ object SeaPainter {
     /** One row of waves over twice the width, so it can roll without a seam. */
     private fun paintRow(w: Float, amp: Float, depth: Float, pal: Pal, rnd: Rnd, pk: Float): RowPaint {
         val h = amp * 2.6f + 40
-        val bmp = Bitmap.createBitmap((w * 2 * pk).roundToInt(), (h * pk).roundToInt(), Bitmap.Config.ARGB_8888)
+        // one width only: the swell repeats every width (whole waves), and anything painted over the right edge is
+        // painted again at the left, so two copies side by side join without a seam
+        val bmp = Bitmap.createBitmap((w * pk).roundToInt(), (h * pk).roundToInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp).apply { scale(pk, pk) }
         val crest = mix(pal.farCrest, pal.nearCrest, depth)
         val body = mix(pal.farBody, pal.nearBody, depth)
@@ -611,21 +657,24 @@ object SeaPainter {
         fun sAt(x: Float): Float { var s = 0f; for (j in 0..3) s += wt[j] * sin(m[j] * k0 * x + ph[j]); return s }
         fun yAt(x: Float): Float = base - amp * 1.25f * (.62f + .38f * sin(q * k0 * x + qp)) * ((sAt(x) + 1) / 2).coerceAtLeast(0f).pow(2.2f)
         val path = Path().apply {
-            moveTo(0f, h)
-            var x = 0f
-            while (x <= w * 2) { lineTo(x, yAt(x)); x += 2 }
-            lineTo(w * 2, h); close()
+            moveTo(-2f, h)
+            var x = -2f
+            while (x <= w + 2) { lineTo(x, yAt(x)); x += 1f }
+            lineTo(w + 2, h); close()
         }
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader = LinearGradient(0f, base - amp * 1.2f, 0f, h, intArrayOf(rgb(crest), rgb(mix(crest, body, .7f)), rgb(body)), floatArrayOf(0f, .35f, 1f), Shader.TileMode.CLAMP)
         c.drawPath(path, p)
         p.shader = null
         c.save(); c.clipPath(path)
+        // a mark at x, and again one width to the left when it runs over the right edge
+        fun line(x0: Float, y0: Float, x1: Float, y1: Float) { c.drawLine(x0, y0, x1, y1, p); if (maxOf(x0, x1) > w) c.drawLine(x0 - w, y0, x1 - w, y1, p) }
+        fun rect(l: Float, t: Float, r: Float, b: Float) { c.drawRect(l, t, r, b, p); if (r > w) c.drawRect(l - w, t, r - w, b, p) }
         p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
-        val strokes = (w * 2 * (1.2f + depth * 1.5f) / 6).toInt()
+        val strokes = (w * (1.2f + depth * 1.5f) / 6).toInt()
         val foam = intArrayOf(240, 238, 228)
         repeat(strokes) {
-            val x = rnd.f() * w * 2
+            val x = rnd.f() * w
             val y0 = yAt(x)
             val y = y0 + rnd.f().pow(2) * (h - y0)
             val len = 4 + rnd.f() * lerp(10f, 34f, depth)
@@ -633,22 +682,22 @@ object SeaPainter {
             val near = y - y0 < amp * .35f
             p.color = if (near) rgb(foam, .18f + rnd.f() * .35f) else if (rnd.f() < .5f) rgb(mix(crest, body, .3f), .25f) else rgb(mix(body, intArrayOf(20, 24, 34), .4f), .25f)
             p.strokeWidth = lerp(.6f, 2.2f, depth) * (.5f + rnd.f())
-            c.drawLine(x, y, x + len, y + slope * len, p)
+            line(x, y, x + len, y + slope * len)
         }
         val shade = mix(body, intArrayOf(18, 22, 32), .5f)
         val cap = intArrayOf(248, 246, 238)
         var x = 0f
-        while (x < w * 2) {
+        while (x < w) {
             val y = yAt(x); val sv = sAt(x)
             if (sv > .35f) {
                 p.style = Paint.Style.FILL; p.color = rgb(shade, .1f + rnd.f() * .12f)
                 val top = y + amp * (.25f + rnd.f() * .3f)
-                c.drawRect(x, top, x + 2.4f, top + lerp(1f, 4f, depth), p)
+                rect(x, top, x + 2.4f, top + lerp(1f, 4f, depth))
             }
             if (sv > .55f && rnd.f() < .7f) {
                 p.style = Paint.Style.STROKE; p.color = rgb(cap, .35f + rnd.f() * .5f); p.strokeWidth = lerp(.5f, 1.8f, depth)
                 val len = 2 + rnd.f() * lerp(4f, 16f, depth)
-                c.drawLine(x, y + rnd.f() * 2, x + len, yAt(x + len) + rnd.f() * amp * .15f, p)
+                line(x, y + rnd.f() * 2, x + len, yAt(x + len) + rnd.f() * amp * .15f)
             }
             x += 2
         }

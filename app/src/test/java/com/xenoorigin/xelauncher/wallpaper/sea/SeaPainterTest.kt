@@ -106,13 +106,16 @@ class SeaPainterTest {
     private fun bytes(l: SeaLayers) = listOfNotNull(l.sky, l.ship?.bmp).sumOf { it.byteCount.toLong() } +
         l.rows.sumOf { it.bmp.byteCount.toLong() } + l.banks.sumOf { it.bitmap.byteCount.toLong() }
 
-    // Measured on sea-a before 2.4 at 1210x2690 (1080x2400 x WALL_SCALE): dusk 12 165 240 bytes, storm 13 723 260.
+    // 2.4 beta1 paints at the screen's own density (one painted pixel per screen pixel), so the old budget (1.5x the
+    // 2.3 seas: dusk 12 165 240, storm 13 723 260 bytes at 1210x2690) no longer holds. Measured with real density, one
+    // width per row and bank, a 16-bit sky: dusk 28 674 580, storm 32 302 480 (+ 3.8 MB of cached water text).
+    // Kept within 10 % of that.
     @Test fun memoryStaysWithinBudget() {
         val dusk = SeaPainter.layers(ctx, SeaScene.DUSK, 1210, 2690)
-        assertThat(bytes(dusk)).isAtMost((12_165_240L * 3) / 2)
+        assertThat(bytes(dusk)).isAtMost(28_674_580L * 11 / 10)
         dusk.recycle()
         val storm = SeaPainter.layers(ctx, SeaScene.STORM, 1210, 2690)
-        assertThat(bytes(storm)).isAtMost((13_723_260L * 3) / 2)
+        assertThat(bytes(storm)).isAtMost(32_302_480L * 11 / 10)
         storm.recycle()
     }
 
