@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Xenion mark: a sharp X whose second stroke is cut where the first passes through (after Adobe's "A"). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86" android:translateX="12.47" android:translateY="0.26">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86" android:translateX="12.47" android:translateY="-6.00">
         <path android:pathData="M21.42 39.70 49.42 74.30 57.58 67.70 29.58 33.10Z M49.42 33.10 39.90 44.86 48.06 51.47 57.58 39.70Z M32.62 53.86 21.42 67.70 29.58 74.30 40.78 60.46Z" android:fillColor="#FFFFFFFF"/>
     </group>
 </vector>
