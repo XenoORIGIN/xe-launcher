@@ -1,13 +1,24 @@
-## Xenion 2.3.2
+## Xenion 3.0.0 — Full Release
 
-**อัปเดต:** โหลด `xe-launcher.apk` ด้านล่าง ติดตั้งทับของเดิมได้ การตั้งค่าย้ายมาให้เอง
+**อัปเดต:** โหลด `xe-launcher.apk` ด้านล่าง ติดตั้งทับของเดิมได้ การตั้งค่าย้ายมาให้เอง (ผู้ที่ใช้รุ่นทดสอบ 2.4.0 ติดตั้งทับได้เช่นกัน)
 
-**ใหม่ในเวอร์ชันนี้**
-- **ข่าว Xenion:** ตั้งค่า → ข่าว มีข่าวเวอร์ชันใหม่พร้อมรูปและคลิป คลิปเล่นในแอปเมื่อกดเล่นเท่านั้น จุดสีบอกข่าวที่ยังไม่อ่าน
-- **แจ้งเตือนข่าว:** เมื่อมีข่าวใหม่จะมีแจ้งเตือนของตัวเอง (ช่อง "ข่าว" แยกจาก "อัปเดตแอป") ปิดได้ที่สวิตช์ "แจ้งเตือนข่าว" แอปดูข่าวไม่กี่ครั้งต่อวันตอนเครื่องตื่นอยู่แล้ว ไม่ปลุกเครื่อง
-- **รายงานบั๊กละเอียดขึ้น:** เมื่อแนบรายละเอียด รายงานจะบอกด้วยว่า Android หยุด Xenion ครั้งล่าสุดเพราะอะไร (หน่วยความจำไม่พอ ค้าง หรือแครช) ไม่มีอะไรถูกส่งออกไปเองถ้าคุณไม่กดส่ง
+**จัดหน้าโฮมง่ายขึ้น**
+- **เลือกหลายแอปพร้อมกัน:** เข้าโหมดแก้ไขแล้วแตะติ๊กแอปหรือโฟลเดอร์ ลากไปวางทีเดียวทั้งกอง ใส่โฟลเดอร์ หรือลบออกจากโฮม
+- **ลากแอปออกจากโฟลเดอร์** มาวางบนโฮมได้ตรงๆ
+- **โฟลเดอร์อัจฉริยะ:** ผูกโฟลเดอร์บนโฮมกับหมวดหมู่ในลิ้นชักแอป แอปในหมวดเปลี่ยน โฟลเดอร์เปลี่ยนตามเอง
 
-**แก้ในเวอร์ชันนี้**
-- หน้าโฮมไม่ปิดตัวเองอีกตอนเปลี่ยนหรือเก็บวอลเปเปอร์ทะเล
+**จัดหมวดหมู่ในลิ้นชักง่ายขึ้น**
+- แตะค้างที่แท็บหมวดเพื่อแก้ไข ตั้งชื่อ ไอคอน สี ย้ายแอปเข้า-ออกหลายตัวพร้อมกัน เลือกหลายแอปแล้วย้ายหมวดได้ในลิ้นชัก
+- จัดหมวดอัตโนมัติฉลาดขึ้น (รู้จักแอปไทยมากขึ้น เช่น Wongnai, ThaID, หมอพร้อม, myAIS, Ookbee) และมีปุ่ม "จัดหมวดอัตโนมัติใหม่ โดยคงที่ฉันย้ายไว้"
 
-**English:** Xenion News: Settings → News shows posts about new versions with pictures and clips (clips play in the app only when you press play), and new posts get their own "News" notification, which can be turned off. Bug reports with details now say why Android last stopped Xenion (low memory, not responding, crash); nothing is sent unless you send the report. Also fixes Home closing itself when the sea wallpaper was changed or put away.
+**วอลเปเปอร์และการตั้งค่า**
+- วอลเปเปอร์อวกาศ (โลก ดวงจันทร์ วงโคจร) เคลื่อนไหวตามเวลาจริง ตั้งเขตเวลาและความลื่น 30/60 เฟรมได้ เลือกรูปจากแกลเลอรีและจัดกรอบได้
+- หน้าตั้งค่าใหม่ ลอยบนวอลเปเปอร์สด มีตัวอย่างโฮมสด
+- ไอคอนแอปธีมอวกาศใหม่
+
+**แก้ไขและเร็วขึ้น**
+- ทะเลไม่หยุดเคลื่อนไหวแบบสุ่มอีก วอลเปเปอร์คมชัดตามความละเอียดจอ
+- หน้าโฮมไม่ปิดตัวเอง ไม่เป็นลิ้นชักล่องหน แอปที่เปลี่ยนไอคอนยังอยู่ที่เดิม ลากแอปข้ามหลายหน้าได้
+- ลิ้นชักจัดหมวดเร็วขึ้นและไม่ค้างหน้าจอ
+
+**English:** Select many apps on Home and move, group or remove them together; drag apps out of folders; smart folders that follow a drawer category; easier category management (long-press a tab) with a "re-sort automatically, keep my moves" button and better Thai app recognition. Also in this release: real-time Earth/Moon/Orbit space wallpapers (time zone, 30/60 fps), a redesigned Settings floating over the live wallpaper, a new space app icon, and many fixes for wallpaper animation, Home stability and speed.
