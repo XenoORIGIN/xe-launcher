@@ -287,4 +287,71 @@ class HomeRepositoryTest {
         r.seedDefaultIfEmpty() // e.g. an app was installed later
         assertThat(r.layout.first().dock).isEmpty()
     }
+
+    // ---- batch moves (Home multi-select) ----
+    private suspend fun cells(page: Int = 0) = layout().pages[page].map { c ->
+        when (c) { is AppCell -> c.app.label to (c.x to c.y); is FolderCell -> "folder:" + c.apps.joinToString(",") { it.label } to (c.x to c.y); else -> "?" to (c.x to c.y) }
+    }.toMap()
+    private suspend fun folderHolderId() = db.home().all().first { it.type == "FOLDER" }.id
+
+    @Test fun moveMany_keepsOrder_fromTheDropCell() = runBlocking<Unit> {
+        repeat(3) { repo.addApp(all[it].key) }
+        repo.moveMany(listOf(idOf("A3"), idOf("A1"), idOf("A2")), 0, 1, 1)
+        assertThat(cells()).containsExactly("A3", 1 to 1, "A1", 2 to 1, "A2", 3 to 1)
+    }
+
+    @Test fun moveMany_overflowGoesToNextPages_noneLost() = runBlocking<Unit> {
+        repeat(8) { repo.addApp(all[it].key) }          // page 0 is full
+        repo.addApp(all[8].key, 1); repo.moveToDock(idOf("A9"), 0)
+        repo.addApp(all[9].key, 1); repo.moveToDock(idOf("A10"), 1)
+        repo.moveMany(listOf(idOf("A9"), idOf("A10")), 0, 3, 1)   // no free cell from (3,1) on page 0
+        val l = layout()
+        assertThat(l.pages).hasSize(2)
+        assertThat(cells(1)).containsExactly("A9", 0 to 0, "A10", 1 to 0)
+        assertThat(l.dock).isEmpty()
+        assertThat(l.pages[0]).hasSize(8)
+    }
+
+    @Test fun moveMany_fromDockAndFolder_leavesThem() = runBlocking<Unit> {
+        repeat(4) { repo.addApp(all[it].key) }          // A1..A4 at (0,0),(1,0),(2,0),(3,0)
+        val f = repo.dropOnto(idOf("A3"), idOf("A2"))   // folder {A2,A3} at (1,0)
+        repo.dropOnto(idOf("A4"), folderHolderId())      // folder {A2,A3,A4}
+        repo.moveToDock(idOf("A1"), 0)
+        repo.moveMany(listOf(idOf("A1"), idOf("A3"), idOf("A4")), 0, 0, 1)
+        assertThat(layout().dock).isEmpty()
+        assertThat(cells()).containsExactly("A2", 1 to 0, "A1", 0 to 1, "A3", 1 to 1, "A4", 2 to 1) // folder of one became A2
+        assertThat(db.home().folders().map { it.id }).doesNotContain(f)
+    }
+
+    @Test fun putInFolder_ontoApp_makesFolder() = runBlocking<Unit> {
+        repeat(3) { repo.addApp(all[it].key) }
+        val fid = repo.putInFolder(listOf(idOf("A2"), idOf("A3")), idOf("A1"))
+        assertThat(fid).isGreaterThan(0)
+        assertThat(cells()).containsExactly("folder:A1,A2,A3", 0 to 0)
+        assertThat(db.home().folders().single().name).isEqualTo("Folder of A1")
+    }
+
+    @Test fun putInFolder_ontoFolder_appends() = runBlocking<Unit> {
+        repeat(4) { repo.addApp(all[it].key) }
+        val fid = repo.dropOnto(idOf("A2"), idOf("A1"))
+        val again = repo.putInFolder(listOf(idOf("A3"), idOf("A4")), folderHolderId())
+        assertThat(again).isEqualTo(fid)
+        assertThat(cells()).containsExactly("folder:A1,A2,A3,A4", 0 to 0)
+    }
+
+    @Test fun moveOutOfFolder_dissolvesFolderOfOne() = runBlocking<Unit> {
+        repeat(2) { repo.addApp(all[it].key) }
+        repo.dropOnto(idOf("A2"), idOf("A1"))
+        repo.moveOutOfFolder(idOf("A2"), 0, 2, 1)
+        assertThat(cells()).containsExactly("A1", 0 to 0, "A2", 2 to 1)
+        assertThat(db.home().folders()).isEmpty()
+    }
+
+    @Test fun removeMany() = runBlocking<Unit> {
+        repeat(5) { repo.addApp(all[it].key) }          // A1..A5 at (0,0)..(0,1)
+        repo.dropOnto(idOf("A5"), idOf("A4"))            // folder {A4,A5} at (3,0)
+        repo.removeMany(listOf(idOf("A1"), idOf("A4")))
+        assertThat(cells().keys).containsExactly("A2", "A3", "A5")
+        assertThat(db.home().folders()).isEmpty()
+    }
 }

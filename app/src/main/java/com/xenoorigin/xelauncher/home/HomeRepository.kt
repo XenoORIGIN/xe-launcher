@@ -236,6 +236,66 @@ class HomeRepository(
         exact.ifEmpty { items.filter(samePackage) }.forEach { remove(it.id) }
     }
 
+    /**
+     * Moves apps and folders together. The first one lands on (x, y) if that cell is free (cells of the moving
+     * items count as free), the others on the next free cells in reading order; what doesn't fit goes to the
+     * following pages (new pages as needed), so nothing is lost. Apps leave the dock and folders (a folder left
+     * with one app dissolves). Widgets are not moved here.
+     */
+    suspend fun moveMany(ids: List<Long>, page: Int, x: Int, y: Int) = db.withTransaction {
+        val items = ids.distinct().mapNotNull { dao.get(it) }.filter { it.type == APP || it.type == FOLDER }
+        if (items.isEmpty()) return@withTransaction
+        val moving = items.map { it.id }.toSet()
+        val (cols, rows) = grid()
+        var p = page.coerceAtLeast(0)
+        var from = y.coerceIn(0, rows - 1) * cols + x.coerceIn(0, cols - 1)
+        var taken = takenCells(p, moving)
+        val oldFolders = items.filter { it.container == C_FOLDER }.mapNotNull { it.folderId }.toSet()
+        for (item in items) {
+            while (true) {
+                val free = (from until cols * rows).firstOrNull { (it % cols to it / cols) !in taken }
+                if (free != null) {
+                    val at = free % cols to free / cols
+                    dao.update(item.copy(container = C_PAGE, page = p, x = at.first, y = at.second, position = 0,
+                        folderId = if (item.type == FOLDER) item.folderId else null))
+                    taken = taken + at; from = free + 1
+                    break
+                }
+                p++; from = 0; taken = takenCells(p, moving)
+            }
+        }
+        oldFolders.forEach { dissolveIfSmall(it) }
+    }
+
+    private suspend fun takenCells(page: Int, except: Set<Long>): Set<Pair<Int, Int>> =
+        dao.all().filter { it.container == C_PAGE && it.page == page && it.type != PAGE_MARKER && it.id !in except }
+            .flatMap { i -> (0 until i.spanX).flatMap { dx -> (0 until i.spanY).map { dy -> (i.x + dx) to (i.y + dy) } } }.toSet()
+
+    /**
+     * Puts apps into one folder: onto an app they make a new folder (named like [dropOnto] does), onto a folder
+     * they are appended in the given order. Returns the folder id, or -1 if nothing could be put in.
+     */
+    suspend fun putInFolder(ids: List<Long>, targetId: Long): Long = db.withTransaction {
+        var holder = targetId
+        var folderId = -1L
+        for (id in ids.distinct().filter { it != targetId }) {
+            val r = dropOnto(id, holder)
+            if (r != -1L) {
+                folderId = r
+                holder = dao.all().firstOrNull { it.type == FOLDER && it.folderId == r }?.id ?: break
+            }
+        }
+        folderId
+    }
+
+    /** Takes an app out of its folder onto Home at (x, y), or the next free cell; a folder of one dissolves. */
+    suspend fun moveOutOfFolder(itemId: Long, page: Int, x: Int, y: Int) = db.withTransaction {
+        if (dao.get(itemId)?.container == C_FOLDER) moveMany(listOf(itemId), page, x, y)
+    }
+
+    /** Removes apps and folders from Home (a folder takes its apps with it; one left alone in a folder dissolves). */
+    suspend fun removeMany(ids: List<Long>) = db.withTransaction { ids.distinct().forEach { remove(it) } }
+
     /** A folder with one app left becomes that app, in the folder's place. */
     private suspend fun dissolveIfSmall(folderId: Long) {
         val members = dao.all().filter { it.container == C_FOLDER && it.folderId == folderId }
