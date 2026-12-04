@@ -1,6 +1,6 @@
-// The 3D phone. A champagne-gold phone with a glass face, drawn in three.js. Each section of the page names a pose
-// (data-pose); the phone glides between poses as you scroll, leans toward the pointer (or the tilt of an Android phone),
-// and its screen sweeps to the screen the chapter talks about. Glass tiles, gold rings and drifting dust keep it company.
+// The 3D phone. A titanium phone with a glass face, drawn in three.js and floating over the painted sea. Each section of
+// the page names a pose (data-pose); the phone glides between poses as you scroll, leans toward the pointer (or the tilt
+// of an Android phone), and its screen sweeps to the screen the chapter talks about.
 import * as THREE from "./vendor/three.module.min.js";
 
 const root = document.documentElement;
@@ -304,48 +304,31 @@ function studio(renderer) {
     m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m);
   };
   panel(9, 3, 0xffffff, 2.6, [0, 8, 3]);
-  panel(2.2, 12, 0xffd39a, 3.6, [9, 0, 2]);
+  panel(2.2, 12, 0xf2e6d8, 3.0, [9, 0, 2]);
   panel(2.2, 12, 0x9fb2ff, 2.4, [-9, 1, 1]);
-  panel(12, 2, 0xffe4c0, 1.2, [0, -7, 4]);
+  panel(12, 2, 0xece6dc, 1.2, [0, -7, 4]);
   panel(7, 7, 0xc6b5ff, 1.0, [0, 0, -10]);
   panel(3, 3, 0xffffff, 4, [5, 4, 8]);
   const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.03).texture;
   pm.dispose(); return tex;
 }
 
-function radialTexture(stops, size = 256) {
-  const c = document.createElement("canvas"); c.width = c.height = size;
-  const g = c.getContext("2d"), gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, size, size);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-function glyphTexture(key) {
-  const c = document.createElement("canvas"); c.width = c.height = 256;
-  const g = c.getContext("2d"); glyph(g, 128, 128, 200, key, "#F2DDA6", 1.4);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-// Poses, desktop first. ry keeps climbing toward the end so the phone turns a full circle before the finale.
+// Poses, desktop first. In the hero the phone sits to the right of the ship; on a phone it waits below the fold.
 const POSES = {
-  hero: { x: 0, y: -0.04, z: 0, rx: 0.1, ry: -0.42, rz: 0.08, s: 1, fx: 1, screen: "home" },
-  intro: { x: 0, y: -0.05, z: -2.4, rx: 0.2, ry: 0.55, rz: -0.06, s: 0.9, fx: 0.6, screen: "wall" },
-  c1: { x: 1.3, y: 0, z: 0, rx: 0.04, ry: -0.55, rz: 0.04, s: 1.02, fx: 0.5, screen: "home" },
-  c2: { x: -1.3, y: 0, z: 0, rx: 0.06, ry: 0.55, rz: -0.04, s: 1.02, fx: 0.5, screen: "drawer" },
-  c3: { x: 1.3, y: 0, z: 0, rx: -0.1, ry: -0.32, rz: 0.03, s: 1.02, fx: 0.5, screen: "widgets" },
-  c4: { x: -1.3, y: 0, z: 0, rx: 0.05, ry: 0.42, rz: -0.05, s: 1.02, fx: 0.5, screen: "icons" },
-  c5: { x: 1.25, y: 0, z: 0, rx: 0.08, ry: -0.7, rz: 0.05, s: 1.02, fx: 0.5, screen: "wall" },
-  c6: { x: -1.25, y: 0, z: 0, rx: 0.04, ry: 0.32, rz: -0.03, s: 1.02, fx: 0.5, screen: "update" },
-  away: { x: 0.6, y: 3.8, z: -1.5, rx: -0.6, ry: 3.4, rz: 0.4, s: 0.8, fx: 0, screen: "update" },
-  final: { x: 1.25, y: 0, z: 0, rx: 0.08, ry: Math.PI * 2 - 0.55, rz: 0.05, s: 1, fx: 1, screen: "home" },
-  end: { x: 1.25, y: -4, z: -1, rx: 0.5, ry: Math.PI * 2 + 0.4, rz: -0.1, s: 0.8, fx: 0, screen: "home" },
+  hero: { x: 1.75, y: 0.1, z: -0.3, rx: 0.06, ry: -0.5, rz: 0.06, s: 0.92, screen: "home" },
+  c1: { x: 1.3, y: 0, z: 0, rx: 0.04, ry: -0.55, rz: 0.04, s: 1.02, screen: "home" },
+  c2: { x: -1.3, y: 0, z: 0, rx: 0.06, ry: 0.55, rz: -0.04, s: 1.02, screen: "drawer" },
+  c3: { x: 1.3, y: 0, z: 0, rx: -0.1, ry: -0.32, rz: 0.03, s: 1.02, screen: "widgets" },
+  c4: { x: -1.3, y: 0, z: 0, rx: 0.05, ry: 0.42, rz: -0.05, s: 1.02, screen: "icons" },
+  c5: { x: 1.25, y: 0, z: 0, rx: 0.08, ry: -0.7, rz: 0.05, s: 1.02, screen: "wall" },
+  c6: { x: -1.25, y: 0, z: 0, rx: 0.04, ry: 0.32, rz: -0.03, s: 1.02, screen: "update" },
+  away: { x: -0.4, y: 4.2, z: -1.2, rx: -0.5, ry: 1.2, rz: 0.2, s: 0.8, screen: "update" },
 };
-const KEYS = ["x", "y", "z", "rx", "ry", "rz", "s", "fx"];
+const KEYS = ["x", "y", "z", "rx", "ry", "rz", "s"];
 function adapt(name, p) {
   if (!narrowQ.matches) return p;
   const q = { ...p, x: 0 };
-  if (name === "hero") Object.assign(q, { y: 0.42, s: 0.62 });
-  else if (name === "intro") q.s = 0.7;
-  else if (name === "final") Object.assign(q, { y: 0.62, s: 0.6 });
+  if (name === "hero") Object.assign(q, { y: -3.6, s: 0.62 });
   else if (/^c\d/.test(name)) Object.assign(q, { y: 0.6, s: 0.62, ry: p.ry * 0.7 });
   return q;
 }
@@ -375,16 +358,16 @@ async function main() {
 
   const key = new THREE.DirectionalLight(0xfff0da, 1.5); key.position.set(3, 4, 5); scene.add(key);
   const rimCool = new THREE.DirectionalLight(0x93a6ff, 2.2); rimCool.position.set(-4, 2, -3); scene.add(rimCool);
-  const rimWarm = new THREE.DirectionalLight(0xffb46b, 1.8); rimWarm.position.set(4, -1.5, -3); scene.add(rimWarm);
-  const torch = new THREE.PointLight(0xffe2b0, 3, 9, 2); torch.position.set(0, 0, 3); scene.add(torch);
+  const rimWarm = new THREE.DirectionalLight(0xe8c9b0, 1.1); rimWarm.position.set(4, -1.5, -3); scene.add(rimWarm);
+  const torch = new THREE.PointLight(0xfff1e0, 1.4, 9, 2); torch.position.set(0, 0, 3); scene.add(torch);
 
   // ── Phone ──
   const rig = new THREE.Group(), phone = new THREE.Group();
   rig.add(phone); scene.add(rig);
   const W = 1, H = 2.08, D = 0.13;
-  const frame = new THREE.MeshPhysicalMaterial({ color: 0xcdb183, metalness: 1, roughness: 0.24, clearcoat: 0.5, clearcoatRoughness: 0.18 });
+  const frame = new THREE.MeshPhysicalMaterial({ color: 0xa9a8ac, metalness: 1, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.18 });
   const blackGlass = new THREE.MeshPhysicalMaterial({ color: 0x050507, metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x2a2633, metalness: 0.2, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 1, sheenColor: new THREE.Color(0xd8b46a), sheenRoughness: 0.5 });
+  const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x3a3646, metalness: 0.2, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 1, sheenColor: new THREE.Color(0xb8b4cb), sheenRoughness: 0.5 });
   const body = new THREE.Mesh(slab(W, H, 0.19, D - 0.07, 0.035, 10), [blackGlass, frame]);
   phone.add(body);
   // back plate (frosted, warm sheen) just behind the back face
@@ -415,10 +398,10 @@ async function main() {
   const screen = new THREE.Mesh(shapePlane(SW, SH, 0.15), screenMat);
   screen.position.z = D / 2 + 0.0008; phone.add(screen);
   // a clear coat over the screen that only adds reflections
-  const coat = new THREE.Mesh(shapePlane(SW, SH, 0.15), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.22, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const coat = new THREE.Mesh(shapePlane(SW, SH, 0.15), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.38, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   coat.position.z = D / 2 + 0.0016; phone.add(coat);
 
-  // camera island, lenses with gold rings, side keys, logo on the back
+  // camera island, lenses with metal rings, side keys, logo on the back
   const island = new THREE.Mesh(slab(0.4, 0.4, 0.12, 0.012, 0.012, 6), [blackGlass, frame]);
   island.position.set(-0.24, 0.73, -D / 2 - 0.012); phone.add(island);
   const lensGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.03, 48), ringGeo = new THREE.TorusGeometry(0.072, 0.008, 12, 48);
@@ -436,63 +419,6 @@ async function main() {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.9 }));
     logo.position.set(0, -0.15, -D / 2 - 0.0025); logo.rotation.y = Math.PI; phone.add(logo);
   }
-
-  // ── Company: aura, gold rings, glass tiles, dust ──
-  const fx = new THREE.Group(); scene.add(fx);
-  const aura = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: radialTexture([[0, "rgba(255,214,160,.55)"], [0.25, "rgba(190,170,240,.22)"], [0.6, "rgba(120,110,190,.06)"], [1, "rgba(0,0,0,0)"]]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  aura.position.z = -1.2; fx.add(aura);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0xd8b46a, transparent: true, opacity: 0.55 });
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.0045, 8, 220), ringMat);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.003, 8, 220), new THREE.MeshBasicMaterial({ color: 0xf2ddA6, transparent: true, opacity: 0.3 }));
-  ring1.rotation.set(1.15, 0.2, 0); ring2.rotation.set(1.3, -0.35, 0.4);
-  fx.add(ring1, ring2);
-  const tileMat = lite
-    ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.28, clearcoat: 1, iridescence: 0.6, iridescenceIOR: 1.3 })
-    : new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.45, ior: 1.45, clearcoat: 1, iridescence: 0.5, iridescenceIOR: 1.3, attenuationColor: new THREE.Color(0xf3dcc0), attenuationDistance: 1.8 });
-  const tileGeo = slab(0.46, 0.46, 0.13, 0.04, 0.03, 6);
-  const tiles = [["music", -1.05, 0.78, 0.45], ["camera", 1.0, -0.58, 0.6], ["globe", -0.8, -0.98, -0.35]].map(([k, x, y, z], i) => {
-    const t = new THREE.Group(), m = new THREE.Mesh(tileGeo, tileMat);
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshBasicMaterial({ map: glyphTexture(k), transparent: true, depthWrite: false }));
-    gl.position.z = 0.052; t.add(m, gl); t.position.set(x, y, z); t.userData = { x, y, z, ph: i * 2.1 }; fx.add(t); return t;
-  });
-
-  const N = lite ? 420 : 1300;
-  const pos = new Float32Array(N * 3), seed = new Float32Array(N), size = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 14; pos[i * 3 + 1] = (Math.random() - 0.5) * 10; pos[i * 3 + 2] = -6 + Math.random() * 8;
-    seed[i] = Math.random(); size[i] = 1 + Math.random() * 3.2;
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  dustGeo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-  dustGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
-  const dustMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPix: { value: DPR }, uMouse: { value: new THREE.Vector2() }, uScroll: { value: 0 } },
-    vertexShader: `
-      uniform float uTime, uPix, uScroll; uniform vec2 uMouse;
-      attribute float aSeed, aSize; varying float vA; varying float vHue;
-      void main(){
-        vec3 p = position;
-        p.y = mod(p.y + uTime * 0.05 * (0.4 + aSeed) + uScroll * (0.2 + aSeed * 0.5) + 5.0, 10.0) - 5.0;
-        p.x += sin(uTime * 0.3 + aSeed * 6.283) * 0.15;
-        p.xy += uMouse * (p.z + 6.0) * 0.04;
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = aSize * uPix * (6.0 / -mv.z);
-        vA = 0.2 + 0.8 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0));
-        vHue = aSeed;
-      }`,
-    fragmentShader: `
-      varying float vA; varying float vHue;
-      void main(){
-        float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.0, d);
-        vec3 c = mix(vec3(1.0, 0.84, 0.55), vec3(0.86, 0.86, 1.0), step(0.6, vHue));
-        gl_FragColor = vec4(c, a * vA * 0.75);
-      }`,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  });
-  scene.add(new THREE.Points(dustGeo, dustMat));
 
   // ── Screen switching: paint the next screen into the spare canvas, then sweep a line of light across ──
   let current = "", pending = null, sweep = -1;
@@ -555,7 +481,7 @@ async function main() {
   if ("ResizeObserver" in window) new ResizeObserver(() => { measure(); needs = true; }).observe(document.body);
   if (still) addEventListener("scroll", () => (needs = true), { passive: true });
 
-  // ── Opening: the phone rises and turns into place once the curtain parts ──
+  // ── Opening: the phone settles into place as the page appears ──
   let intro = still ? 1 : 0, introT = -1;
   addEventListener("xe:start", () => { root.classList.add("gl-ready"); introT = performance.now(); });
   if (root.classList.contains("started")) { root.classList.add("gl-ready"); introT = performance.now(); }
@@ -585,7 +511,7 @@ async function main() {
       first = false;
     }
 
-    if (introT >= 0 && intro < 1) { intro = Math.min(1, (now - introT) / 2600); }
+    if (introT >= 0 && intro < 1) { intro = Math.min(1, (now - introT) / 1800); }
     const e = 1 - Math.pow(1 - intro, 4);
 
     mouse.lerp(mTarget, still ? 1 : 1 - Math.exp(-dt * 4));
@@ -593,33 +519,16 @@ async function main() {
     vTilt += (Math.max(-0.18, Math.min(0.18, vel * 0.004)) - vTilt) * (1 - Math.exp(-dt * 5));
 
     const bob = still ? 0 : Math.sin(time * 0.8) * 0.035;
-    rig.position.set(cur.x + mouse.x * 0.06, cur.y + bob - (1 - e) * 2.8, cur.z);
-    rig.scale.setScalar(cur.s * (0.7 + 0.3 * e));
+    rig.position.set(cur.x + mouse.x * 0.06, cur.y + bob - (1 - e) * 0.6, cur.z);
+    rig.scale.setScalar(cur.s * (0.94 + 0.06 * e));
     phone.rotation.set(
       cur.rx + mouse.y * 0.16 + vTilt + (still ? 0 : Math.sin(time * 0.6) * 0.02),
-      cur.ry + mouse.x * 0.3 + (1 - e) * 2.6,
+      cur.ry + mouse.x * 0.3 + (1 - e) * 0.5,
       cur.rz + (still ? 0 : Math.sin(time * 0.5) * 0.015)
     );
 
-    // the company follows the phone a beat behind and fades with fx
-    const fxs = Math.max(0.0001, cur.fx * e);
-    fx.position.lerp(new THREE.Vector3(cur.x, cur.y, cur.z), still ? 1 : 1 - Math.exp(-dt * 2));
-    fx.scale.setScalar(fxs * cur.s);
-    fx.visible = cur.fx > 0.01;
-    ring1.rotation.z = time * 0.08; ring2.rotation.z = -time * 0.05;
-    aura.material.opacity = 0.9 + Math.sin(time * 0.7) * 0.1;
-    tiles.forEach(t => {
-      const u = t.userData;
-      t.position.set(u.x + Math.sin(time * 0.5 + u.ph) * 0.06 - mouse.x * 0.12 * (1 + u.z), u.y + Math.cos(time * 0.6 + u.ph) * 0.08 + mouse.y * 0.1, u.z);
-      t.rotation.set(Math.sin(time * 0.4 + u.ph) * 0.35 + mouse.y * 0.3, Math.cos(time * 0.3 + u.ph) * 0.5 + mouse.x * 0.4, Math.sin(time * 0.2 + u.ph) * 0.2);
-    });
-
     torch.position.set(mouse.x * 3.2, -mouse.y * 2.2, 2.6);
     camera.position.x = mouse.x * 0.12; camera.position.y = -mouse.y * 0.08; camera.lookAt(0, 0, 0);
-
-    dustMat.uniforms.uTime.value = still ? 0 : time;
-    dustMat.uniforms.uMouse.value.copy(mouse);
-    dustMat.uniforms.uScroll.value = scrollY / innerHeight;
 
     if (sweep >= 0) {
       sweep = Math.min(1, sweep + dt / 0.9);
