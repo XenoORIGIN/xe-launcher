@@ -5,179 +5,196 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xenion — หน้าโฮม Liquid Glass สำหรับ Android</title>
 <meta name="description" content="Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และใสแบบ Liquid Glass ฟรี ไม่มีโฆษณา ดาวน์โหลดไฟล์ APK">
-<meta name="theme-color" content="#B8B4CB">
+<meta name="theme-color" content="#07070A">
 <link rel="icon" href="assets/favicon.png">
 <meta property="og:title" content="Xenion">
 <meta property="og:description" content="A clear Liquid Glass Home screen for Android">
 <meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/icon.png">
 <link rel="preload" href="assets/fonts/trirong-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/trirong-thai-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="stylesheet" href="style.css">
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js","loading")</script>
 </head>
 <body>
+<a class="skip" href="#features" data-i18n="skip">ข้ามไปที่เนื้อหา</a>
+
+<!-- Opening titles: two black panels part like a cinema curtain once the scene is ready -->
+<div class="loader" aria-hidden="true">
+  <div class="lp lp-t"></div><div class="lp lp-b"></div>
+  <div class="lw"><span>X</span><span>E</span><span>N</span><span>I</span><span>O</span><span>N</span></div>
+  <div class="lline"><i></i></div>
+  <div class="lnum"><b>0</b>%</div>
+</div>
+
+<div class="bg" aria-hidden="true"></div>
+<canvas id="gl" class="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="cursor out" aria-hidden="true"><span class="c-ring"><em></em></span><span class="c-dot"></span></div>
 
 <header class="top">
-  <div class="bar lg" data-bezel="18">
-    <a class="brand" href="#"><img src="assets/icon.png" alt="" width="28" height="28"><span>Xenion</span></a>
+  <div class="bar">
+    <a class="brand" href="#top" aria-label="Xenion"><img src="assets/icon.png" alt="" width="28" height="28"><span>Xenion</span></a>
     <nav class="nav" aria-label="Sections">
       <a href="#features" data-i18n="navFeatures">ฟีเจอร์</a>
       <a href="#install" data-i18n="navInstall">วิธีติดตั้ง</a>
       <a href="#faq" data-i18n="navFaq">คำถาม</a>
     </nav>
     <div class="actions">
-      <button id="lang" class="btn quiet" type="button" aria-label="Switch language">EN</button>
-      <a class="btn dark small" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk" data-i18n="downloadShort">ดาวน์โหลด</a>
+      <button id="lang" class="btn ghost small" type="button" aria-label="Switch language">EN</button>
+      <a class="btn gold small" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk" data-cursor="APK" data-i18n="downloadShort">ดาวน์โหลด</a>
+      <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
     </div>
   </div>
 </header>
 
-<section class="hero" data-scene="home">
-  <div class="sea" id="sea" aria-hidden="true"></div>
-  <div class="hero-copy">
-    <h1 class="rv">Xenion</h1>
-    <p class="name rv" style="--d:80ms" data-i18n="name">ξένιον ของขวัญที่มอบให้แขกผู้เดินทางมาถึง</p>
-    <p class="tag rv" style="--d:160ms" data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก สำหรับ Android</p>
-    <p class="lead rv" style="--d:220ms" data-i18n="lead">เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์ของคุณผ่านกระจก Liquid Glass</p>
-    <div class="cta rv" style="--d:300ms">
-      <a id="download" class="dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
-        <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b></span>
-      </a>
-      <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span><span id="version"></span></p>
-    </div>
-  </div>
-</section>
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menu">
+    <a href="#features"><small>01</small><span data-i18n="navFeatures">ฟีเจอร์</span></a>
+    <a href="#install"><small>02</small><span data-i18n="navInstall">วิธีติดตั้ง</span></a>
+    <a href="#faq"><small>03</small><span data-i18n="navFaq">คำถาม</span></a>
+  </nav>
+  <p class="menu-foot"><a href="https://github.com/XenoORIGIN/xe-launcher">GitHub</a></p>
+</div>
 
-<main>
-  <canvas class="stars" aria-hidden="true"></canvas>
-  <section class="show" data-scene="home">
-    <div class="show-copy">
-      <h2 class="rv" data-i18n="showTitle">กระจกที่หักเหแสงจริง</h2>
-      <p class="rv" style="--d:90ms" data-i18n="showText">Dock โฟลเดอร์ และวิดเจ็ตบิดภาพด้านหลังตามขอบ เหมือนแผ่นกระจกที่วางอยู่บนวอลเปเปอร์ของคุณ</p>
-    </div>
-    <figure class="stage rv" data-scene="home" style="--d:120ms">
-      <canvas class="stage-sea" aria-hidden="true"></canvas>
-      <div class="phone" role="img" aria-label="Xenion home screen: glass widgets and icons over a painted sea">
-        <div class="screen">
-          <canvas class="stage-sea wall" data-horizon=".44" aria-hidden="true"></canvas>
-          <canvas class="asc" aria-hidden="true"></canvas>
-          <div class="status"><span class="clock-now">18:42</span><span class="sys"><i></i><i></i><b></b></span></div>
-          <div class="w-clock lg" data-bezel="16"><span class="clock-now big">18:42</span><span class="date-now">วันอาทิตย์ 29 พฤศจิกายน</span></div>
-          <div class="w-search lg" data-bezel="12"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><span data-i18n="searchHint">ค้นหาแอปและเว็บ</span></div>
-          <ul class="apps">
-            <li><i><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2"/></svg></i>Phone</li>
-            <li><i><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg></i>Messages</li>
-            <li><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-2h3L15 7"/></svg></i>Camera</li>
-            <li><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></svg></i>Photos</li>
-            <li><i><svg viewBox="0 0 24 24"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></i>Maps</li>
-            <li><i><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></i>Music</li>
-            <li><i><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Mail</li>
-            <li><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></i>Settings</li>
-          </ul>
-          <div class="dots"><b></b><i></i><i></i></div>
-          <div class="dock lg" data-bezel="16">
-            <i><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2"/></svg></i>
-            <i><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg></i>
-            <i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg></i>
-            <i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-2h3L15 7"/></svg></i>
-          </div>
+<aside class="rail" aria-hidden="true">
+  <ol><li>01</li><li>02</li><li>03</li><li>04</li><li>05</li><li>06</li></ol>
+  <span class="rail-line"><i></i></span>
+</aside>
 
-          <div class="sc sc-folder lg" data-bezel="14"><p data-i18n="scFolder">งาน</p><div class="g3"><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h4"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h6l2 2h8v11H4z"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i></div></div>
-          <div class="sc sc-drawer lg" data-bezel="18">
-            <div class="d-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><span data-i18n="scSearch">ค้นหาแอป</span></div>
-            <p data-i18n="scSocial">โซเชียล</p><div class="g4"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 14.5 7 18l3.5-1.5"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i></div>
-            <p data-i18n="scTools">เครื่องมือ</p><div class="g4"><i class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h6l2 2h8v11H4z"/></svg></i></div>
-            <p data-i18n="scMedia">รูปและเพลง</p><div class="g4"><i class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7l1.5-2h3L15 7"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></i></div>
-          </div>
-          <div class="sc sc-widgets">
-            <div class="wg bat lg" data-bezel="14"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"/><circle class="arc" cx="20" cy="20" r="15" pathLength="100"/><text x="20" y="24">82%</text></svg><small data-i18n="scBattery">แบตเตอรี่</small></div>
-            <div class="wg pet lg" data-bezel="14"><svg viewBox="0 0 11 9" shape-rendering="crispEdges"><rect x="2" y="0" width="1.02" height="1.02"/><rect x="8" y="0" width="1.02" height="1.02"/><rect x="2" y="1" width="1.02" height="1.02"/><rect x="3" y="1" width="1.02" height="1.02"/><rect x="7" y="1" width="1.02" height="1.02"/><rect x="8" y="1" width="1.02" height="1.02"/><rect x="2" y="2" width="1.02" height="1.02"/><rect x="3" y="2" width="1.02" height="1.02"/><rect x="4" y="2" width="1.02" height="1.02"/><rect x="5" y="2" width="1.02" height="1.02"/><rect x="6" y="2" width="1.02" height="1.02"/><rect x="7" y="2" width="1.02" height="1.02"/><rect x="8" y="2" width="1.02" height="1.02"/><rect x="1" y="3" width="1.02" height="1.02"/><rect x="2" y="3" width="1.02" height="1.02"/><rect x="3" y="3" width="1.02" height="1.02"/><rect x="4" y="3" width="1.02" height="1.02"/><rect x="5" y="3" width="1.02" height="1.02"/><rect x="6" y="3" width="1.02" height="1.02"/><rect x="7" y="3" width="1.02" height="1.02"/><rect x="8" y="3" width="1.02" height="1.02"/><rect x="9" y="3" width="1.02" height="1.02"/><rect x="1" y="4" width="1.02" height="1.02"/><rect x="2" y="4" width="1.02" height="1.02"/><rect x="4" y="4" width="1.02" height="1.02"/><rect x="5" y="4" width="1.02" height="1.02"/><rect x="6" y="4" width="1.02" height="1.02"/><rect x="8" y="4" width="1.02" height="1.02"/><rect x="9" y="4" width="1.02" height="1.02"/><rect x="1" y="5" width="1.02" height="1.02"/><rect x="2" y="5" width="1.02" height="1.02"/><rect x="3" y="5" width="1.02" height="1.02"/><rect x="4" y="5" width="1.02" height="1.02"/><rect x="5" y="5" width="1.02" height="1.02"/><rect x="6" y="5" width="1.02" height="1.02"/><rect x="7" y="5" width="1.02" height="1.02"/><rect x="8" y="5" width="1.02" height="1.02"/><rect x="9" y="5" width="1.02" height="1.02"/><rect x="1" y="6" width="1.02" height="1.02"/><rect x="2" y="6" width="1.02" height="1.02"/><rect x="3" y="6" width="1.02" height="1.02"/><rect x="4" y="6" width="1.02" height="1.02"/><rect x="6" y="6" width="1.02" height="1.02"/><rect x="7" y="6" width="1.02" height="1.02"/><rect x="8" y="6" width="1.02" height="1.02"/><rect x="9" y="6" width="1.02" height="1.02"/><rect x="2" y="7" width="1.02" height="1.02"/><rect x="3" y="7" width="1.02" height="1.02"/><rect x="4" y="7" width="1.02" height="1.02"/><rect x="5" y="7" width="1.02" height="1.02"/><rect x="6" y="7" width="1.02" height="1.02"/><rect x="7" y="7" width="1.02" height="1.02"/><rect x="8" y="7" width="1.02" height="1.02"/><rect x="2" y="8" width="1.02" height="1.02"/><rect x="4" y="8" width="1.02" height="1.02"/><rect x="6" y="8" width="1.02" height="1.02"/><rect x="8" y="8" width="1.02" height="1.02"/></svg><small>Termi</small></div>
-            <div class="wg wg-note lg" data-bezel="14"><small data-i18n="scNoteT">โน้ต</small><span data-i18n="scNote">รดน้ำต้นไม้ก่อนออกจากบ้าน</span></div>
-          </div>
-          <div class="sc sc-note lg" data-bezel="14"><img src="assets/icon.png" alt="" width="40" height="40"><span><b>Xenion</b><span data-i18n="scUpdate">มีเวอร์ชันใหม่ แตะเพื่ออัปเดต</span></span></div>
+<main id="top">
+  <section class="hero" data-pose="hero">
+    <h1 class="giant" aria-label="Xenion"><span style="--i:0">X</span><span style="--i:1">e</span><span style="--i:2">n</span><span style="--i:3">i</span><span style="--i:4">o</span><span style="--i:5">n</span></h1>
+    <p class="kicker hi" style="--d:200ms" data-i18n="name">ξένιον ของขวัญที่มอบให้แขกผู้เดินทางมาถึง</p>
+    <div class="hero-foot">
+      <div class="hero-main">
+        <p class="tag hi" style="--d:320ms" data-i18n="title">หน้าโฮมที่ใสเหมือนกระจก สำหรับ Android</p>
+        <div class="cta hi" style="--d:440ms">
+          <a id="download" class="dl magnetic" data-cursor="APK" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
+            <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b></span>
+          </a>
+          <p class="req"><span data-i18n="req">Android 10 ขึ้นไป</span><span id="version"></span></p>
         </div>
       </div>
-      <span class="lens lg" data-bezel="60" data-zoom="1.35" aria-hidden="true"></span>
-    </figure>
-  </section>
-
-  <section class="features" id="features">
-    <h2 class="rv" data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
-    <div class="list">
-      <article class="rv" data-step="folder">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 9c1.5-1.5 3.5-2 5-1.5"/></svg>
-        <h3>Liquid Glass</h3>
-        <p data-i18n="f1">Dock โฟลเดอร์ และวิดเจ็ตเป็นกระจกใสที่บิดภาพพื้นหลังตามขอบ บน Android 13 ขึ้นไปวาดด้วย GPU ส่วนเครื่องรุ่นเก่ากว่าหรือตอนประหยัดแบตจะเป็นกระจกฝ้า</p>
-      </article>
-      <article class="rv" data-step="drawer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
-        <h3 data-i18n="f2t">แอปแยกหมวดให้เอง</h3>
-        <p data-i18n="f2">ปัดขึ้นเพื่อดูแอปทั้งหมด จัดเป็นหมวดให้อัตโนมัติ เปลี่ยนชื่อ เรียงลำดับ หรือซ่อนหมวดได้ ค้นหาแอปได้แม้พิมพ์ผิดหรือลืมเปลี่ยนภาษาแป้น</p>
-      </article>
-      <article class="rv" data-step="widgets">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="14" rx="3"/><rect x="16" y="5" width="5" height="6" rx="2"/><rect x="16" y="13" width="5" height="6" rx="2"/></svg>
-        <h3 data-i18n="f3t">วิดเจ็ต</h3>
-        <p data-i18n="f3">นาฬิกา ปฏิทิน ค้นหา แบตเตอรี่ โน้ต และ Termi สัตว์เลี้ยงพิกเซล ปรับขนาดได้ตั้งแต่ 1×1 ถึง 4×4 และใช้วิดเจ็ตของแอปอื่นได้ด้วย</p>
-      </article>
-      <article class="rv" data-step="icons">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/></svg>
-        <h3 data-i18n="f4t">ไอคอนและธีม</h3>
-        <p data-i18n="f4">ไอคอนกระจก ขาวดำ หรือแบบต้นฉบับ เลือกได้ 5 ทรง มีธีมสำเร็จรูป 3 แบบ เปลี่ยนวอลเปเปอร์ ไอคอน และสีพร้อมกันในแตะเดียว</p>
-      </article>
-      <article class="rv" data-step="wall">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-4 3 3 4-5 5 6"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
-        <h3 data-i18n="f5t">วอลเปเปอร์</h3>
-        <p data-i18n="f5">ทะเลสามภาพแบบเดียวกับเว็บนี้ ทะเลพลบค่ำกับเรือใบ ทะเลกลางคืนแบบ ASCII และทะเลพายุฝน คลื่นและเรือขยับได้ ตั้งเป็นหน้าโฮมหรือหน้าล็อกก็ได้</p>
-      </article>
-      <article class="rv" data-step="update">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>
-        <h3 data-i18n="f6t">อัปเดตง่าย</h3>
-        <p data-i18n="f6">มีเวอร์ชันใหม่ แอปจะแจ้งเตือนให้ ติดตั้งทับของเดิมได้เลย การตั้งค่าไม่หาย เจอปัญหาก็ส่งรายงานทางอีเมลได้จากในแอป</p>
-      </article>
+      <div class="hero-side hi" style="--d:560ms">
+        <p class="lead" data-i18n="lead">เรียบ เป็นระเบียบ และมองทะลุเห็นวอลเปเปอร์ของคุณผ่านกระจก Liquid Glass</p>
+        <a class="scroll-hint" href="#story"><i aria-hidden="true"></i><span data-i18n="scroll">เลื่อนลง</span></a>
+      </div>
     </div>
   </section>
 
-  <section class="install" id="install">
-    <pre class="rose" aria-hidden="true">
-            N
-            |
-      .     |     .
-        \   |   /
-          \ | /
-W --------- + --------- E
-          / | \
-        /   |   \
-      '     |     '
-            |
-            S</pre>
-    <div class="install-head rv">
-      <h2 data-i18n="installTitle">วิธีติดตั้ง</h2>
-      <a class="dl ink" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
-        <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="req">Android 10 ขึ้นไป</small></span>
-      </a>
+  <section class="story" id="story" data-pose="intro">
+    <div class="story-in">
+      <p class="eyebrow rv" data-i18n="showTitle">กระจกที่หักเหแสงจริง</p>
+      <p class="scrub" data-i18n="showText">Dock โฟลเดอร์ และวิดเจ็ตบิดภาพด้านหลังตามขอบ เหมือนแผ่นกระจกที่วางอยู่บนวอลเปเปอร์ของคุณ</p>
     </div>
-    <ol class="steps rv" style="--d:100ms">
-      <li data-i18n="s1">กดดาวน์โหลด APK แล้วเปิดไฟล์</li>
-      <li data-i18n="s2">อนุญาตให้เบราว์เซอร์ “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง</li>
-      <li data-i18n="s3">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือก Xenion</li>
+  </section>
+
+  <section class="chapters" id="features">
+    <h2 class="chapters-title rv" data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
+    <article class="chapter" data-pose="c1" data-side="left">
+      <div class="ch-card">
+        <span class="num rv">01</span>
+        <h3 class="rv" style="--d:80ms">Liquid Glass</h3>
+        <p class="rv" style="--d:160ms" data-i18n="f1">Dock โฟลเดอร์ และวิดเจ็ตเป็นกระจกใสที่บิดภาพพื้นหลังตามขอบ บน Android 13 ขึ้นไปวาดด้วย GPU ส่วนเครื่องรุ่นเก่ากว่าหรือตอนประหยัดแบตจะเป็นกระจกฝ้า</p>
+      </div>
+    </article>
+    <article class="chapter" data-pose="c2" data-side="right">
+      <div class="ch-card">
+        <span class="num rv">02</span>
+        <h3 class="rv" style="--d:80ms" data-i18n="f2t">แอปแยกหมวดให้เอง</h3>
+        <p class="rv" style="--d:160ms" data-i18n="f2">ปัดขึ้นเพื่อดูแอปทั้งหมด จัดเป็นหมวดให้อัตโนมัติ เปลี่ยนชื่อ เรียงลำดับ หรือซ่อนหมวดได้ ค้นหาแอปได้แม้พิมพ์ผิดหรือลืมเปลี่ยนภาษาแป้น</p>
+      </div>
+    </article>
+    <article class="chapter" data-pose="c3" data-side="left">
+      <div class="ch-card">
+        <span class="num rv">03</span>
+        <h3 class="rv" style="--d:80ms" data-i18n="f3t">วิดเจ็ต</h3>
+        <p class="rv" style="--d:160ms" data-i18n="f3">นาฬิกา ปฏิทิน ค้นหา แบตเตอรี่ โน้ต และ Termi สัตว์เลี้ยงพิกเซล ปรับขนาดได้ตั้งแต่ 1×1 ถึง 4×4 และใช้วิดเจ็ตของแอปอื่นได้ด้วย</p>
+      </div>
+    </article>
+    <article class="chapter" data-pose="c4" data-side="right">
+      <div class="ch-card">
+        <span class="num rv">04</span>
+        <h3 class="rv" style="--d:80ms" data-i18n="f4t">ไอคอนและธีม</h3>
+        <p class="rv" style="--d:160ms" data-i18n="f4">ไอคอนกระจก ขาวดำ หรือแบบต้นฉบับ เลือกได้ 5 ทรง มีธีมสำเร็จรูป 3 แบบ เปลี่ยนวอลเปเปอร์ ไอคอน และสีพร้อมกันในแตะเดียว</p>
+      </div>
+    </article>
+    <article class="chapter" data-pose="c5" data-side="left">
+      <div class="ch-card">
+        <span class="num rv">05</span>
+        <h3 class="rv" style="--d:80ms" data-i18n="f5t">วอลเปเปอร์</h3>
+        <p class="rv" style="--d:160ms" data-i18n="f5">ทะเลสามภาพแบบเดียวกับเว็บนี้ ทะเลพลบค่ำกับเรือใบ ทะเลกลางคืนแบบ ASCII และทะเลพายุฝน คลื่นและเรือขยับได้ ตั้งเป็นหน้าโฮมหรือหน้าล็อกก็ได้</p>
+      </div>
+    </article>
+    <article class="chapter" data-pose="c6" data-side="right">
+      <div class="ch-card">
+        <span class="num rv">06</span>
+        <h3 class="rv" style="--d:80ms" data-i18n="f6t">อัปเดตง่าย</h3>
+        <p class="rv" style="--d:160ms" data-i18n="f6">มีเวอร์ชันใหม่ แอปจะแจ้งเตือนให้ ติดตั้งทับของเดิมได้เลย การตั้งค่าไม่หาย เจอปัญหาก็ส่งรายงานทางอีเมลได้จากในแอป</p>
+      </div>
+    </article>
+  </section>
+
+  <div class="marquee" aria-hidden="true" data-pose="away">
+    <div class="mq-row"><div class="mq-track"><span>Liquid Glass</span><i></i><span>Widgets</span><i></i><span>Termi</span><i></i><span>Themes</span><i></i><span>Open Source</span><i></i><span>Android</span><i></i></div></div>
+    <div class="mq-row rev"><div class="mq-track"><span>Calm</span><i></i><span>Tidy</span><i></i><span>Clear</span><i></i><span>Free</span><i></i><span>No ads</span><i></i><span>Xenion</span><i></i></div></div>
+  </div>
+
+  <section class="specs" data-pose="away">
+    <h2 class="rv" data-i18n="specsTitle">Xenion ในตัวเลข</h2>
+    <div class="spec-grid">
+      <div class="spec tilt rv"><b><span data-count="10">10</span>+</b><p data-i18n="sp1">รองรับ Android 10 ขึ้นไป</p></div>
+      <div class="spec tilt rv" style="--d:90ms"><b><span data-count="0">0</span></b><p data-i18n="sp2">โฆษณา ฟรีทั้งแอป</p></div>
+      <div class="spec tilt rv" style="--d:180ms"><b><span data-count="5">5</span></b><p data-i18n="sp3">ทรงไอคอนให้เลือก</p></div>
+      <div class="spec tilt rv" style="--d:270ms"><b><span data-count="100">100</span>%</b><p data-i18n="sp4">โค้ดเปิดให้ดูบน GitHub</p></div>
+    </div>
+  </section>
+
+  <section class="install" id="install" data-pose="away">
+    <div class="install-head">
+      <h2 class="rv" data-i18n="installTitle">วิธีติดตั้ง</h2>
+      <p class="note rv" style="--d:100ms" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
+    </div>
+    <ol class="steps rv">
+      <li style="--d:0ms"><span class="st-n">1</span><p data-i18n="s1">กดดาวน์โหลด APK แล้วเปิดไฟล์</p></li>
+      <li style="--d:160ms"><span class="st-n">2</span><p data-i18n="s2">อนุญาตให้เบราว์เซอร์ “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง</p></li>
+      <li style="--d:320ms"><span class="st-n">3</span><p data-i18n="s3">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือก Xenion</p></li>
     </ol>
-    <p class="note rv" style="--d:160ms" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
+    <a class="dl ghost-dl rv magnetic" data-cursor="APK" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+      <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
+      <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="req">Android 10 ขึ้นไป</small></span>
+    </a>
   </section>
 
-  <section class="faq" id="faq">
+  <section class="faq" id="faq" data-pose="away">
     <h2 class="rv" data-i18n="faqTitle">คำถามที่พบบ่อย</h2>
-    <div class="qa rv" style="--d:80ms">
-      <details><summary data-i18n="q1">มือถือเตือนว่าแอปไม่ปลอดภัย</summary><p data-i18n="a1">มือถือจะเตือนทุกแอปที่ไม่ได้มาจาก Play Store กด “ติดตั้งต่อ” ได้เลย Xenion ไม่ขอสิทธิ์อ่านข้อมูลส่วนตัว และโค้ดทั้งหมดเปิดให้ดูบน GitHub</p></details>
-      <details><summary data-i18n="q2">อยากกลับไปใช้หน้าโฮมเดิม</summary><p data-i18n="a2">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือกหน้าโฮมเดิม บน Samsung คือ One UI Home</p></details>
-      <details><summary data-i18n="q3">เปลืองแบตไหม</summary><p data-i18n="a3">กระจกใช้แรงเครื่องบ้าง ถ้าอยากประหยัด เลือกคุณภาพกระจกเป็น “ประหยัด” ในหน้ารูปลักษณ์ และปิดแสงขยับตามการเอียง</p></details>
-      <details><summary data-i18n="q4">อัปเดตยังไง</summary><p data-i18n="a4">เมื่อมีเวอร์ชันใหม่ แอปจะแจ้งเตือน แตะเพื่อดาวน์โหลดแล้วติดตั้งทับ หรือเข้าไปที่ ตั้งค่า › เกี่ยวกับ › ตรวจหาอัปเดต</p></details>
+    <div class="qa">
+      <details class="rv"><summary><span data-i18n="q1">มือถือเตือนว่าแอปไม่ปลอดภัย</span><i aria-hidden="true"></i></summary><p data-i18n="a1">มือถือจะเตือนทุกแอปที่ไม่ได้มาจาก Play Store กด “ติดตั้งต่อ” ได้เลย Xenion ไม่ขอสิทธิ์อ่านข้อมูลส่วนตัว และโค้ดทั้งหมดเปิดให้ดูบน GitHub</p></details>
+      <details class="rv" style="--d:70ms"><summary><span data-i18n="q2">อยากกลับไปใช้หน้าโฮมเดิม</span><i aria-hidden="true"></i></summary><p data-i18n="a2">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือกหน้าโฮมเดิม บน Samsung คือ One UI Home</p></details>
+      <details class="rv" style="--d:140ms"><summary><span data-i18n="q3">เปลืองแบตไหม</span><i aria-hidden="true"></i></summary><p data-i18n="a3">กระจกใช้แรงเครื่องบ้าง ถ้าอยากประหยัด เลือกคุณภาพกระจกเป็น “ประหยัด” ในหน้ารูปลักษณ์ และปิดแสงขยับตามการเอียง</p></details>
+      <details class="rv" style="--d:210ms"><summary><span data-i18n="q4">อัปเดตยังไง</span><i aria-hidden="true"></i></summary><p data-i18n="a4">เมื่อมีเวอร์ชันใหม่ แอปจะแจ้งเตือน แตะเพื่อดาวน์โหลดแล้วติดตั้งทับ หรือเข้าไปที่ ตั้งค่า › เกี่ยวกับ › ตรวจหาอัปเดต</p></details>
+    </div>
+  </section>
+
+  <section class="finale" data-pose="final">
+    <div class="finale-in">
+      <h2 class="finale-title rv" data-i18n="finaleTitle">ของขวัญ สำหรับหน้าจอของคุณ</h2>
+      <p class="rv" style="--d:120ms" data-i18n="finaleText">ฟรี ไม่มีโฆษณา และเปลี่ยนกลับไปใช้หน้าโฮมเดิมได้ทุกเมื่อ</p>
+      <div class="rv" style="--d:220ms">
+        <a class="dl big magnetic" data-cursor="APK" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+          <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
+          <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="req">Android 10 ขึ้นไป</small></span>
+        </a>
+      </div>
     </div>
   </section>
 </main>
 
-<footer class="foot">
-  <div class="foot-sea" aria-hidden="true"><span></span></div>
+<footer class="foot" data-pose="end">
+  <p class="wordmark" aria-hidden="true">Xenion</p>
   <div class="foot-in">
     <p class="meaning"><b>Xenion</b> <span data-i18n="meaning">มาจากภาษากรีก ξένιον แปลว่าของขวัญที่มอบให้แขก</span></p>
     <p class="links">
@@ -185,11 +202,12 @@ W --------- + --------- E
       <a href="https://github.com/XenoORIGIN/xe-launcher/releases" data-i18n="allVersions">ทุกเวอร์ชัน</a>
       <a href="mailto:xenodevg@gmail.com?subject=Xenion%20bug%20report" data-i18n="bug">แจ้งปัญหา</a>
     </p>
-    <p class="credit" data-i18n="credit">ฟอนต์ Trirong และ Anuphan (OFL) ภาพทะเลวาดด้วยโค้ด</p>
+    <p class="credit" data-i18n="credit">ฟอนต์ Trirong และ Anuphan (OFL) โมเดล 3D และภาพทะเลสร้างด้วยโค้ด</p>
   </div>
 </footer>
-<script src="sea.js"></script>
+
+<script src="vendor/lenis.min.js"></script>
 <script src="app.js"></script>
-<script src="glass.js"></script>
+<script type="module" src="scene.js"></script>
 </body>
 </html>
