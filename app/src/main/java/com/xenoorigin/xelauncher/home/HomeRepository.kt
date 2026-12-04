@@ -3,6 +3,7 @@ package com.xenoorigin.xelauncher.home
 import androidx.room.withTransaction
 import com.xenoorigin.xelauncher.apps.AppEntry
 import com.xenoorigin.xelauncher.apps.AppKey
+import com.xenoorigin.xelauncher.categories.CategoryWithApps
 import com.xenoorigin.xelauncher.data.FolderEntity
 import com.xenoorigin.xelauncher.data.HomeItemEntity
 import com.xenoorigin.xelauncher.data.XeDatabase
@@ -10,6 +11,7 @@ import com.xenoorigin.xelauncher.settings.XeSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 
 private const val APP = "APP"
 private const val FOLDER = "FOLDER"
@@ -28,12 +30,16 @@ class HomeRepository(
     /** Whether a package is installed in the profile with this user serial (see AppPresence). */
     private val isInstalled: (packageName: String, userSerial: Long) -> Boolean,
     private val onSeeded: suspend () -> Unit = {},
+    /** The drawer's categories: a folder linked to one shows its apps (see [linkFolder]). */
+    private val categories: Flow<List<CategoryWithApps>> = flowOf(emptyList()),
+    /** Moves an app into a drawer category (dropping an app on a linked folder does this). */
+    private val moveToCategory: suspend (AppKey, Long) -> Unit = { _, _ -> },
 ) {
     private val dao get() = db.home()
     private val appsFlow = apps
 
     /** Current layout. Items whose app isn't (yet) known are hidden, never deleted here. */
-    val layout: Flow<HomeLayout> = combine(dao.observe(), dao.observeFolders(), apps) { items, folders, all ->
+    val layout: Flow<HomeLayout> = combine(dao.observe(), dao.observeFolders(), apps, categories, settings) { items, folders, all, cats, s ->
         val byKey = all.associateBy { it.key.encode() }
         // An app that switched its launcher activity (a new icon picked inside it) keeps its place: the same
         // package in the same profile stands in, unless that entry is already on Home under its own key.
@@ -41,15 +47,24 @@ class HomeRepository(
         val byPackage = all.filter { it.key.encode() !in placed }.groupBy { it.key.packageName to it.key.userSerial }
         fun appOf(appKey: String?): AppEntry? = byKey[appKey]
             ?: appKey?.let(AppKey::decode)?.let { k -> byPackage[k.packageName to k.userSerial]?.firstOrNull() }
-        val folderNames = folders.associate { it.id to it.name }
+        val folderById = folders.associateBy { it.id }
+        val catById = cats.associateBy { it.id }
         fun cellOf(i: HomeItemEntity): HomeCell? = when (i.type) {
             APP -> appOf(i.appKey)?.let { AppCell(i.id, i.x, i.y, it) }
             FOLDER -> {
-                val members = items.filter { it.container == C_FOLDER && it.folderId == i.folderId }.sortedBy { it.position }
-                    .mapNotNull { appOf(it.appKey) }
-                when {
-                    members.isEmpty() -> null
-                    else -> FolderCell(i.id, i.x, i.y, i.folderId!!, folderNames[i.folderId] ?: "", members)
+                val folder = folderById[i.folderId]
+                val cat = folder?.categoryId?.let { catById[it] }
+                if (cat != null) {
+                    // smart folder: the apps, the name and the colour are the category's, as they are now
+                    if (cat.apps.isEmpty()) null
+                    else FolderCell(i.id, i.x, i.y, i.folderId!!, cat.title, cat.apps, cat.id, cat.iconName, s.categoryAccent[cat.id])
+                } else {
+                    val members = items.filter { it.container == C_FOLDER && it.folderId == i.folderId }.sortedBy { it.position }
+                        .mapNotNull { appOf(it.appKey) }
+                    when {
+                        members.isEmpty() -> null
+                        else -> FolderCell(i.id, i.x, i.y, i.folderId!!, folder?.name ?: "", members)
+                    }
                 }
             }
             WIDGET -> WidgetCell(i.id, i.x, i.y, i.spanX, i.spanY, i.widgetId, i.widgetKind)
@@ -196,7 +211,19 @@ class HomeRepository(
         val target = dao.get(targetId) ?: return@withTransaction -1L
         if (dragged.type != APP) return@withTransaction -1L
         val folderId = when (target.type) {
-            FOLDER -> target.folderId!!
+            FOLDER -> {
+                val linked = dao.folders().firstOrNull { it.id == target.folderId }?.categoryId
+                if (linked != null) {
+                    // a smart folder holds what its category holds: the app goes to the category and leaves Home's own places
+                    val key = AppKey.decode(dragged.appKey ?: return@withTransaction -1L) ?: return@withTransaction -1L
+                    moveToCategory(key, linked)
+                    val oldFolder = dragged.folderId.takeIf { dragged.container == C_FOLDER }
+                    dao.delete(dragged.id)
+                    oldFolder?.let { dissolveIfSmall(it) }
+                    return@withTransaction target.folderId!!
+                }
+                target.folderId!!
+            }
             APP -> {
                 val targetApp = appsFlow.first().firstOrNull { it.key.encode() == target.appKey }
                 val fid = dao.insertFolder(FolderEntity(name = targetApp?.let(folderNameFor) ?: ""))
@@ -299,6 +326,52 @@ class HomeRepository(
 
     /** Removes apps and folders from Home (a folder takes its apps with it; one left alone in a folder dissolves). */
     suspend fun removeMany(ids: List<Long>) = db.withTransaction { ids.distinct().forEach { remove(it) } }
+
+
+    /** Puts a folder linked to [categoryId] on Home (from [page]); returns its item id. One per category: asking again returns the one there. */
+    suspend fun addCategoryFolder(categoryId: Long, page: Int): Long = db.withTransaction {
+        val existing = dao.folders().filter { it.categoryId == categoryId }.map { it.id }.toSet()
+        dao.all().firstOrNull { it.type == FOLDER && it.folderId in existing }?.let { return@withTransaction it.id }
+        val folderId = dao.insertFolder(FolderEntity(name = "", categoryId = categoryId))
+        var p = page.coerceAtLeast(0)
+        while (true) {
+            val at = freeCell(p)
+            if (at != null) return@withTransaction dao.insert(
+                HomeItemEntity(type = FOLDER, folderId = folderId, container = C_PAGE, page = p, x = at.first, y = at.second),
+            )
+            p++
+        }
+        @Suppress("UNREACHABLE_CODE") -1L
+    }
+
+    /** Makes a folder follow a drawer category: its own app list is replaced by the category's apps, as they are. */
+    suspend fun linkFolder(folderId: Long, categoryId: Long) = db.withTransaction {
+        val f = dao.folders().firstOrNull { it.id == folderId } ?: return@withTransaction
+        dao.deleteAll(dao.all().filter { it.container == C_FOLDER && it.folderId == folderId }.map { it.id })
+        dao.updateFolder(f.copy(categoryId = categoryId))
+    }
+
+    /** Makes a smart folder a normal one again, keeping the apps it shows now (its name, too). */
+    suspend fun unlinkFolder(folderId: Long) {
+        val f = dao.folders().firstOrNull { it.id == folderId } ?: return
+        val cat = f.categoryId?.let { id -> categories.first().firstOrNull { it.id == id } } ?: return
+        materialise(f, cat.apps.map { it.key }, cat.title)
+    }
+
+    /** A category was deleted: the folders linked to it keep the apps [lastApps] it had and become normal folders. */
+    suspend fun categoryDeleted(categoryId: Long, lastApps: List<AppKey>) {
+        val name = categories.first().firstOrNull { it.id == categoryId }?.title
+        dao.folders().filter { it.categoryId == categoryId }.forEach { materialise(it, lastApps, name) }
+    }
+
+    /** Turns the smart folder [f] into a normal one holding [apps]; one app left alone dissolves it, none removes it. */
+    private suspend fun materialise(f: FolderEntity, apps: List<AppKey>, name: String?) = db.withTransaction {
+        dao.updateFolder(f.copy(categoryId = null, name = name ?: f.name))
+        apps.distinct().forEachIndexed { n, k ->
+            dao.insert(HomeItemEntity(type = APP, appKey = k.encode(), container = C_FOLDER, folderId = f.id, position = n))
+        }
+        dissolveIfSmall(f.id)
+    }
 
     /** A folder with one app left becomes that app, in the folder's place. */
     private suspend fun dissolveIfSmall(folderId: Long) {

@@ -214,6 +214,8 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
     var drawerMenu by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf<Boolean?>(null) } // true = start adding
     var moveFor by remember { mutableStateOf<AppEntry?>(null) }
+    /** The Home folder being linked to a drawer category (the picker is open). */
+    var linkFolderId by remember { mutableStateOf<Long?>(null) }
     var editFor by remember { mutableStateOf<AppEntry?>(null) }
     var pictureFor by remember { mutableStateOf<AppEntry?>(null) }
     var arrange by remember { mutableStateOf<com.xenoorigin.xelauncher.categories.CategoryWithApps?>(null) }
@@ -422,7 +424,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
         drawer.animateTo(if (open) 1f else 0f, XeMotion.spring(speed, dampingRatio = .86f, stiffness = 380f))
     }
     fun closeAll() {
-        menu = null; openFolder = null; drawerMenu = false; editor = null; moveFor = null; editFor = null; arrange = null; bulkIcons = false
+        menu = null; openFolder = null; drawerMenu = false; editor = null; moveFor = null; linkFolderId = null; editFor = null; arrange = null; bulkIcons = false
         widgetPicker = false; widgetEditId = null; manageCategory = null; noteFor = null
         searchOpen = false; termiOpen = false; settingsRoute = null; editMode = false
     }
@@ -459,7 +461,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
 
     LaunchedEffect(Unit) {
         graph.homePressed.collect {
-            val anyOverlay = menu != null || openFolder != null || drawerMenu || editor != null || moveFor != null ||
+            val anyOverlay = menu != null || openFolder != null || drawerMenu || editor != null || moveFor != null || linkFolderId != null ||
                 editFor != null || arrange != null || manageCategory != null || noteFor != null || bulkIcons || widgetPicker || widgetEditId != null || searchOpen || termiOpen || settingsRoute != null || editMode
             if (anyOverlay) closeAll()
             else if (drawerShown) settleDrawer(false)
@@ -771,11 +773,11 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
             val folder = (layout.pages.flatten() + layout.dock).filterIsInstance<FolderCell>().firstOrNull { it.folderId == fid }
             if (folder == null) openFolder = null else FolderPopup(
                 folder, from, homeLook,
-                onRename = { n -> scope.launch { graph.home.renameFolder(fid, n) } },
+                onRename = { n -> scope.launch { folder.categoryId?.let { graph.categories.rename(it, n) } ?: graph.home.renameFolder(fid, n) } },
                 onLaunch = ::launch,
                 onLongPress = { a, b -> menu = MenuState(b, a, folder, MenuSource.FOLDER) },
                 onDismiss = { openFolder = null },
-                canDrag = !settings.layoutLocked,
+                canDrag = !settings.layoutLocked && folder.categoryId == null,
                 onDragStart = { menu = null },
                 onDragOut = { app, at ->
                     scope.launch {
@@ -833,12 +835,16 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                     add = { n, i -> scope.launch { graph.categories.add(n, i) } },
                     rename = { id, n -> scope.launch { graph.categories.rename(id, n) } },
                     setIcon = { id, i -> scope.launch { graph.categories.setIcon(id, i) } },
-                    delete = { id -> scope.launch { graph.categories.delete(id) } },
+                    delete = { id -> scope.launch { graph.deleteCategory(id) } },
                     reorder = { ids -> scope.launch { graph.categories.reorder(ids) } },
                     setHidden = { id, h -> update { st -> st.copy(hiddenCategories = if (h) st.hiddenCategories + id else st.hiddenCategories - id) } },
                     resetAutomatic = { id -> scope.launch { graph.categories.resetAutomatic(id) } },
                     resetAll = { scope.launch { graph.categories.resetToDefaults(); update { it.copy(hiddenCategories = emptySet()) } } },
                     manageApps = { id -> manageCategory = id },
+                    addToHome = { id ->
+                        scope.launch { graph.home.addCategoryFolder(id, homePager.currentPage) }
+                        editor = null; settleDrawer(false)
+                    },
                     setAccent = { id, c -> update { st -> st.copy(categoryAccent = if (c == null) st.categoryAccent - id else st.categoryAccent + (id to c)) } },
                     setSort = { id, so -> update { st -> st.copy(categorySort = if (so == com.xenoorigin.xelauncher.settings.CategorySort.FOLLOW) st.categorySort - id else st.categorySort + (id to so)) } },
                 ),
@@ -861,6 +867,11 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                 background = { com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .74f)) },
             )
         }
+        com.xenoorigin.xelauncher.home.LinkToCategorySheet(
+            linkFolderId != null, editable,
+            onPick = { id -> linkFolderId?.let { f -> scope.launch { graph.home.linkFolder(f, id) } }; linkFolderId = null },
+            onDismiss = { linkFolderId = null },
+        )
         MoveToCategorySheet(moveFor, editable, onPick = { id -> moveFor?.let { a -> scope.launch { graph.categories.moveApp(a.key, id) } }; moveFor = null }, onDismiss = { moveFor = null })
         val editing = editFor
         EditAppSheet(
@@ -908,6 +919,13 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                         add(MenuAction(R.drawable.ti_arrows_diagonal, stringResource(R.string.widget_edit_place)) { widgetEditId = wc.id; menu = null })
                         add(MenuAction(R.drawable.ti_trash, stringResource(R.string.widget_remove)) { removeWidget(wc); menu = null })
                     } else m.cell?.let { cell ->
+                        if (m.source == MenuSource.HOME && cell is FolderCell) {
+                            if (cell.categoryId != null) add(MenuAction(R.drawable.ti_folder, stringResource(R.string.unlink_category)) {
+                                scope.launch { graph.home.unlinkFolder(cell.folderId) }; menu = null
+                            }) else add(MenuAction(R.drawable.ti_category, stringResource(R.string.link_to_category)) {
+                                linkFolderId = cell.folderId; menu = null
+                            })
+                        }
                         add(MenuAction(R.drawable.ti_x, stringResource(R.string.remove_from_home)) {
                             scope.launch {
                                 if (m.source == MenuSource.FOLDER && app != null) graph.home.removeApp(app.key) else graph.home.remove(cell.id)

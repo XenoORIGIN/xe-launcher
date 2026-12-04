@@ -463,4 +463,8 @@
     <string name="sel_put_in_folder">Put in folder</string>
     <string name="sel_remove">Remove from Home</string>
     <string name="sel_clear">Clear</string>
+    <string name="add_category_folder">Add to Home as a folder</string>
+    <string name="link_to_category">Link to a category</string>
+    <string name="link_to_category_hint">The folder will show the apps of that category, and follows it when it changes.</string>
+    <string name="unlink_category">Unlink from category</string>
 </resources>

@@ -110,7 +110,16 @@ class AppGraph(val context: Context) {
         defaults = ::defaultDockApps,
         isInstalled = { pkg, serial -> com.xenoorigin.xelauncher.apps.AppPresence.isInstalled(context, pkg, serial) },
         onSeeded = { settings.update { it.copy(homeSeeded = true) } },
+        categories = categories.categories,
+        moveToCategory = { key, id -> categories.moveApp(key, id) },
     )
+
+    /** Deletes a category; folders on Home linked to it keep the apps it had and become normal folders. */
+    suspend fun deleteCategory(id: Long) {
+        val lastApps = categoriesNow.value.firstOrNull { it.id == id }?.apps.orEmpty().map { it.key }
+        home.categoryDeleted(id, lastApps)
+        categories.delete(id)
+    }
 
     /**
      * What Home is drawn from, kept for the whole app: when Android rebuilds Home's screen (theme colours, font,

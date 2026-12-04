@@ -50,6 +50,16 @@ fun MoveToCategorySheet(app: AppEntry?, categories: List<Pair<CategoryEntity, St
     }
 }
 
+/** Picks the drawer category a Home folder should follow. */
+@Composable
+fun LinkToCategorySheet(visible: Boolean, categories: List<Pair<CategoryEntity, String>>, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    GlassSheet(visible, onDismiss) {
+        Text(stringResource(R.string.link_to_category), style = XeType.Title, color = LocalXeScheme.current.text, modifier = Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.link_to_category_hint), style = XeType.Caption, color = LocalXeScheme.current.textSecondary)
+        categories.forEach { (c, title) -> XeRow(title, icon = XeIcons.res(c.iconName), onClick = { onPick(c.id) }) }
+    }
+}
+
 /** Every icon style, labelled, in the order shown to the user. */
 val IconStyleChoices = listOf(
     IconStyle.GLASS_DARK to R.string.style_glass_dark,

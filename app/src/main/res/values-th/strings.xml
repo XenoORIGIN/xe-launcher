@@ -462,4 +462,8 @@
     <string name="sel_put_in_folder">ใส่ในโฟลเดอร์</string>
     <string name="sel_remove">เอาออกจากหน้าหลัก</string>
     <string name="sel_clear">ล้าง</string>
+    <string name="add_category_folder">เพิ่มไปหน้าหลักเป็นโฟลเดอร์</string>
+    <string name="link_to_category">ผูกกับหมวดหมู่</string>
+    <string name="link_to_category_hint">โฟลเดอร์จะแสดงแอปของหมวดนั้น และเปลี่ยนตามเมื่อหมวดเปลี่ยน</string>
+    <string name="unlink_category">เลิกผูกกับหมวดหมู่</string>
 </resources>

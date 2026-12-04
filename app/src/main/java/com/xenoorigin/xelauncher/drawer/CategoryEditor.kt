@@ -96,6 +96,8 @@ data class EditorActions(
     val manageApps: (Long) -> Unit = {},
     val setAccent: (Long, Long?) -> Unit = { _, _ -> },
     val setSort: (Long, com.xenoorigin.xelauncher.settings.CategorySort) -> Unit = { _, _ -> },
+    /** Puts a folder that follows this category on Home. */
+    val addToHome: (Long) -> Unit = {},
 )
 
 /** Full-screen glass page for adding, renaming, re-iconing, reordering and deleting categories. */
@@ -185,6 +187,7 @@ fun CategoryEditor(
             onDelete = { target?.let { actions.delete(it.id) }; editing = null },
             extra = if (target == null) null else ({
                 GlassPillButton(stringResource(R.string.choose_apps), { actions.manageApps(target.id); editing = null }, Modifier.fillMaxWidth().padding(top = 6.dp), icon = R.drawable.ti_apps)
+                GlassPillButton(stringResource(R.string.add_category_folder), { actions.addToHome(target.id); editing = null }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = R.drawable.ti_folder_plus)
                 GlassPillButton(stringResource(R.string.reset_auto_this), { actions.resetAutomatic(target.id); editing = null }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = R.drawable.ti_wand)
             }),
         )
