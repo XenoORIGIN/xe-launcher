@@ -14,7 +14,7 @@
     f2t: "Apps sorted for you", f2: "Swipe up to see every app, sorted into categories automatically. Rename, reorder or hide categories. Search finds apps even with typos or the wrong keyboard language.",
     f3t: "Widgets", f3: "Clock, calendar, search, battery, notes and Termi, a pixel pet. Resize from 1×1 to 4×4, and use other apps' widgets too.",
     f4t: "Icons and themes", f4: "Glass, black-and-white or original icons in 5 shapes, plus 3 ready-made themes that change the wallpaper, icons and colour in one tap.",
-    f5t: "Wallpapers", f5: "Three seas like the ones on this page: dusk with a tall ship, a night sea in ASCII, and a storm. The waves and the ship can move. Use it on Home, the lock screen or both.",
+    f5t: "Wallpapers", f5: "Three seas: dusk with a tall ship, a night sea in ASCII, and a storm. The waves and the ship can move. Use it on Home, the lock screen or both.",
     f6t: "Easy updates", f6: "Xenion tells you when a new version is out. Install it over the old one and keep your settings. Report a problem by email right from the app.",
     installTitle: "How to install",
     s1: "Tap Download APK and open the file",
@@ -27,7 +27,7 @@
     q3: "Does it use a lot of battery?", a3: "Glass takes some power. To save battery, set Glass quality to Saver under Appearance and turn off tilt light.",
     q4: "How do I update?", a4: "When a new version is out, Xenion shows a notification. Tap it to download, then install over the old one. Or go to Settings › About › Check for updates.",
     meaning: "comes from the Greek ξένιον, a gift given to a guest.",
-    allVersions: "All versions", bug: "Report a problem", credit: "Trirong and Anuphan typefaces (OFL). The 3D phone and the sea are drawn in code.",
+    allVersions: "All versions", bug: "Report a problem", credit: "Earth and Moon imagery: NASA. Trirong and Anuphan typefaces (OFL). The 3D phone is drawn in code.",
   };
   const TH = { version: "เวอร์ชันล่าสุด %s" };
 
@@ -72,15 +72,11 @@
     items.forEach(el => io.observe(el));
   }
 
-  // ── Header reads what it floats over: ink over the painted sky and the paper band, light over the night ─
-  const top = document.querySelector(".top"), bar = top.querySelector(".bar");
-  const band = document.querySelector(".install"), hero = document.querySelector(".hero");
+  // ── Header: clear at the top, a dark glass bar once you scroll ────────────────────────────────
+  const top = document.querySelector(".top");
   const menu = document.getElementById("menu"), menuBtn = document.getElementById("menu-btn");
   let menuOpen = false;
   function onScroll() {
-    const b = bar.getBoundingClientRect(), r = band.getBoundingClientRect(), h = hero.getBoundingClientRect(), mid = b.top + b.height / 2;
-    const paper = mid > r.top && mid < r.bottom, sky = mid < h.top + h.height * 0.4;
-    top.classList.toggle("dark", !paper && !sky);
     top.classList.toggle("scrolled", scrollY > 8);
   }
   addEventListener("scroll", onScroll, { passive: true });

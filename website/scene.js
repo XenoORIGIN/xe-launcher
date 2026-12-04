@@ -1,6 +1,7 @@
-// The 3D phone. A titanium phone with a glass face, drawn in three.js and floating over the painted sea. Each section of
-// the page names a pose (data-pose); the phone glides between poses as you scroll, leans toward the pointer (or the tilt
-// of an Android phone), and its screen sweeps to the screen the chapter talks about.
+// Space, drawn in three.js: the Earth (NASA Blue Marble, Black Marble city lights and a day of real clouds), the Moon
+// (NASA LRO), a field of stars, and a titanium phone floating in front of them. Each section of the page names a pose
+// (data-pose); the phone, the Earth and the Moon glide between poses as you scroll, the phone leans toward the pointer
+// (or the tilt of an Android phone), and its screen sweeps to the screen the chapter talks about.
 import * as THREE from "./vendor/three.module.min.js";
 
 const root = document.documentElement;
@@ -52,7 +53,7 @@ const STR = {
   th: { search: "ค้นหาแอปและเว็บ", findApps: "ค้นหาแอป", social: "โซเชียล", tools: "เครื่องมือ", media: "รูปและเพลง", work: "งาน", battery: "แบตเตอรี่", note: "โน้ต", noteText: "รดน้ำต้นไม้ก่อนออกจากบ้าน", update: "มีเวอร์ชันใหม่ แตะเพื่ออัปเดต", shapes: "ไอคอน 5 ทรง · ธีม 3 แบบ", styles: ["กระจก", "ขาวดำ", "ต้นฉบับ"], swipe: "ปัดขึ้นเพื่อปลดล็อก", downloading: "กำลังดาวน์โหลด", playing: "กำลังเล่น" },
   en: { search: "Search apps and the web", findApps: "Search apps", social: "Social", tools: "Tools", media: "Photos & music", work: "Work", battery: "Battery", note: "Note", noteText: "Water the plants before you leave", update: "A new version is ready. Tap to update.", shapes: "5 icon shapes · 3 themes", styles: ["Glass", "Mono", "Original"], swipe: "Swipe up to unlock", downloading: "Downloading", playing: "Now playing" },
 };
-const TINTS = ["rgba(255,190,150,.22)", "rgba(170,200,255,.22)", "rgba(210,180,255,.22)", "rgba(160,230,210,.2)", "rgba(255,225,160,.22)", "rgba(255,170,190,.2)"];
+const TINTS = ["rgba(150,190,255,.22)", "rgba(190,170,255,.2)", "rgba(140,220,235,.2)", "rgba(255,205,180,.16)", "rgba(170,200,255,.2)", "rgba(215,185,255,.18)"];
 const ORIGINAL = [["#FF9A6B", "#E8566E"], ["#6FB6FF", "#4C63E6"], ["#B58BFF", "#7A4FE0"], ["#62D6B4", "#2E9C8F"], ["#FFD36E", "#F0A23B"], ["#FF8FB1", "#D9507F"]];
 const PET = ["..#.....#..", "..##...##..", "..#######..", ".#########.", ".##.###.##.", ".#########.", ".####.####.", "..#######..", "..#.#.#.#.."];
 
@@ -70,6 +71,33 @@ function rr(g, x, y, w, h, r) {
 }
 
 function makeCanvas() { const c = document.createElement("canvas"); c.width = CW; c.height = CH; return c; }
+
+// Earth from orbit, painted for the phone's Home screen: deep sky, stars, the planet's limb with its blue atmosphere.
+function paintSpace() {
+  const c = makeCanvas(), g = c.getContext("2d");
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  let gr = g.createLinearGradient(0, 0, 0, CH);
+  gr.addColorStop(0, "#03040A"); gr.addColorStop(0.55, "#070B1C"); gr.addColorStop(1, "#0C1630");
+  g.fillStyle = gr; g.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * CW, y = rnd() * CH * 0.7, r = rnd() * 1.4 + 0.3;
+    g.fillStyle = `rgba(235,240,255,${(0.2 + rnd() * 0.7).toFixed(3)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  const cx = CW * 0.62, cy = CH * 1.04, R = CW * 0.98;
+  g.save(); g.filter = "blur(22px)"; g.strokeStyle = "rgba(110,165,255,.55)"; g.lineWidth = 26; g.beginPath(); g.arc(cx, cy, R + 6, 0, 7); g.stroke(); g.restore();
+  gr = g.createRadialGradient(cx - R * 0.45, cy - R * 0.75, 0, cx, cy, R);
+  gr.addColorStop(0, "#5B8FD0"); gr.addColorStop(0.3, "#24508A"); gr.addColorStop(0.62, "#0C1E3E"); gr.addColorStop(1, "#04070F");
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.filter = "blur(10px)";
+  for (let i = 0; i < 26; i++) {
+    const a = -Math.PI / 2 - 0.9 + rnd() * 1.4, rr0 = R * (0.75 + rnd() * 0.24);
+    g.fillStyle = `rgba(255,255,255,${(0.08 + rnd() * 0.22).toFixed(3)})`;
+    g.beginPath(); g.ellipse(cx + Math.cos(a) * rr0, cy + Math.sin(a) * rr0, 30 + rnd() * 80, 6 + rnd() * 14, a + Math.PI / 2, 0, 7); g.fill();
+  }
+  g.restore();
+  g.strokeStyle = "rgba(190,220,255,.75)"; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, R, Math.PI * 1.08, Math.PI * 1.62); g.stroke();
+  return c;
+}
 
 // Dusk at sea, the same scene as Xenion's first wallpaper: twilight sky, a low sun, a schooner, rows of swell.
 function paintWall() {
@@ -120,7 +148,7 @@ function ship(g, x, y, s) {
   g.restore();
 }
 
-let WALL, WALL_SOFT, APP_ICON;
+let WALL, WALL_SOFT, SEA, APP_ICON;
 // Liquid Glass in 2D: the wallpaper under the panel, magnified a little like a lens, lit from above, with a bright rim.
 function glass(g, x, y, w, h, r, o = {}) {
   const src = o.src || WALL, k = o.zoom || 1.07, cx = x + w / 2, cy = y + h / 2;
@@ -202,7 +230,7 @@ const SCREENS = {
     glass(g, 48, 120, 300, 300, 56);
     g.lineCap = "round"; g.lineWidth = 16;
     g.strokeStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.arc(198, 250, 82, 0, 7); g.stroke();
-    const arc = g.createLinearGradient(110, 160, 290, 340); arc.addColorStop(0, "#F2DDA6"); arc.addColorStop(1, "#D8B46A");
+    const arc = g.createLinearGradient(110, 160, 290, 340); arc.addColorStop(0, "#D6E4FF"); arc.addColorStop(1, "#8DB7FF");
     g.strokeStyle = arc; g.beginPath(); g.arc(198, 250, 82, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.82); g.stroke();
     label(g, "82%", 198, 252, 46, "center", 1, 600); label(g, L.battery, 198, 380, 25, "center", 0.85);
     glass(g, 372, 120, 300, 300, 56);
@@ -217,14 +245,14 @@ const SCREENS = {
     const hand = (a, len, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len); g.stroke(); };
     hand(((now.getHours() % 12) + now.getMinutes() / 60) / 12 * Math.PI * 2, 62, 9, "#fff");
     hand(now.getMinutes() / 60 * Math.PI * 2, 96, 6, "#fff");
-    hand(now.getSeconds() / 60 * Math.PI * 2, 104, 3, "#E9C987");
-    g.fillStyle = "#E9C987"; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill();
+    hand(now.getSeconds() / 60 * Math.PI * 2, 104, 3, "#A9C8FF");
+    g.fillStyle = "#A9C8FF"; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill();
     // music
     glass(g, 372, 680, 300, 300, 56);
-    const cov = g.createLinearGradient(404, 712, 484, 792); cov.addColorStop(0, "#F2C9A0"); cov.addColorStop(1, "#4F4870");
+    const cov = g.createLinearGradient(404, 712, 484, 792); cov.addColorStop(0, "#8DB7FF"); cov.addColorStop(1, "#1B2448");
     g.fillStyle = cov; rr(g, 404, 712, 84, 84, 18); g.fill();
     label(g, L.playing, 506, 740, 22, "left", 0.7); label(g, "Xenion", 506, 774, 27, "left", 1, 600);
-    for (let i = 0; i < 18; i++) { const h = 10 + Math.abs(Math.sin(i * 1.7) * 34); g.fillStyle = i < 8 ? "#F2DDA6" : "rgba(255,255,255,.4)"; rr(g, 404 + i * 14.5, 864 - h / 2, 8, h, 4); g.fill(); }
+    for (let i = 0; i < 18; i++) { const h = 10 + Math.abs(Math.sin(i * 1.7) * 34); g.fillStyle = i < 8 ? "#D6E4FF" : "rgba(255,255,255,.4)"; rr(g, 404 + i * 14.5, 864 - h / 2, 8, h, 4); g.fill(); }
     glyph(g, 444, 936, 34, "prev", "#fff", 2); glyph(g, 522, 936, 40, "play", "#fff"); glyph(g, 600, 936, 34, "next", "#fff", 2);
     // week
     glass(g, 48, 1010, 624, 200, 48);
@@ -232,8 +260,8 @@ const SCREENS = {
     for (let i = 0; i < 7; i++) {
       const d = new Date(d0); d.setDate(d0.getDate() + i); const x = 104 + i * 85.3, today = d.toDateString() === new Date().toDateString();
       label(g, d.toLocaleDateString(locale(), { weekday: "narrow" }), x, 1066, 22, "center", 0.65);
-      if (today) { g.fillStyle = "#E9C987"; g.beginPath(); g.arc(x, 1140, 32, 0, 7); g.fill(); }
-      g.save(); g.font = F(600, 28); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = today ? "#17130B" : "#fff"; g.fillText(String(d.getDate()), x, 1141); g.restore();
+      if (today) { g.fillStyle = "#A9C8FF"; g.beginPath(); g.arc(x, 1140, 32, 0, 7); g.fill(); }
+      g.save(); g.font = F(600, 28); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = today ? "#0A0C12" : "#fff"; g.fillText(String(d.getDate()), x, 1141); g.restore();
     }
     dots(g, 1270); dock(g, ["phone", "msg", "globe", "camera"]); homeBar(g);
   },
@@ -249,7 +277,7 @@ const SCREENS = {
     homeBar(g);
   },
   wall(g, L) {
-    g.drawImage(WALL, 0, 0); status(g);
+    g.drawImage(SEA, 0, 0); status(g);
     label(g, dateStr(), CW / 2, 228, 30, "center", 0.9);
     g.save(); g.font = F(600, 190, "Trirong"); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "rgba(255,255,255,.95)"; g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 30; g.fillText(timeStr(), CW / 2, 430); g.restore();
     label(g, L.swipe, CW / 2, CH - 110, 25, "center", 0.7);
@@ -263,7 +291,7 @@ const SCREENS = {
     label(g, "Xenion", 176, 162, 30, "left", 1, 600);
     label(g, L.update, 176, 204, 24, "left", 0.9);
     g.fillStyle = "rgba(255,255,255,.2)"; rr(g, 176, 248, 468, 10, 5); g.fill();
-    const pg = g.createLinearGradient(176, 0, 476, 0); pg.addColorStop(0, "#F2DDA6"); pg.addColorStop(1, "#D8B46A");
+    const pg = g.createLinearGradient(176, 0, 476, 0); pg.addColorStop(0, "#D6E4FF"); pg.addColorStop(1, "#8DB7FF");
     g.fillStyle = pg; rr(g, 176, 248, 468 * 0.64, 10, 5); g.fill();
     label(g, L.downloading + " · 64%", 176, 286, 21, "left", 0.7);
   },
@@ -304,34 +332,41 @@ function studio(renderer) {
     m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m);
   };
   panel(9, 3, 0xffffff, 2.6, [0, 8, 3]);
-  panel(2.2, 12, 0xf2e6d8, 3.0, [9, 0, 2]);
+  panel(2.2, 12, 0xe8eefc, 3.0, [9, 0, 2]);
   panel(2.2, 12, 0x9fb2ff, 2.4, [-9, 1, 1]);
-  panel(12, 2, 0xece6dc, 1.2, [0, -7, 4]);
-  panel(7, 7, 0xc6b5ff, 1.0, [0, 0, -10]);
+  panel(12, 2, 0x9fc0ff, 0.9, [0, -7, 4]);
+  panel(7, 7, 0x5f8fe0, 1.0, [0, 0, -10]);
   panel(3, 3, 0xffffff, 4, [5, 4, 8]);
   const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.03).texture;
   pm.dispose(); return tex;
 }
 
-// Poses, desktop first. In the hero the phone sits to the right of the ship; on a phone it waits below the fold.
+// Poses, desktop first. x…s place the phone; e* place the Earth (centre and radius), m* the Moon.
+// In the hero the phone floats in front of a large Earth; through the chapters the Earth sits behind the phone's side;
+// before the install steps it sinks to a glowing horizon at the bottom of the screen.
+const E = (ex, ey, ez, es, mx, my, mz, ms) => ({ ex, ey, ez, es, mx, my, mz, ms });
 const POSES = {
-  hero: { x: 1.75, y: 0.1, z: -0.3, rx: 0.06, ry: -0.5, rz: 0.06, s: 0.92, screen: "home" },
-  c1: { x: 1.3, y: 0, z: 0, rx: 0.04, ry: -0.55, rz: 0.04, s: 1.02, screen: "home" },
-  c2: { x: -1.3, y: 0, z: 0, rx: 0.06, ry: 0.55, rz: -0.04, s: 1.02, screen: "drawer" },
-  c3: { x: 1.3, y: 0, z: 0, rx: -0.1, ry: -0.32, rz: 0.03, s: 1.02, screen: "widgets" },
-  c4: { x: -1.3, y: 0, z: 0, rx: 0.05, ry: 0.42, rz: -0.05, s: 1.02, screen: "icons" },
-  c5: { x: 1.25, y: 0, z: 0, rx: 0.08, ry: -0.7, rz: 0.05, s: 1.02, screen: "wall" },
-  c6: { x: -1.25, y: 0, z: 0, rx: 0.04, ry: 0.32, rz: -0.03, s: 1.02, screen: "update" },
-  away: { x: -0.4, y: 4.2, z: -1.2, rx: -0.5, ry: 1.2, rz: 0.2, s: 0.8, screen: "update" },
+  hero: { x: 1.6, y: 0.05, z: -0.2, rx: 0.06, ry: -0.5, rz: 0.06, s: 0.92, screen: "home", ...E(4.4, -2.5, -8, 3.6, -1.2, 2.9, -15, 0.62) },
+  c1: { x: 1.3, y: 0, z: 0, rx: 0.04, ry: -0.55, rz: 0.04, s: 1.02, screen: "home", ...E(3.4, -1.4, -10, 2.7, 6.6, 4.0, -16, 0.5) },
+  c2: { x: -1.3, y: 0, z: 0, rx: 0.06, ry: 0.55, rz: -0.04, s: 1.02, screen: "drawer", ...E(-3.4, -1.2, -10, 2.7, -6.6, 4.0, -16, 0.5) },
+  c3: { x: 1.3, y: 0, z: 0, rx: -0.1, ry: -0.32, rz: 0.03, s: 1.02, screen: "widgets", ...E(3.6, 1.0, -11, 2.6, 7.0, -3.8, -16, 0.5) },
+  c4: { x: -1.3, y: 0, z: 0, rx: 0.05, ry: 0.42, rz: -0.05, s: 1.02, screen: "icons", ...E(-3.6, 1.0, -11, 2.6, -7.0, -3.8, -16, 0.5) },
+  c5: { x: 1.25, y: 0, z: 0, rx: 0.08, ry: -0.7, rz: 0.05, s: 1.02, screen: "wall", ...E(3.4, -1.6, -10, 2.8, 6.6, 4.0, -16, 0.5) },
+  c6: { x: -1.25, y: 0, z: 0, rx: 0.04, ry: 0.32, rz: -0.03, s: 1.02, screen: "update", ...E(-3.4, -1.4, -10, 2.8, -6.6, 4.0, -16, 0.5) },
+  away: { x: -0.4, y: 4.4, z: -1.2, rx: -0.5, ry: 1.2, rz: 0.2, s: 0.8, screen: "update", ...E(0, -10.6, -8, 7.2, 7.4, 4.4, -16, 0.55) },
 };
-const KEYS = ["x", "y", "z", "rx", "ry", "rz", "s"];
+const KEYS = ["x", "y", "z", "rx", "ry", "rz", "s", "ex", "ey", "ez", "es", "mx", "my", "mz", "ms"];
 function adapt(name, p) {
   if (!narrowQ.matches) return p;
   const q = { ...p, x: 0 };
-  if (name === "hero") Object.assign(q, { y: -3.6, s: 0.62 });
-  else if (/^c\d/.test(name)) Object.assign(q, { y: 0.6, s: 0.62, ry: p.ry * 0.7 });
+  if (name === "hero") Object.assign(q, { y: -3.6, s: 0.62 }, E(1.5, 1.25, -8, 1.6, -1.1, 3.3, -15, 0.32));
+  else if (/^c\d/.test(name)) {
+    const side = Math.sign(p.x) || 1;
+    Object.assign(q, { y: 0.6, s: 0.62, ry: p.ry * 0.7 }, E(side * 1.7, 2.0, -11, 2.2, side * 1.2, 5.0, -16, 0.36));
+  } else if (name === "away") Object.assign(q, E(0, -9.6, -8, 6.6, 1.6, 4.4, -16, 0.42));
   return q;
 }
+const SUN = [-0.82, 0.38, 0.43];
 
 async function main() {
   const DPR = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
@@ -348,7 +383,8 @@ async function main() {
   const iconReady = new Promise(res => { const im = new Image(); im.onload = () => { APP_ICON = im; res(); }; im.onerror = res; im.src = "assets/icon.png"; });
   await Promise.race([Promise.all([fontsReady, iconReady]), new Promise(r => setTimeout(r, 2500))]);
 
-  WALL = paintWall();
+  WALL = paintSpace();
+  SEA = paintWall();
   WALL_SOFT = makeCanvas(); { const g = WALL_SOFT.getContext("2d"); g.filter = "blur(26px)"; g.drawImage(WALL, -40, -40, CW + 80, CH + 80); g.filter = "none"; }
 
   const scene = new THREE.Scene();
@@ -356,9 +392,9 @@ async function main() {
   camera.position.set(0, 0, 7.2);
   scene.environment = studio(renderer);
 
-  const key = new THREE.DirectionalLight(0xfff0da, 1.5); key.position.set(3, 4, 5); scene.add(key);
+  const key = new THREE.DirectionalLight(0xfff6ea, 1.7); key.position.set(-5, 2.6, 4.5); scene.add(key);
   const rimCool = new THREE.DirectionalLight(0x93a6ff, 2.2); rimCool.position.set(-4, 2, -3); scene.add(rimCool);
-  const rimWarm = new THREE.DirectionalLight(0xe8c9b0, 1.1); rimWarm.position.set(4, -1.5, -3); scene.add(rimWarm);
+  const rimWarm = new THREE.DirectionalLight(0x7fa8ff, 1.2); rimWarm.position.set(4, -1.5, -3); scene.add(rimWarm);
   const torch = new THREE.PointLight(0xfff1e0, 1.4, 9, 2); torch.position.set(0, 0, 3); scene.add(torch);
 
   // ── Phone ──
@@ -367,7 +403,7 @@ async function main() {
   const W = 1, H = 2.08, D = 0.13;
   const frame = new THREE.MeshPhysicalMaterial({ color: 0xa9a8ac, metalness: 1, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.18 });
   const blackGlass = new THREE.MeshPhysicalMaterial({ color: 0x050507, metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x3a3646, metalness: 0.2, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 1, sheenColor: new THREE.Color(0xb8b4cb), sheenRoughness: 0.5 });
+  const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x2c3040, metalness: 0.2, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 1, sheenColor: new THREE.Color(0x9fb4d8), sheenRoughness: 0.5 });
   const body = new THREE.Mesh(slab(W, H, 0.19, D - 0.07, 0.035, 10), [blackGlass, frame]);
   phone.add(body);
   // back plate (frosted, warm sheen) just behind the back face
@@ -389,7 +425,7 @@ async function main() {
         float w = 1.0 - smoothstep(f - 0.12, f, d);
         vec3 col = mix(ca, cb, w);
         float g = (1.0 - smoothstep(0.0, 0.09, abs(d - f + 0.04))) * step(0.001, p) * step(p, 0.999);
-        col += vec3(1.0, 0.86, 0.6) * g * 0.6;
+        col += vec3(0.7, 0.84, 1.0) * g * 0.6;
         gl_FragColor = vec4(col * bright, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -419,6 +455,122 @@ async function main() {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.9 }));
     logo.position.set(0, -0.15, -D / 2 - 0.0025); logo.rotation.y = Math.PI; phone.add(logo);
   }
+
+  // ── Space: stars, the Earth and the Moon, all lit by one sun ──
+  const sunDir = new THREE.Vector3(...SUN).normalize();
+  const loader = new THREE.TextureLoader();
+  const load = (url, srgb) => new Promise(res => loader.load(url, t => {
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    res(t);
+  }, undefined, () => res(null)));
+
+  // Stars: a shell of points, warm and cool, a few bright, each breathing slowly.
+  const NS = lite ? 1400 : 2600;
+  const sp = new Float32Array(NS * 3), ss = new Float32Array(NS), sd = new Float32Array(NS);
+  for (let i = 0; i < NS; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 8, q = Math.sqrt(1 - u * u);
+    sp[i * 3] = q * Math.cos(a) * r; sp[i * 3 + 1] = u * r; sp[i * 3 + 2] = q * Math.sin(a) * r;
+    ss[i] = 0.6 + Math.pow(Math.random(), 6) * 3.2; sd[i] = Math.random();
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  starGeo.setAttribute("aSize", new THREE.BufferAttribute(ss, 1));
+  starGeo.setAttribute("aSeed", new THREE.BufferAttribute(sd, 1));
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPix: { value: DPR } },
+    vertexShader: `
+      uniform float uTime, uPix; attribute float aSize, aSeed; varying float vA; varying vec3 vC;
+      void main(){
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPix * 1.6;
+        vA = (0.35 + 0.65 * aSeed) * (0.75 + 0.25 * sin(uTime * (0.4 + aSeed * 1.3) + aSeed * 50.0));
+        vC = mix(vec3(1.0, 0.86, 0.72), vec3(0.78, 0.86, 1.0), smoothstep(0.25, 0.6, fract(aSeed * 7.13)));
+      }`,
+    fragmentShader: `
+      varying float vA; varying vec3 vC;
+      void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vC, smoothstep(0.5, 0.0, d) * vA); }`,
+    transparent: true, depthWrite: false,
+  });
+  const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+
+  // The Earth: day side from Blue Marble, city lights on the night side, a day of clouds drifting over both,
+  // sun glint on the oceans and a blue rim of atmosphere.
+  const earthG = new THREE.Group(), tilt = new THREE.Group(); scene.add(earthG); earthG.add(tilt);
+  tilt.rotation.z = 0.41;
+  const seg = lite ? 64 : 112;
+  const earthMat = new THREE.ShaderMaterial({
+    uniforms: { dayMap: { value: null }, dataMap: { value: null }, sunDir: { value: sunDir }, cloudShift: { value: 0 }, fade: { value: 0 } },
+    vertexShader: `
+      varying vec3 vN, vW; varying vec2 vUv;
+      void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `
+      uniform sampler2D dayMap, dataMap; uniform vec3 sunDir; uniform float cloudShift, fade;
+      varying vec3 vN, vW; varying vec2 vUv;
+      void main(){
+        vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+        float d = dot(n, sunDir);
+        vec3 day = texture2D(dayMap, vUv).rgb;
+        float li = texture2D(dataMap, vUv).r;
+        float cl = texture2D(dataMap, vec2(vUv.x + cloudShift, vUv.y)).g;
+        float ocean = 1.0 - smoothstep(0.004, 0.03, max(day.r, day.g));
+        vec3 surf = mix(day * 1.35 + vec3(0.0, 0.012, 0.035) * ocean, vec3(0.95), cl * 0.9);
+        float lit = max(d, 0.0);
+        vec3 col = surf * (lit * 1.25 + 0.012);
+        float spec = pow(max(dot(reflect(-sunDir, n), v), 0.0), 22.0) * ocean * (1.0 - cl);
+        col += vec3(0.85, 0.82, 0.75) * spec * 0.22;
+        col += li * vec3(1.0, 0.68, 0.36) * 1.8 * (1.0 - smoothstep(-0.18, 0.08, d)) * (1.0 - cl * 0.85);
+        float f = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+        col = mix(col, vec3(0.32, 0.56, 1.0) * (0.15 + lit), f * 0.55 * smoothstep(-0.3, 0.4, d));
+        gl_FragColor = vec4(col * fade, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1, seg, seg / 2), earthMat);
+  earth.rotation.y = Math.PI - 0.5; tilt.add(earth);
+  const atmoMat = new THREE.ShaderMaterial({
+    uniforms: { sunDir: { value: sunDir }, fade: { value: 0 } },
+    vertexShader: `
+      varying vec3 vN, vW;
+      void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `
+      uniform vec3 sunDir; uniform float fade; varying vec3 vN, vW;
+      void main(){
+        vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+        float g = smoothstep(0.0, 0.36, -dot(n, v)); g = g * g * g;
+        float s = smoothstep(-0.35, 0.5, dot(n, sunDir));
+        gl_FragColor = vec4(vec3(0.36, 0.62, 1.0) * g * (0.15 + 1.25 * s) * fade, 1.0);
+      }`,
+    side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  earthG.add(new THREE.Mesh(new THREE.SphereGeometry(1.07, seg, seg / 2), atmoMat));
+
+  // The Moon, from NASA's Lunar Reconnaissance Orbiter, near side toward us.
+  const moonMat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: null }, sunDir: { value: sunDir }, fade: { value: 0 } },
+    vertexShader: `
+      varying vec3 vN; varying vec2 vUv;
+      void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D map; uniform vec3 sunDir; uniform float fade; varying vec3 vN; varying vec2 vUv;
+      void main(){
+        float d = dot(normalize(vN), sunDir);
+        vec3 c = texture2D(map, vUv).rgb * (smoothstep(-0.05, 0.6, d) * 1.35 + 0.006);
+        gl_FragColor = vec4(c * fade, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), moonMat);
+  moon.rotation.y = -Math.PI / 2; scene.add(moon);
+
+  let spaceFade = 0, spaceT = -1;
+  Promise.all([load("assets/space/earth-day.jpg", true), load("assets/space/earth-data.jpg", false), load("assets/space/moon.jpg", true)]).then(([day, data, mo]) => {
+    if (!day || !data) return;
+    data.wrapS = THREE.RepeatWrapping;
+    earthMat.uniforms.dayMap.value = day; earthMat.uniforms.dataMap.value = data;
+    if (mo) moonMat.uniforms.map.value = mo;
+    spaceT = performance.now(); needs = true;
+  });
 
   // ── Screen switching: paint the next screen into the spare canvas, then sweep a line of light across ──
   let current = "", pending = null, sweep = -1;
@@ -529,6 +681,18 @@ async function main() {
 
     torch.position.set(mouse.x * 3.2, -mouse.y * 2.2, 2.6);
     camera.position.x = mouse.x * 0.12; camera.position.y = -mouse.y * 0.08; camera.lookAt(0, 0, 0);
+
+    // space: the Earth turns and its clouds drift a little faster; the Moon hangs where the chapter puts it
+    if (spaceT >= 0 && spaceFade < 1) spaceFade = still ? 1 : Math.min(1, (now - spaceT) / 1600);
+    const sf = spaceFade * spaceFade * (3 - 2 * spaceFade);
+    earthMat.uniforms.fade.value = sf; atmoMat.uniforms.fade.value = sf; moonMat.uniforms.fade.value = sf;
+    earthG.position.set(cur.ex - mouse.x * 0.25, cur.ey + mouse.y * 0.15, cur.ez);
+    earthG.scale.setScalar(cur.es);
+    if (!still) { earth.rotation.y = Math.PI - 0.5 + time * 0.012; earthMat.uniforms.cloudShift.value = -time * 0.0012; }
+    moon.position.set(cur.mx - mouse.x * 0.35 + (still ? 0 : Math.sin(time * 0.07) * 0.15), cur.my + mouse.y * 0.2, cur.mz);
+    moon.scale.setScalar(cur.ms);
+    stars.rotation.y = -mouse.x * 0.02 + scrollY * 0.00003; stars.rotation.x = mouse.y * 0.015 + scrollY * 0.00002;
+    starMat.uniforms.uTime.value = still ? 0 : time;
 
     if (sweep >= 0) {
       sweep = Math.min(1, sweep + dt / 0.9);

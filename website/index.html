@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xenion — หน้าโฮม Liquid Glass สำหรับ Android</title>
 <meta name="description" content="Xenion เปลี่ยนหน้าโฮม Android ให้เรียบ เป็นระเบียบ และใสแบบ Liquid Glass ฟรี ไม่มีโฆษณา ดาวน์โหลดไฟล์ APK">
-<meta name="theme-color" content="#B8B4CB">
+<meta name="theme-color" content="#04050A">
 <link rel="icon" href="assets/favicon.png">
 <meta property="og:title" content="Xenion">
 <meta property="og:description" content="A clear Liquid Glass Home screen for Android">
 <meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/icon.png">
 <link rel="preload" href="assets/fonts/trirong-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="preload" href="assets/space/earth-day.jpg" as="image" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add("js")</script>
 </head>
@@ -45,7 +46,6 @@
 </div>
 
 <section class="hero" id="top" data-pose="hero">
-  <div class="sea" id="sea" aria-hidden="true"></div>
   <div class="hero-copy">
     <h1 class="rv">Xenion</h1>
     <p class="name rv" style="--d:80ms" data-i18n="name">ξένιον ของขวัญที่มอบให้แขกผู้เดินทางมาถึง</p>
@@ -62,8 +62,6 @@
 </section>
 
 <main>
-  <canvas class="stars" aria-hidden="true"></canvas>
-
   <section class="features" id="features">
     <h2 class="rv" data-i18n="featuresTitle">ทุกอย่างที่หน้าโฮมควรมี</h2>
     <article class="chapter" data-pose="c1" data-side="left">
@@ -98,7 +96,7 @@
       <div class="ch">
         <span class="num">05</span>
         <h3 data-i18n="f5t">วอลเปเปอร์</h3>
-        <p data-i18n="f5">ทะเลสามภาพแบบเดียวกับเว็บนี้ ทะเลพลบค่ำกับเรือใบ ทะเลกลางคืนแบบ ASCII และทะเลพายุฝน คลื่นและเรือขยับได้ ตั้งเป็นหน้าโฮมหรือหน้าล็อกก็ได้</p>
+        <p data-i18n="f5">ทะเลสามภาพ ทะเลพลบค่ำกับเรือใบ ทะเลกลางคืนแบบ ASCII และทะเลพายุฝน คลื่นและเรือขยับได้ ตั้งเป็นหน้าโฮมหรือหน้าล็อกก็ได้</p>
       </div>
     </article>
     <article class="chapter" data-pose="c6" data-side="right">
@@ -111,31 +109,21 @@
   </section>
 
   <section class="install" id="install" data-pose="away">
-    <pre class="rose" aria-hidden="true">
-            N
-            |
-      .     |     .
-        \   |   /
-          \ | /
-W --------- + --------- E
-          / | \
-        /   |   \
-      '     |     '
-            |
-            S</pre>
-    <div class="install-head rv">
-      <h2 data-i18n="installTitle">วิธีติดตั้ง</h2>
-      <a class="dl ink" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
-        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
-        <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="req">Android 10 ขึ้นไป</small></span>
-      </a>
+    <div class="install-in">
+      <div class="install-head rv">
+        <h2 data-i18n="installTitle">วิธีติดตั้ง</h2>
+        <a class="dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/latest/download/xe-launcher.apk">
+          <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v10m-4.5-4.5L12 15l4.5-4.5M6 19h12"/></svg></span>
+          <span class="dl-text"><b data-i18n="download">ดาวน์โหลด APK</b><small data-i18n="req">Android 10 ขึ้นไป</small></span>
+        </a>
+      </div>
+      <ol class="steps rv" style="--d:100ms">
+        <li data-i18n="s1">กดดาวน์โหลด APK แล้วเปิดไฟล์</li>
+        <li data-i18n="s2">อนุญาตให้เบราว์เซอร์ “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง</li>
+        <li data-i18n="s3">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือก Xenion</li>
+      </ol>
+      <p class="note rv" style="--d:160ms" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
     </div>
-    <ol class="steps rv" style="--d:100ms">
-      <li data-i18n="s1">กดดาวน์โหลด APK แล้วเปิดไฟล์</li>
-      <li data-i18n="s2">อนุญาตให้เบราว์เซอร์ “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดติดตั้ง</li>
-      <li data-i18n="s3">ไปที่ ตั้งค่า › แอป › เลือกแอปเริ่มต้น › แอปหน้าหลัก แล้วเลือก Xenion</li>
-    </ol>
-    <p class="note rv" style="--d:160ms" data-i18n="installNote">ทดสอบบน Samsung Galaxy A16 5G แล้ว มือถือ Android 10 ขึ้นไปยี่ห้ออื่นที่เปลี่ยนแอปหน้าหลักได้ก็น่าจะใช้ได้เช่นกัน</p>
   </section>
 
   <section class="faq" id="faq" data-pose="away">
@@ -150,7 +138,6 @@ W --------- + --------- E
 </main>
 
 <footer class="foot">
-  <div class="foot-sea" aria-hidden="true"><span></span></div>
   <div class="foot-in">
     <p class="meaning"><b>Xenion</b> <span data-i18n="meaning">มาจากภาษากรีก ξένιον แปลว่าของขวัญที่มอบให้แขก</span></p>
     <p class="links">
@@ -158,12 +145,11 @@ W --------- + --------- E
       <a href="https://github.com/XenoORIGIN/xe-launcher/releases" data-i18n="allVersions">ทุกเวอร์ชัน</a>
       <a href="mailto:xenodevg@gmail.com?subject=Xenion%20bug%20report" data-i18n="bug">แจ้งปัญหา</a>
     </p>
-    <p class="credit" data-i18n="credit">ฟอนต์ Trirong และ Anuphan (OFL) โทรศัพท์ 3D และภาพทะเลวาดด้วยโค้ด</p>
+    <p class="credit" data-i18n="credit">ภาพโลกและดวงจันทร์จาก NASA ฟอนต์ Trirong และ Anuphan (OFL) โทรศัพท์ 3D วาดด้วยโค้ด</p>
   </div>
 </footer>
 
 <script src="vendor/lenis.min.js"></script>
-<script src="sea.js"></script>
 <script src="app.js"></script>
 <script type="module" src="scene.js"></script>
 </body>
