@@ -40,4 +40,27 @@ class MigrationTest {
         assertThat(item.widgetId).isEqualTo(0)
         room.close()
     }
+
+    @Test fun migration2to3_keepsFoldersAndAddsNullCategory() = runBlocking<Unit> {
+        val name = "mig2-${System.nanoTime()}.db"
+        val file = ctx.getDatabasePath(name).apply { parentFile?.mkdirs() }
+        val schema = JSONObject(File("schemas/com.xenoorigin.xelauncher.data.XeDatabase/2.json").readText()).getJSONObject("database")
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            val entities = schema.getJSONArray("entities")
+            for (i in 0 until entities.length()) {
+                val e = entities.getJSONObject(i)
+                db.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", e.getString("tableName")))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+            db.execSQL("INSERT INTO folders (id, name) VALUES (7, 'Games')")
+            db.version = 2
+        }
+        val room = Room.databaseBuilder(ctx, XeDatabase::class.java, name).addMigrations(*XeDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        val folder = room.home().folders().single()
+        assertThat(folder.id).isEqualTo(7)
+        assertThat(folder.name).isEqualTo("Games")
+        assertThat(folder.categoryId).isNull()
+        room.close()
+    }
 }

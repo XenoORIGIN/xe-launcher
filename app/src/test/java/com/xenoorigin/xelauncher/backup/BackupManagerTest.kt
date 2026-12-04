@@ -56,6 +56,23 @@ class BackupManagerTest {
         assertThat(restoredWallpaper).isEqualTo(byteArrayOf(1, 2, 3))
     }
 
+    // A backup made by 2.3.x (database v2) has folder rows without categoryId: it imports, folders unlinked.
+    @Test fun backupFromV2_importsWithUnlinkedFolders() = runBlocking<Unit> {
+        val settings = store("bk_v2-${System.nanoTime()}")
+        val dbJson = """{"version":1,"categories":[],"overrides":[],"home":[],"folders":[{"id":3,"name":"Old folder"}],"launches":[]}"""
+        val out = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { z ->
+            z.putNextEntry(java.util.zip.ZipEntry("settings.json")); z.write(settings.exportJson().toByteArray()); z.closeEntry()
+            z.putNextEntry(java.util.zip.ZipEntry("db.json")); z.write(dbJson.toByteArray()); z.closeEntry()
+        }
+        val dst = db()
+        val r = BackupManager(dst, settings, { null }, {}).import(ByteArrayInputStream(out.toByteArray()))
+        assertThat(r.isSuccess).isTrue()
+        val f = dst.home().folders().single()
+        assertThat(f.name).isEqualTo("Old folder")
+        assertThat(f.categoryId).isNull()
+    }
+
     @Test fun corruptFile_fails_andChangesNothing() = runBlocking<Unit> {
         val dstDb = db(); val dstSettings = store("bk_corrupt")
         dstDb.categories().insert(CategoryEntity(builtIn = "OTHER", iconName = "category", position = 0))

@@ -51,4 +51,9 @@ data class HomeItemEntity(
 
 @Serializable
 @Entity(tableName = "folders")
-data class FolderEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String)
+data class FolderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** When set, this is a smart folder: its apps are the ones of that drawer category (null = a normal folder). */
+    val categoryId: Long? = null,
+)

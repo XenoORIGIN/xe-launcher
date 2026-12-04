@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [CategoryEntity::class, AppCategoryOverride::class, LaunchStat::class, HomeItemEntity::class, FolderEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class XeDatabase : RoomDatabase() {
@@ -26,7 +26,13 @@ abstract class XeDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE home_items ADD COLUMN widgetKind TEXT")
             }
         }
-        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+        /** v2 -> v3: a folder can be linked to a drawer category (smart folder). */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE folders ADD COLUMN categoryId INTEGER")
+            }
+        }
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun open(context: Context): XeDatabase =
             Room.databaseBuilder(context, XeDatabase::class.java, "xe.db").addMigrations(*MIGRATIONS).build()
