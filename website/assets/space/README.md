@@ -9,3 +9,4 @@ All from NASA. NASA imagery is not copyrighted; the site credits NASA in its foo
   `VIIRS_SNPP_CorrectedReflectance_TrueColor`, 2025-03-20).
 - `moon.jpg`: CGI Moon Kit, LRO colour map (NASA Scientific Visualization Studio, https://svs.gsfc.nasa.gov/4720),
   resized to 1024×512.
+- `wallpaper.jpg`: the 3D phone's wallpaper, drawn by `tools/render_space_icon.py` from the textures above.
