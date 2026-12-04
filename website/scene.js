@@ -99,56 +99,7 @@ function paintSpace() {
   return c;
 }
 
-// Dusk at sea, the same scene as Xenion's first wallpaper: twilight sky, a low sun, a schooner, rows of swell.
-function paintWall() {
-  const c = makeCanvas(), g = c.getContext("2d"), hz = CH * 0.66;
-  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  let gr = g.createLinearGradient(0, 0, 0, hz);
-  gr.addColorStop(0, "#17152A"); gr.addColorStop(0.42, "#4F4870"); gr.addColorStop(0.78, "#B88F9F"); gr.addColorStop(1, "#F2C9A0");
-  g.fillStyle = gr; g.fillRect(0, 0, CW, hz + 2);
-  for (let i = 0; i < 170; i++) {
-    const x = rnd() * CW, y = rnd() * hz * 0.5, r = rnd() * 1.5 + 0.3;
-    g.fillStyle = `rgba(255,250,235,${((0.25 + rnd() * 0.6) * (1 - y / (hz * 0.5))).toFixed(3)})`;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  }
-  const sx = CW * 0.68, sy = hz - 8;
-  gr = g.createRadialGradient(sx, sy, 0, sx, sy, CW * 0.8);
-  gr.addColorStop(0, "rgba(255,232,180,1)"); gr.addColorStop(0.06, "rgba(255,214,160,.8)"); gr.addColorStop(0.25, "rgba(240,170,150,.25)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, CW, hz);
-  g.filter = "blur(16px)";
-  for (const [x, y, w, h, a] of [[0.2, 0.33, 0.55, 0.022, 0.28], [0.75, 0.27, 0.6, 0.018, 0.22], [0.45, 0.43, 0.8, 0.016, 0.35], [0.9, 0.48, 0.45, 0.012, 0.3]]) {
-    g.fillStyle = `rgba(255,205,190,${a})`; g.beginPath(); g.ellipse(x * CW, y * CH, (w * CW) / 2, h * CH, 0, 0, 7); g.fill();
-  }
-  g.filter = "none";
-  gr = g.createLinearGradient(0, hz, 0, CH);
-  gr.addColorStop(0, "#857C9A"); gr.addColorStop(0.18, "#434A69"); gr.addColorStop(1, "#0B0E17");
-  g.fillStyle = gr; g.fillRect(0, hz, CW, CH - hz);
-  for (let i = 0; i < 110; i++) {
-    const t = i / 110, y = hz + 3 + Math.pow(t, 1.7) * (CH - hz) * 0.85, w = 16 + t * 240 * rnd(), x = sx + (rnd() - 0.5) * (24 + t * 220);
-    g.fillStyle = `rgba(255,222,175,${(0.55 * (1 - t)).toFixed(3)})`; g.fillRect(x - w / 2, y, w, 1.5 + t * 3);
-  }
-  for (let i = 0; i < 64; i++) {
-    const t = i / 64, y = hz + Math.pow(t, 1.8) * (CH - hz);
-    g.strokeStyle = `rgba(205,212,240,${(0.05 + 0.1 * t).toFixed(3)})`; g.lineWidth = 1 + t * 2; g.beginPath();
-    for (let x = 0; x <= CW; x += 12) { const yy = y + Math.sin(x * 0.02 * (1.5 - t) + i * 1.7) * (2 + t * 8); x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
-    g.stroke();
-  }
-  ship(g, CW * 0.3, hz + 6, 110);
-  return c;
-}
-function ship(g, x, y, s) {
-  g.save(); g.translate(x, y);
-  g.fillStyle = "rgba(28,24,42,.9)";
-  g.beginPath(); g.moveTo(-s * 0.55, -s * 0.08); g.lineTo(s * 0.62, -s * 0.08); g.lineTo(s * 0.45, s * 0.04); g.lineTo(-s * 0.45, s * 0.04); g.closePath(); g.fill();
-  g.fillRect(-s * 0.22, -s * 0.76, 2.5, s * 0.68); g.fillRect(s * 0.12, -s * 0.92, 2.5, s * 0.84);
-  g.fillStyle = "rgba(246,232,214,.9)";
-  const sail = (mx, top, w, h) => { g.beginPath(); g.moveTo(mx - w * 0.5, top); g.quadraticCurveTo(mx, top + h * 0.08, mx + w * 0.5, top); g.lineTo(mx + w * 0.45, top + h); g.quadraticCurveTo(mx, top + h * 0.92, mx - w * 0.45, top + h); g.closePath(); g.fill(); };
-  sail(-s * 0.22, -s * 0.7, s * 0.28, s * 0.55); sail(s * 0.12, -s * 0.86, s * 0.32, s * 0.69);
-  g.beginPath(); g.moveTo(s * 0.15, -s * 0.84); g.lineTo(s * 0.62, -s * 0.12); g.lineTo(s * 0.17, -s * 0.12); g.closePath(); g.fill();
-  g.restore();
-}
-
-let WALL, WALL_SOFT, SEA, APP_ICON;
+let WALL, WALL_SOFT, WALL_IMG, APP_ICON;
 // Liquid Glass in 2D: the wallpaper under the panel, magnified a little like a lens, lit from above, with a bright rim.
 function glass(g, x, y, w, h, r, o = {}) {
   const src = o.src || WALL, k = o.zoom || 1.07, cx = x + w / 2, cy = y + h / 2;
@@ -277,7 +228,7 @@ const SCREENS = {
     homeBar(g);
   },
   wall(g, L) {
-    g.drawImage(SEA, 0, 0); status(g);
+    g.drawImage(WALL, 0, 0); status(g);
     label(g, dateStr(), CW / 2, 228, 30, "center", 0.9);
     g.save(); g.font = F(600, 190, "Trirong"); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "rgba(255,255,255,.95)"; g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 30; g.fillText(timeStr(), CW / 2, 430); g.restore();
     label(g, L.swipe, CW / 2, CH - 110, 25, "center", 0.7);
@@ -381,10 +332,12 @@ async function main() {
     document.fonts.load("600 150px Trirong", "0123456789:"), document.fonts.load("500 30px Anuphan", "กขAa"), document.fonts.load("600 30px Anuphan", "กขAa"),
   ]).catch(() => {}) : Promise.resolve();
   const iconReady = new Promise(res => { const im = new Image(); im.onload = () => { APP_ICON = im; res(); }; im.onerror = res; im.src = "assets/icon.png"; });
-  await Promise.race([Promise.all([fontsReady, iconReady]), new Promise(r => setTimeout(r, 2500))]);
+  const wallReady = new Promise(res => { const im = new Image(); im.onload = () => { WALL_IMG = im; res(); }; im.onerror = res; im.src = "assets/space/wallpaper.jpg"; });
+  await Promise.race([Promise.all([fontsReady, iconReady, wallReady]), new Promise(r => setTimeout(r, 2500))]);
 
-  WALL = paintSpace();
-  SEA = paintWall();
+  // The wallpaper is NASA's Earth drawn for the phone (assets/space/wallpaper.jpg); a painted one stands in if it is late.
+  if (WALL_IMG) { WALL = makeCanvas(); WALL.getContext("2d").drawImage(WALL_IMG, 0, 0, CW, CH); }
+  else WALL = paintSpace();
   WALL_SOFT = makeCanvas(); { const g = WALL_SOFT.getContext("2d"); g.filter = "blur(26px)"; g.drawImage(WALL, -40, -40, CW + 80, CH + 80); g.filter = "none"; }
 
   const scene = new THREE.Scene();
