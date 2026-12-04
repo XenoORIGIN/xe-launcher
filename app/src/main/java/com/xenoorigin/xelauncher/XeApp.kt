@@ -192,6 +192,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
     var editMode by remember { mutableStateOf(false) }
     // Apps ticked while editing; emptied whenever edit mode ends (Done, Home, a swipe to the drawer): nothing moves then.
     val selection = com.xenoorigin.xelauncher.home.rememberHomeSelection(editMode)
+    val dropOut = remember { com.xenoorigin.xelauncher.home.DropOutHost() }
     val homePager = com.xenoorigin.xelauncher.home.rememberHomePager(layout.pages.size, editMode)
     var searchOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { com.xenoorigin.xelauncher.sound.XeSound.init(ctx) }
@@ -611,6 +612,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                         else perform(GestureResolver.resolve(0f, swipe.totalDy, v, maxPointers, settings, threshold, fling).takeUnless { editMode })
                     },
                 ),
+            dropOut = dropOut,
             widgetEdit = widgetEditId?.let { id ->
                 com.xenoorigin.xelauncher.home.WidgetEditing(
                     id,
@@ -773,6 +775,19 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                 onLaunch = ::launch,
                 onLongPress = { a, b -> menu = MenuState(b, a, folder, MenuSource.FOLDER) },
                 onDismiss = { openFolder = null },
+                canDrag = !settings.layoutLocked,
+                onDragStart = { menu = null },
+                onDragOut = { app, at ->
+                    scope.launch {
+                        val id = graph.home.folderMemberId(fid, app.key) ?: return@launch
+                        when (val d = dropOut.requestFor(app, id, at)) {
+                            is DropRequest.Move -> graph.home.moveOutOfFolder(id, d.page, d.x, d.y)
+                            is DropRequest.Onto -> graph.home.dropOnto(id, d.targetId)
+                            is DropRequest.ToDock -> graph.home.moveToDock(id, d.position)
+                            null -> Unit
+                        }
+                    }
+                },
             )
         }
 

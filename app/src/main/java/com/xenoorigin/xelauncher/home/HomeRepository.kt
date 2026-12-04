@@ -288,6 +288,10 @@ class HomeRepository(
         folderId
     }
 
+    /** The Home item of [key] inside folder [folderId] (a folder's apps show as [AppEntry]s, not items), or null. */
+    suspend fun folderMemberId(folderId: Long, key: AppKey): Long? =
+        dao.all().firstOrNull { it.container == C_FOLDER && it.folderId == folderId && it.appKey == key.encode() }?.id
+
     /** Takes an app out of its folder onto Home at (x, y), or the next free cell; a folder of one dissolves. */
     suspend fun moveOutOfFolder(itemId: Long, page: Int, x: Int, y: Int) = db.withTransaction {
         if (dao.get(itemId)?.container == C_FOLDER) moveMany(listOf(itemId), page, x, y)

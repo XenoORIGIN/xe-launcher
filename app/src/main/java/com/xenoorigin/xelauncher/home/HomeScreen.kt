@@ -125,6 +125,14 @@ class HomeCallbacks(
     val onDropMany: (List<Long>, DropRequest) -> Unit = { _, _ -> },
 )
 
+/**
+ * Lets something outside Home (an open folder) ask where an app dropped at a screen position would land. Home
+ * fills it in; [requestFor] gives the item's move, or null if the position is off the grid and dock.
+ */
+class DropOutHost {
+    var requestFor: (app: AppEntry, itemId: Long, at: Offset) -> DropRequest? = { _, _, _ -> null }
+}
+
 /** Which cells wear a tick and which are dimmed because they are travelling in a stack. Read by each icon. */
 internal class HomeMarks(val ticked: Set<Long> = emptySet(), val dimmed: Set<Long> = emptySet())
 internal val LocalHomeMarks = androidx.compose.runtime.staticCompositionLocalOf { HomeMarks() }
@@ -156,6 +164,7 @@ fun HomeScreen(
     cb: HomeCallbacks,
     modifier: Modifier = Modifier,
     widgetEdit: WidgetEditing? = null,
+    dropOut: DropOutHost? = null,
 ) {
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -195,6 +204,8 @@ fun HomeScreen(
         }
         return DropRequest.Move(cell.id, page, x, y)
     }
+
+    if (dropOut != null) androidx.compose.runtime.SideEffect { dropOut.requestFor = { app, id, at -> dropFor(at, AppCell(id, 0, 0, app)) } }
 
     /** The ticked items carried along with the grabbed one (it first, then reading order), or null for a plain drag. */
     fun stackOf(d: Drag): List<Long>? =
