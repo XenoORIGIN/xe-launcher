@@ -313,7 +313,7 @@ function adapt(name, p) {
   if (name === "hero") Object.assign(q, { y: -3.6, s: 0.62 }, E(1.5, 1.25, -8, 1.6, -1.1, 3.3, -15, 0.32));
   else if (/^c\d/.test(name)) {
     const side = Math.sign(p.x) || 1;
-    Object.assign(q, { y: 0.6, s: 0.62, ry: p.ry * 0.7 }, E(side * 1.7, 2.0, -11, 2.2, side * 1.2, 5.0, -16, 0.36));
+    Object.assign(q, { y: 0.95, s: 0.54, ry: p.ry * 0.7 }, E(side * 1.7, 2.0, -11, 2.2, side * 1.2, 5.0, -16, 0.36));
   } else if (name === "away") Object.assign(q, E(0, -9.6, -8, 6.6, 1.6, 4.4, -16, 0.42));
   return q;
 }
