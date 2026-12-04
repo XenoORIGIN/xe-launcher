@@ -108,7 +108,7 @@ class AppGraph(val context: Context) {
         db, labeledApps, settings.settings,
         folderNameFor = { categoryLabel(Categorizer.categorize(it.key.packageName, it.androidCategory)) },
         defaults = ::defaultDockApps,
-        isInstalled = { pkg -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess },
+        isInstalled = { pkg, serial -> com.xenoorigin.xelauncher.apps.AppPresence.isInstalled(context, pkg, serial) },
         onSeeded = { settings.update { it.copy(homeSeeded = true) } },
     )
 

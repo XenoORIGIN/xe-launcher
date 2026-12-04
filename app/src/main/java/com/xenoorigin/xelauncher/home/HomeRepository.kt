@@ -25,7 +25,8 @@ class HomeRepository(
     private val settings: Flow<XeSettings>,
     private val folderNameFor: (AppEntry) -> String,
     private val defaults: suspend () -> List<AppKey>,
-    private val isInstalled: (String) -> Boolean,
+    /** Whether a package is installed in the profile with this user serial (see AppPresence). */
+    private val isInstalled: (packageName: String, userSerial: Long) -> Boolean,
     private val onSeeded: suspend () -> Unit = {},
 ) {
     private val dao get() = db.home()
@@ -244,11 +245,11 @@ class HomeRepository(
         dao.delete(holder.id); dao.deleteFolder(folderId)
     }
 
-    /** Deletes items for packages that are no longer installed at all. */
+    /** Deletes items for apps no longer installed in their own profile (main, work or clone). */
     suspend fun pruneUninstalled() = db.withTransaction {
         dao.all().filter { it.type == APP }.forEach { i ->
-            val pkg = AppKey.decode(i.appKey ?: return@forEach)?.packageName ?: return@forEach
-            if (!isInstalled(pkg)) {
+            val key = AppKey.decode(i.appKey ?: return@forEach) ?: return@forEach
+            if (!isInstalled(key.packageName, key.userSerial)) {
                 dao.delete(i.id)
                 if (i.container == C_FOLDER) dissolveIfSmall(i.folderId!!)
             }

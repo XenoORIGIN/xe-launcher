@@ -26,12 +26,13 @@ class HomeRepositoryTest {
     private val all = (1..30).map { e("A$it") }
     private val apps = MutableStateFlow(all)
     private val settings = MutableStateFlow(XeSettings(homeColumns = 4, homeRows = 2, dockSize = 2))
-    private val installed = mutableSetOf<String>().apply { all.forEach { add(it.key.packageName) } }
+    /** Installed packages, each in its profile (user serial). */
+    private val installed = mutableSetOf<Pair<String, Long>>().apply { all.forEach { add(it.key.packageName to it.key.userSerial) } }
     private val repo = HomeRepository(
         db, apps, settings,
         folderNameFor = { "Folder of ${it.label}" },
         defaults = { listOf(all[0].key, all[1].key) },
-        isInstalled = { it in installed },
+        isInstalled = { pkg, serial -> (pkg to serial) in installed },
     )
 
     @After fun close() = db.close()
@@ -136,7 +137,24 @@ class HomeRepositoryTest {
 
     @Test fun prune_removesOnlyUninstalledPackages() = runBlocking<Unit> {
         repo.addApp(all[0].key); repo.addApp(all[1].key)
-        installed.remove(all[0].key.packageName)
+        installed.remove(all[0].key.packageName to 0L)
+        repo.pruneUninstalled()
+        assertThat(layout().pages.flatten().map { (it as AppCell).app.label }).containsExactly("A2")
+    }
+
+    /**
+     * An app installed only in the work profile (or only in the clone/Dual Messenger one) was deleted from Home
+     * at the next package change anywhere: the clean-up asked about the main profile only.
+     */
+    @Test fun prune_keepsAWorkProfileApp_andAsksAboutItsOwnProfile() = runBlocking<Unit> {
+        val work = AppEntry(AppKey("com.work.mail", "com.work.mail.Main", 10), "Work mail", -1, 0, false)
+        apps.value = all + work
+        installed += work.key.packageName to 10L
+        repo.addApp(work.key); repo.addApp(all[1].key)
+        repo.pruneUninstalled()
+        assertThat(layout().pages.flatten().map { (it as AppCell).app.label }).containsExactly("Work mail", "A2")
+        // removed from the work profile: now it goes
+        installed -= work.key.packageName to 10L
         repo.pruneUninstalled()
         assertThat(layout().pages.flatten().map { (it as AppCell).app.label }).containsExactly("A2")
     }
@@ -261,7 +279,7 @@ class HomeRepositoryTest {
 
     @Test fun anEmptiedHomeIsNotFilledAgainWithDefaults() = runBlocking<Unit> {
         val seeded = MutableStateFlow(XeSettings(homeColumns = 4, homeRows = 2, dockSize = 2))
-        val r = HomeRepository(db, apps, seeded, { "" }, { listOf(all[0].key, all[1].key) }, { true },
+        val r = HomeRepository(db, apps, seeded, { "" }, { listOf(all[0].key, all[1].key) }, { _, _ -> true },
             onSeeded = { seeded.value = seeded.value.copy(homeSeeded = true) })
         r.seedDefaultIfEmpty()
         assertThat(r.layout.first().dock).hasSize(2)
