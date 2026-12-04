@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -104,12 +106,14 @@ data class EditorActions(
 @Composable
 fun CategoryEditor(
     categories: List<Pair<CategoryEntity, String>>, actions: EditorActions, startAdding: Boolean, onClose: () -> Unit,
+    /** Opens straight on this category's form (a long-pressed tab). */
+    startEditing: Long? = null,
     hidden: Set<Long> = emptySet(), counts: Map<Long, Int> = emptyMap(),
     accents: Map<Long, Long> = emptyMap(), sorts: Map<Long, com.xenoorigin.xelauncher.settings.CategorySort> = emptyMap(),
     background: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(Color(0xF2000000))) },
 ) {
     val scheme = LocalXeScheme.current
-    var editing by remember { mutableStateOf<CategoryEntity?>(null) }
+    var editing by remember { mutableStateOf(startEditing?.let { id -> categories.firstOrNull { it.first.id == id }?.first }) }
     var adding by remember { mutableStateOf(startAdding) }
     var confirmReset by remember { mutableStateOf(false) }
     BackHandler(onBack = onClose)
@@ -215,6 +219,9 @@ private fun CategoryForm(
     var name by remember(visible, initialName) { mutableStateOf(initialName) }
     var icon by remember(visible, initialIcon) { mutableStateOf(initialIcon) }
     var accent by remember(visible, initialAccent) { mutableStateOf(initialAccent) }
+    // A colour that isn't one of the palette's was picked with the hue slider: open it on that colour.
+    var custom by remember(visible, initialAccent) { mutableStateOf(initialAccent != null && initialAccent !in CategoryAccents) }
+    var hue by remember(visible, initialAccent) { mutableStateOf(initialAccent?.let { hueOf(it) } ?: 200f) }
     var sort by remember(visible, initialSort) { mutableStateOf(initialSort) }
     GlassSheet(visible, onDismiss) {
         Text(stringResource(R.string.category_name), style = XeType.Label, color = scheme.textSecondary)
@@ -230,7 +237,7 @@ private fun CategoryForm(
             items(CategoryIconChoices) { n ->
                 val sel = n == icon
                 Box(
-                    Modifier.size(46.dp).background(if (sel) Color.White.copy(alpha = .22f) else Color.Transparent, CircleShape).clickable { icon = n },
+                    Modifier.size(46.dp).background(if (sel) Color.White.copy(alpha = .22f) else Color.Transparent, CircleShape).clickable { icon = n }.testTag("icon_$n"),
                     contentAlignment = Alignment.Center,
                 ) { Icon(painterResource(XeIcons.res(n)), n, Modifier.size(24.dp), tint = if (sel) scheme.text else scheme.textSecondary) }
             }
@@ -246,10 +253,20 @@ private fun CategoryForm(
                 CategoryAccents.forEachIndexed { i, c ->
                     Box(
                         Modifier.size(36.dp).clip(CircleShape).background(Color(c)).border(if (accent == c) 3.dp else 0.dp, Color.White, CircleShape)
-                            .clickable { accent = c }.testTag("accent_$i"),
+                            .clickable { accent = c; custom = false }.testTag("accent_$i"),
                     )
                 }
+                // Any colour: a rainbow swatch that opens a hue slider.
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
+                        .border(if (custom) 3.dp else 0.dp, Color.White, CircleShape)
+                        .clickable { custom = true; accent = hueColour(hue) }.testTag("accent_custom"),
+                )
             }
+            if (custom) androidx.compose.material3.Slider(
+                hue, { hue = it; accent = hueColour(it) }, Modifier.fillMaxWidth().testTag("accent_hue"), valueRange = 0f..360f,
+            )
             Text(stringResource(R.string.category_sort), style = XeType.Label, color = scheme.textSecondary, modifier = Modifier.padding(top = 4.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val labels = listOf(
@@ -277,4 +294,13 @@ private fun CategoryForm(
             GlassPillButton(stringResource(R.string.save), { onSave(name.trim(), icon, accent, sort) }, Modifier.weight(1f).testTag("category_save"), icon = R.drawable.ti_check)
         }
     }
+}
+
+/** A bright, soft colour of the given hue (0..360), as ARGB. */
+fun hueColour(hue: Float): Long = androidx.compose.ui.graphics.Color.hsv(hue.coerceIn(0f, 360f), .62f, 1f).toArgb().toLong() and 0xFFFFFFFFL
+
+private fun hueOf(argb: Long): Float {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(argb.toInt(), hsv)
+    return hsv[0]
 }

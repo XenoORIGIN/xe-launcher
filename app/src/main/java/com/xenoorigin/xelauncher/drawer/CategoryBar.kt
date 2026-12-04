@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.xenoorigin.xelauncher.R
 import com.xenoorigin.xelauncher.categories.CategoryWithApps
 import com.xenoorigin.xelauncher.design.GlassSurface
 import com.xenoorigin.xelauncher.design.LocalAnimationSpeed
@@ -74,17 +75,20 @@ private val MinSlot = 50.dp
 /**
  * Capsule glass bar with a liquid bubble that flows between categories. With many categories each slot
  * keeps a comfortable width and the bar scrolls sideways, keeping the selected category in view.
- * Tap picks a category, long-press opens the category editor, and dragging along the bar scrubs
+ * Tap picks a category, long-press (given the tab's index) opens that category's editor, and dragging along the bar scrubs
  * through categories with the icons under the finger swelling up (when [magnify] is on).
  */
 @Composable
 fun CategoryBar(
     categories: List<CategoryWithApps>, state: DrawerState, onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier, onLongPress: () -> Unit = {}, magnify: Boolean = false,
+    modifier: Modifier = Modifier, onLongPress: (Int) -> Unit = {}, magnify: Boolean = false,
+    /** When set, a "+" chip ends the bar and calls this: the quickest way to a new category. */
+    onAdd: (() -> Unit)? = null,
     /** False when the bar sits inside [GooeyBar], which draws the glass for both. */
     glass: Boolean = true,
 ) {
     val scheme = LocalXeScheme.current
+    val addLabel = androidx.compose.ui.res.stringResource(R.string.add_category)
     val speed = LocalAnimationSpeed.current
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(33.dp)
@@ -99,13 +103,14 @@ fun CategoryBar(
     surface(if (glass) modifier.fillMaxWidth().height(BarHeight).testTag("categoryBar") else modifier.testTag("categoryBar")) {
         BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = BarPadding).clip(shape)) {
             val n = categories.size.coerceAtLeast(1)
-            val slot = maxOf(maxWidth / n, MinSlot)
+            val total = n + if (onAdd != null) 1 else 0
+            val slot = maxOf(maxWidth / total, MinSlot)
             val viewport = maxWidth
             val slotPx = with(density) { slot.toPx() }
             val viewportPx = with(density) { viewport.toPx() }
             // Keep the selected category in view: again once the bar knows how far it can scroll, and
             // not while a finger is scrubbing (it scrolls the bar itself then).
-            LaunchedEffect(n, slotPx, viewportPx) {
+            LaunchedEffect(total, slotPx, viewportPx) {
                 snapshotFlow { Triple(state.pager.targetPage, scroll.maxValue, scrubbing) }.collectLatest { (t, max, scrub) ->
                     if (scrub) return@collectLatest
                     val target = (slotPx * t - (viewportPx - slotPx) / 2).toInt().coerceIn(0, max.coerceAtLeast(0))
@@ -114,10 +119,10 @@ fun CategoryBar(
             }
             Box(
                 Modifier.fillMaxHeight().horizontalScroll(scroll, enabled = false)
-                    .pointerInput(n, slotPx, viewportPx, magnify) {
+                    .pointerInput(n, total, slotPx, viewportPx, magnify, onAdd != null) {
                         awaitEachGesture {
                             val down = awaitFirstDown()
-                            val tapped = (down.position.x / slotPx).toInt().coerceIn(0, n - 1)
+                            val tapped = (down.position.x / slotPx).toInt().coerceIn(0, total - 1)
                             val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                                 while (true) {
                                     val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull UP
@@ -128,10 +133,10 @@ fun CategoryBar(
                             }
                             when (outcome) {
                                 null -> {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongPress()
+                                    if (tapped < n) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongPress(tapped) }
                                     do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
                                 }
-                                UP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(tapped) }
+                                UP -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); if (tapped >= n) onAdd?.invoke() else onSelect(tapped) }
                                 else -> {
                                     scrubbing = true
                                     if (magnify) scope.launch { swell.animateTo(1f, XeMotion.spring(speed, dampingRatio = .7f, stiffness = 500f)) }
@@ -165,7 +170,7 @@ fun CategoryBar(
                         }
                     },
             ) {
-                Box(Modifier.width(slot * n).fillMaxHeight()) {
+                Box(Modifier.width(slot * total).fillMaxHeight()) {
                     // Bubble: follows the pager continuously and stretches while travelling.
                     Box(
                         Modifier.align(Alignment.CenterStart)
@@ -179,7 +184,7 @@ fun CategoryBar(
                             .width(slot).height(BubbleHeight)
                             .glassTile(RoundedCornerShape(25.dp), LocalGlassStyle.current, Color.White.copy(alpha = if (LocalGlassStyle.current.dark) .22f else .55f)),
                     )
-                    Row(Modifier.width(slot * n).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.width(slot * total).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                         categories.forEachIndexed { i, c ->
                             val selected = state.pager.targetPage == i
                             val scale by animateFloatAsState(if (selected) 1.12f else 1f, XeMotion.spring(speed, dampingRatio = .45f, stiffness = 500f), label = "s")
@@ -203,6 +208,13 @@ fun CategoryBar(
                                     tint = tint,
                                 )
                             }
+                        }
+                        if (onAdd != null) Box(
+                            Modifier.width(slot).height(BubbleHeight).testTag("categoryAdd")
+                                .semantics { contentDescription = addLabel; role = Role.Button; onClick { onAdd(); true } },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(painterResource(R.drawable.ti_plus), null, Modifier.size(21.dp), tint = scheme.text.copy(alpha = .55f))
                         }
                     }
                 }

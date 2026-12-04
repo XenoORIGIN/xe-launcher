@@ -18,7 +18,7 @@
     <string name="no_results">ไม่พบแอปที่ตรงกับ “%1$s”</string>
     <string name="drawer_menu_title">หน้าแอป</string>
     <string name="add_category">เพิ่มหมวด</string>
-    <string name="edit_categories">แก้ไขหมวด</string>
+    <string name="edit_categories">จัดการหมวดหมู่</string>
     <string name="category_bar">แถบหมวด</string>
     <string name="sorting">การเรียง</string>
     <string name="sort_alpha">A–Z</string>
@@ -466,4 +466,9 @@
     <string name="link_to_category">ผูกกับหมวดหมู่</string>
     <string name="link_to_category_hint">โฟลเดอร์จะแสดงแอปของหมวดนั้น และเปลี่ยนตามเมื่อหมวดเปลี่ยน</string>
     <string name="unlink_category">เลิกผูกกับหมวดหมู่</string>
+    <string name="move_to_category_ellipsis">ย้ายไปหมวด…</string>
+    <string name="select_apps">เลือก</string>
+    <string name="select_all_shown">เลือกทั้งหมดที่แสดง</string>
+    <string name="move_n_here">ย้าย %1$d แอปมาที่นี่</string>
+    <string name="search_apps_hint">ค้นหาแอป</string>
 </resources>

@@ -216,6 +216,11 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
     var moveFor by remember { mutableStateOf<AppEntry?>(null) }
     /** The Home folder being linked to a drawer category (the picker is open). */
     var linkFolderId by remember { mutableStateOf<Long?>(null) }
+    /** The drawer's select mode: keys of the ticked apps (null = off), and whether the category picker for them is open. */
+    var drawerSelect by remember { mutableStateOf<Set<String>?>(null) }
+    var movePicker by remember { mutableStateOf(false) }
+    /** A long-pressed category tab: its editor opens straight on it. */
+    var editCategoryId by remember { mutableStateOf<Long?>(null) }
     var editFor by remember { mutableStateOf<AppEntry?>(null) }
     var pictureFor by remember { mutableStateOf<AppEntry?>(null) }
     var arrange by remember { mutableStateOf<com.xenoorigin.xelauncher.categories.CategoryWithApps?>(null) }
@@ -424,7 +429,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
         drawer.animateTo(if (open) 1f else 0f, XeMotion.spring(speed, dampingRatio = .86f, stiffness = 380f))
     }
     fun closeAll() {
-        menu = null; openFolder = null; drawerMenu = false; editor = null; moveFor = null; linkFolderId = null; editFor = null; arrange = null; bulkIcons = false
+        menu = null; openFolder = null; drawerMenu = false; editor = null; moveFor = null; linkFolderId = null; drawerSelect = null; movePicker = false; editCategoryId = null; editFor = null; arrange = null; bulkIcons = false
         widgetPicker = false; widgetEditId = null; manageCategory = null; noteFor = null
         searchOpen = false; termiOpen = false; settingsRoute = null; editMode = false
     }
@@ -468,7 +473,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
             else homePager.animateScrollToPage(0)
         }
     }
-    BackHandler(enabled = drawerShown) { settleDrawer(false) }
+    BackHandler(enabled = drawerShown) { if (drawerSelect != null) drawerSelect = null else settleDrawer(false) }
     BackHandler(enabled = editMode) { editMode = false }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -720,7 +725,15 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                     }
                 },
                 onMenu = { drawerMenu = true },
-                onEditCategories = { editor = false },
+                onEditCategory = { id -> editCategoryId = id; editor = false },
+                onAddCategory = { editor = true },
+                selected = drawerSelect,
+                onToggleSelect = { a ->
+                    val k = a.key.encode()
+                    drawerSelect = drawerSelect?.let { if (k in it) it - k else it + k }?.takeIf { it.isNotEmpty() }
+                },
+                onSelectionMove = { movePicker = true },
+                onSelectionClear = { drawerSelect = null },
                 play = drawerPlay,
                 modifier = Modifier
                     .graphicsLayer { val p = drawer.value; translationY = (1f - p) * heightPx * .35f; alpha = p.coerceIn(0f, 1f) }
@@ -848,7 +861,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                     setAccent = { id, c -> update { st -> st.copy(categoryAccent = if (c == null) st.categoryAccent - id else st.categoryAccent + (id to c)) } },
                     setSort = { id, so -> update { st -> st.copy(categorySort = if (so == com.xenoorigin.xelauncher.settings.CategorySort.FOLLOW) st.categorySort - id else st.categorySort + (id to so)) } },
                 ),
-                startAdding = adding, onClose = { editor = null },
+                startAdding = adding, startEditing = editCategoryId, onClose = { editor = null; editCategoryId = null },
                 hidden = settings.hiddenCategories,
                 counts = categories.associate { it.id to it.apps.size },
                 accents = settings.categoryAccent, sorts = settings.categorySort,
@@ -863,6 +876,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                 title, apps.filter { it.key.encode() !in settings.hiddenApps }, members, { a -> whereOf[a.key.encode()].orEmpty() },
                 styleOf, settings.iconShape,
                 onToggle = { a, on -> scope.launch { if (on) graph.categories.moveApp(a.key, catId) else graph.categories.clearOverride(a.key) } },
+                onMoveMany = { list -> scope.launch { list.forEach { graph.categories.moveApp(it.key, catId) } } },
                 onClose = { manageCategory = null },
                 background = { com.xenoorigin.xelauncher.wallpaper.BlurredBackdrop(graph.wallpaper, com.xenoorigin.xelauncher.design.XeColors.Night.copy(alpha = .74f)) },
             )
@@ -871,6 +885,17 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
             linkFolderId != null, editable,
             onPick = { id -> linkFolderId?.let { f -> scope.launch { graph.home.linkFolder(f, id) } }; linkFolderId = null },
             onDismiss = { linkFolderId = null },
+        )
+        com.xenoorigin.xelauncher.home.LinkToCategorySheet(
+            movePicker, editable,
+            onPick = { id ->
+                val keys = drawerSelect.orEmpty()
+                val chosen = apps.filter { it.key.encode() in keys }
+                scope.launch { chosen.forEach { graph.categories.moveApp(it.key, id) } }
+                movePicker = false; drawerSelect = null
+            },
+            onDismiss = { movePicker = false },
+            title = R.string.move_to_category, hint = null,
         )
         MoveToCategorySheet(moveFor, editable, onPick = { id -> moveFor?.let { a -> scope.launch { graph.categories.moveApp(a.key, id) } }; moveFor = null }, onDismiss = { moveFor = null })
         val editing = editFor
@@ -911,9 +936,12 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
             val app = m.app
             val actions = buildList {
                 when (m.source) {
-                    MenuSource.DRAWER -> if (app != null) add(MenuAction(R.drawable.ti_home, stringResource(R.string.add_to_home)) {
-                        scope.launch { graph.home.addApp(app.key, homePager.currentPage) }; menu = null; settleDrawer(false)
-                    })
+                    MenuSource.DRAWER -> if (app != null) {
+                        add(MenuAction(R.drawable.ti_home, stringResource(R.string.add_to_home)) {
+                            scope.launch { graph.home.addApp(app.key, homePager.currentPage) }; menu = null; settleDrawer(false)
+                        })
+                        add(MenuAction(R.drawable.ti_square_check, stringResource(R.string.select_apps)) { drawerSelect = setOf(app.key.encode()); menu = null })
+                    }
                     MenuSource.HOME, MenuSource.FOLDER -> if (m.cell is com.xenoorigin.xelauncher.home.WidgetCell) {
                         val wc = m.cell
                         add(MenuAction(R.drawable.ti_arrows_diagonal, stringResource(R.string.widget_edit_place)) { widgetEditId = wc.id; menu = null })
@@ -974,7 +1002,10 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
             exit = fadeOut(androidx.compose.animation.core.tween(XeMotion.durationMs(180, speed))),
         ) {
             key(lastRoute) {
-                SettingsHost(graph, lastRoute, onClose = { settingsRoute = null }, backdrop = { com.xenoorigin.xelauncher.settings.ui.WallpaperMirror(wallMirror) })
+                SettingsHost(
+                    graph, lastRoute, onClose = { settingsRoute = null }, backdrop = { com.xenoorigin.xelauncher.settings.ui.WallpaperMirror(wallMirror) },
+                    onManageCategories = { settingsRoute = null; editor = false },
+                )
             }
         }
 

@@ -42,7 +42,7 @@ fun initialSettingsStack(start: String): List<String> = if (start.startsWith("ne
  * Home's moves), in the dark and the light theme alike.
  */
 @Composable
-fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: @Composable () -> Unit) {
+fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: @Composable () -> Unit, onManageCategories: () -> Unit = {}) {
     val loaded by graph.settings.settings.collectAsState(initial = null)
     val settings = loaded ?: return
     val allApps by graph.labeledApps.collectAsState()
@@ -121,7 +121,7 @@ fun SettingsHost(graph: AppGraph, start: String, onClose: () -> Unit, backdrop: 
                             "gestures" -> GesturesScreen(settings, update, back)
                             "backup" -> BackupScreen(graph, back)
                             "pages/home" -> HomePageScreen(settings, update, { push(it) }, back)
-                            "pages/apps" -> AppPageScreen(settings, update, { push(it) }, back)
+                            "pages/apps" -> AppPageScreen(settings, update, { push(it) }, back, onManageCategories)
                             "pages/search" -> SearchPageScreen(settings, update, back)
                             "hidden" -> HiddenAppsScreen(graph, settings, update, back)
                             "about" -> AboutScreen(back, settings, update, graph.updates)

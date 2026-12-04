@@ -488,7 +488,7 @@ fun HomePageScreen(s: XeSettings, update: Update, push: (String) -> Unit, back: 
 }
 
 @Composable
-fun AppPageScreen(s: XeSettings, update: Update, push: (String) -> Unit, back: () -> Unit) {
+fun AppPageScreen(s: XeSettings, update: Update, push: (String) -> Unit, back: () -> Unit, onManageCategories: () -> Unit = {}) {
     SettingsPage(stringResource(R.string.app_page), back) {
         SettingsGroup {
             XeRow(stringResource(R.string.category_bar), icon = R.drawable.ti_layout_grid) { GlassSwitch(s.categoryBar, { v -> update { it.copy(categoryBar = v) } }) }
@@ -502,7 +502,10 @@ fun AppPageScreen(s: XeSettings, update: Update, push: (String) -> Unit, back: (
                 .forEach { (so, l) -> ChoiceRow(stringResource(l), s.drawerSort == so) { update { it.copy(drawerSort = so) } } }
             com.xenoorigin.xelauncher.drawer.UsageAccessRow(s.drawerSort == DrawerSort.MOST_USED)
         }
-        SettingsGroup { NavRow(stringResource(R.string.hidden_apps), R.drawable.ti_eye_off, RowColors.Grey) { push("hidden") } }
+        SettingsGroup {
+            NavRow(stringResource(R.string.edit_categories), R.drawable.ti_category, RowColors.Grey) { onManageCategories() }
+            NavRow(stringResource(R.string.hidden_apps), R.drawable.ti_eye_off, RowColors.Grey) { push("hidden") }
+        }
     }
 }
 

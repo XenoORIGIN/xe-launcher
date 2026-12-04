@@ -115,8 +115,16 @@ fun AppDrawer(
     onStore: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
-    onEditCategories: () -> Unit = {},
+    /** A tab on the category bar was long-pressed: the category's id. */
+    onEditCategory: (Long) -> Unit = {},
+    /** Shows a "+" at the end of the category bar. */
+    onAddCategory: (() -> Unit)? = null,
     play: DrawerPlay = DrawerPlay(),
+    /** Select mode (keys of the ticked apps, null = off): taps tick apps instead of opening them. */
+    selected: Set<String>? = null,
+    onToggleSelect: (AppEntry) -> Unit = {},
+    onSelectionMove: () -> Unit = {},
+    onSelectionClear: () -> Unit = {},
 ) {
     val speed = LocalAnimationSpeed.current
     val scope = rememberCoroutineScope()
@@ -157,16 +165,18 @@ fun AppDrawer(
             HorizontalPager(state.pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, key = { pages.getOrNull(it)?.id ?: it }) { page ->
                 val cat = pages.getOrNull(page) ?: return@HorizontalPager
                 // The page slides in with its icons already drawn, so they don't play an entrance again when it settles.
-                androidx.compose.runtime.CompositionLocalProvider(LocalIconShapeForTiles provides tileShape) {
-                    AppGrid(page, cat.apps, look, speed, onLaunch, onLongPress)
+                androidx.compose.runtime.CompositionLocalProvider(LocalIconShapeForTiles provides tileShape, LocalDrawerSelection provides selected) {
+                    if (selected != null) AppGrid(page, cat.apps, look, speed, { a, _ -> onToggleSelect(a) }, { a, _ -> onToggleSelect(a) })
+                    else AppGrid(page, cat.apps, look, speed, onLaunch, onLongPress)
                 }
             }
+            if (selected != null) DrawerSelectionBar(selected.size, onSelectionMove, onSelectionClear)
             if (look.categoryBar && pages.size > 1) {
                 val barModifier = Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 14.dp)
                 run {
                     // 2.0: the bar and a search bubble are one piece of liquid glass that melts and stretches.
                     GooeyBar(onSearch, barModifier) { m ->
-                        CategoryBar(pages, state, onSelect = { scope.launch { state.animateTo(it, speed) } }, m, onLongPress = onEditCategories, magnify = play.magnify, glass = false)
+                        CategoryBar(pages, state, onSelect = { scope.launch { state.animateTo(it, speed) } }, m, onLongPress = { i -> pages.getOrNull(i)?.let { onEditCategory(it.id) } }, magnify = play.magnify, onAdd = onAddCategory, glass = false)
                     }
                 }
             } else Spacer(Modifier.navigationBarsPadding().height(14.dp))
@@ -328,6 +338,24 @@ private fun DrawerTile(
                 .combinedClickable(src, null, onLongClick = { onLongPress(app, bounds) }) { onLaunch(app, bounds) },
             Modifier,
         )
+        if (LocalDrawerSelection.current?.contains(app.key.encode()) == true) {
+            com.xenoorigin.xelauncher.home.TickBadge(Modifier.align(Alignment.TopEnd).testTag("drawerTick"))
+        }
+    }
+}
+
+/** The keys of the apps ticked in select mode (null when not selecting). */
+private val LocalDrawerSelection = androidx.compose.runtime.staticCompositionLocalOf<Set<String>?> { null }
+
+/** "N selected", Move to category… and Clear, shown above the category bar while apps are ticked. */
+@Composable
+private fun DrawerSelectionBar(count: Int, onMove: () -> Unit, onClear: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(stringResource(R.string.sel_count, count), style = XeType.Caption, color = LocalXeScheme.current.textSecondary, modifier = Modifier.padding(bottom = 6.dp, start = 4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.xenoorigin.xelauncher.design.GlassPillButton(stringResource(R.string.move_to_category_ellipsis), onMove, Modifier.weight(1f).testTag("selectionMove"), icon = R.drawable.ti_category)
+            com.xenoorigin.xelauncher.design.GlassPillButton(stringResource(R.string.sel_clear), onClear, Modifier.weight(1f).testTag("selectionClear"), icon = R.drawable.ti_x)
+        }
     }
 }
 

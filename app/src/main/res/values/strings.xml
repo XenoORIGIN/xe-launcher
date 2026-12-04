@@ -19,7 +19,7 @@
     <string name="no_results">No apps match “%1$s”</string>
     <string name="drawer_menu_title">App page</string>
     <string name="add_category">Add category</string>
-    <string name="edit_categories">Edit categories</string>
+    <string name="edit_categories">Manage categories</string>
     <string name="category_bar">Category bar</string>
     <string name="sorting">Sorting</string>
     <string name="sort_alpha">A–Z</string>
@@ -467,4 +467,9 @@
     <string name="link_to_category">Link to a category</string>
     <string name="link_to_category_hint">The folder will show the apps of that category, and follows it when it changes.</string>
     <string name="unlink_category">Unlink from category</string>
+    <string name="move_to_category_ellipsis">Move to category…</string>
+    <string name="select_apps">Select</string>
+    <string name="select_all_shown">Select all shown</string>
+    <string name="move_n_here">Move %1$d apps here</string>
+    <string name="search_apps_hint">Search apps</string>
 </resources>

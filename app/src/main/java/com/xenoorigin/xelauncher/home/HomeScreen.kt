@@ -500,7 +500,7 @@ private fun HomeItem(
 
 /** The tick on a ticked app or folder. */
 @Composable
-private fun TickBadge(modifier: Modifier = Modifier) {
+internal fun TickBadge(modifier: Modifier = Modifier) {
     Box(modifier.padding(2.dp).size(22.dp).background(Color(0xFF2F7BFF), CircleShape).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.xenoorigin.xelauncher.R.drawable.ti_check), null, Modifier.size(14.dp), tint = Color.White)
     }
