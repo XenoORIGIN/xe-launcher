@@ -10,6 +10,7 @@ import com.xenoorigin.xelauncher.data.XeDatabase
 import com.xenoorigin.xelauncher.settings.XeSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import androidx.room.withTransaction
 
@@ -23,7 +24,7 @@ data class CategoryWithApps(
 
 class CategoryRepository(
     private val db: XeDatabase,
-    apps: Flow<List<AppEntry>>,
+    private val appsFlow: Flow<List<AppEntry>>,
     settings: Flow<XeSettings>,
     private val usage: () -> Map<String, Long>? = { null },
     usageTick: Flow<Int> = kotlinx.coroutines.flow.flowOf(0),
@@ -31,7 +32,7 @@ class CategoryRepository(
 ) {
     /** Visible categories in order, each with its (sorted, non-hidden) apps. */
     val categories: Flow<List<CategoryWithApps>> = combine(
-        db.categories().observe(), db.overrides().observe(), db.launches().observe(), apps,
+        db.categories().observe(), db.overrides().observe(), db.launches().observe(), appsFlow,
         kotlinx.coroutines.flow.combine(settings, usageTick) { s, _ -> s },
     ) { cats, overrides, stats, all, s ->
         val timeSpent = usage()
@@ -125,6 +126,26 @@ class CategoryRepository(
     /** Puts apps back where Xe would place them: in one category, or everywhere when [categoryId] is null. */
     suspend fun resetAutomatic(categoryId: Long? = null) =
         if (categoryId == null) db.overrides().clear() else db.overrides().deleteForCategory(categoryId)
+
+    /**
+     * Re-sorts automatically, keeping the person's own moves: drops the moves that only repeat what automatic sorting
+     * puts there anyway (they would hold an app in place when the rules improve) and moves into categories that are
+     * gone. Returns how many were dropped. Does nothing until the app list is known.
+     */
+    suspend fun resortAutomatically(): Int = db.withTransaction {
+        val all = appsFlow.first().associateBy { it.key.encode() }
+        if (all.isEmpty()) return@withTransaction 0
+        val cats = db.categories().all()
+        val ids = cats.map { it.id }.toSet()
+        val builtInIds = cats.mapNotNull { c -> c.builtIn?.let { n -> runCatching { BuiltInCategory.valueOf(n) }.getOrNull() }?.let { it to c.id } }.toMap()
+        val stale = db.overrides().all().filter { o ->
+            val app = all[o.appKey]
+            val automatic = app?.let { builtInIds[Categorizer.categorize(it.key.packageName, it.androidCategory)] ?: builtInIds[BuiltInCategory.OTHER] }
+            o.categoryId !in ids || (automatic != null && automatic == o.categoryId)
+        }
+        stale.forEach { db.overrides().deleteForApp(it.appKey) }
+        stale.size
+    }
 
     /** Back to the built-in categories in their default order; user categories and manual moves are removed. */
     suspend fun resetToDefaults() = db.withTransaction {

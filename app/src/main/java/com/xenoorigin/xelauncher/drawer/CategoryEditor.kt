@@ -100,6 +100,8 @@ data class EditorActions(
     val setSort: (Long, com.xenoorigin.xelauncher.settings.CategorySort) -> Unit = { _, _ -> },
     /** Puts a folder that follows this category on Home. */
     val addToHome: (Long) -> Unit = {},
+    /** Re-sorts automatically but keeps the person's own moves. */
+    val resortKeepingMoves: () -> Unit = {},
 )
 
 /** Full-screen glass page for adding, renaming, re-iconing, reordering and deleting categories. */
@@ -167,7 +169,8 @@ fun CategoryEditor(
                 }
             }
             Text(stringResource(R.string.more_options), style = XeType.Label, color = scheme.textSecondary, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-            GlassPillButton(stringResource(R.string.reset_auto_all), { actions.resetAutomatic(null) }, Modifier.fillMaxWidth(), icon = R.drawable.ti_wand)
+            GlassPillButton(stringResource(R.string.resort_keep_moves), { actions.resortKeepingMoves() }, Modifier.fillMaxWidth().testTag("resort_keep"), icon = R.drawable.ti_wand)
+            GlassPillButton(stringResource(R.string.reset_auto_all), { actions.resetAutomatic(null) }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = R.drawable.ti_wand)
             GlassPillButton(stringResource(R.string.reset_categories), { confirmReset = true }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = R.drawable.ti_refresh)
             }
         }

@@ -471,4 +471,5 @@
     <string name="select_all_shown">เลือกทั้งหมดที่แสดง</string>
     <string name="move_n_here">ย้าย %1$d แอปมาที่นี่</string>
     <string name="search_apps_hint">ค้นหาแอป</string>
+    <string name="resort_keep_moves">จัดหมวดอัตโนมัติใหม่ โดยคงที่ฉันย้ายไว้</string>
 </resources>

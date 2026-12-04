@@ -854,6 +854,7 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                     resetAutomatic = { id -> scope.launch { graph.categories.resetAutomatic(id) } },
                     resetAll = { scope.launch { graph.categories.resetToDefaults(); update { it.copy(hiddenCategories = emptySet()) } } },
                     manageApps = { id -> manageCategory = id },
+                    resortKeepingMoves = { scope.launch { graph.categories.resortAutomatically() } },
                     addToHome = { id ->
                         scope.launch { graph.home.addCategoryFolder(id, homePager.currentPage) }
                         editor = null; settleDrawer(false)

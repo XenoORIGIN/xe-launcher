@@ -61,6 +61,7 @@ object Categorizer {
             "com.sec.android.app.voicenote", "com.amazon.avod.thirdpartyclient", "com.hbo.hbonow", "com.viu.phone",
             "com.wetv.th", "com.iqiyi.i18n", "com.trueid.mobile", "com.google.android.apps.youtube.kids",
             "com.lemon.lvoverseas.cap", "com.vblast.flipaclip", "com.adobe.lrmobile", "com.picsart.studio",
+            "com.ookbee.ookbeeapp",
         )
         put(
             BuiltInCategory.SHOPPING,
@@ -83,7 +84,7 @@ object Categorizer {
             "com.foodpanda.android", "com.ubercab", "ee.mtakso.client", "com.google.android.apps.maps",
             "com.waze", "com.agoda.mobile.consumer", "com.booking", "com.airbnb.android", "com.traveloka.android",
             "com.airasia.mobile", "com.thaiairways.mobile", "com.bts.rabbitlinepay", "th.co.srt.dsrt",
-            "com.here.app.maps", "com.citymapper.app.release",
+            "com.here.app.maps", "com.citymapper.app.release", "com.wongnai.android",
         )
         put(
             BuiltInCategory.WORK,
@@ -109,6 +110,8 @@ object Categorizer {
             "com.samsung.android.app.galaxyfinder", "com.samsung.android.bixby.agent", "com.google.android.apps.translate",
             "com.google.android.apps.googleassistant", "com.google.android.apps.wellbeing", "org.mozilla.firefox",
             "com.opera.browser", "com.microsoft.emmx", "com.brave.browser", "com.samsung.android.app.reminder",
+            // Thai government and phone-company apps (package names checked against Google Play listings)
+            "th.go.dopa.bora.dims.ddopa", "com.mor.promplus", "com.ais.mimo.eservice",
         )
     }
 
@@ -117,11 +120,12 @@ object Categorizer {
         BuiltInCategory.FINANCE to listOf("bank", "wallet", "money", "pay", "finance", "invest", "crypto", "stock", "trade"),
         BuiltInCategory.SHOPPING to listOf("shop", "store", "mall", "market", "buy"),
         BuiltInCategory.GAMES to listOf("game", "games", "launcher.mc", "minecraft"),
-        BuiltInCategory.COMMUNICATION to listOf("chat", "messag", "mail", "dialer", "contacts", "call"),
-        BuiltInCategory.MEDIA to listOf("music", "video", "player", "camera", "gallery", "photo", "movie", "tv", "radio", "podcast", "anime", "manga"),
+        BuiltInCategory.COMMUNICATION to listOf("chat", "messag", "mail", "dialer", "contacts", "call", "sms", "voip"),
+        BuiltInCategory.SOCIAL to listOf("social", "forum", "community", "dating", "friend"),
+        BuiltInCategory.MEDIA to listOf("music", "video", "player", "camera", "gallery", "photo", "movie", "tv", "radio", "podcast", "anime", "manga", "ebook", "comic", "novel", "news", "stream"),
         BuiltInCategory.TRAVEL to listOf("taxi", "ride", "travel", "flight", "hotel", "food", "delivery", "maps", "transit"),
         BuiltInCategory.WORK to listOf("office", "docs", "note", "task", "todo", "edu", "learn", "school", "ai"),
-        BuiltInCategory.TOOLS to listOf("tool", "util", "file", "clock", "calc", "browser", "vpn", "clean", "scanner", "keyboard"),
+        BuiltInCategory.TOOLS to listOf("tool", "util", "file", "clock", "calc", "browser", "vpn", "clean", "scanner", "keyboard", "weather", "battery", "wifi", "translat", "password"),
     )
 
     fun categorize(packageName: String, androidCategory: Int): BuiltInCategory {
