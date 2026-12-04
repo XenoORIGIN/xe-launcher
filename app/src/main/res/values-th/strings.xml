@@ -457,4 +457,9 @@
     <string name="news_clip_error">เล่นคลิปไม่ได้</string>
     <string name="news_gone">ข่าวนี้ไม่มีแล้ว</string>
     <string name="news_open">เปิดลิงก์</string>
+    <string name="sel_count">เลือกแล้ว %d</string>
+    <string name="sel_move_to_page">ย้ายไปหน้า…</string>
+    <string name="sel_put_in_folder">ใส่ในโฟลเดอร์</string>
+    <string name="sel_remove">เอาออกจากหน้าหลัก</string>
+    <string name="sel_clear">ล้าง</string>
 </resources>

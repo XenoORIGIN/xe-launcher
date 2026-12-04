@@ -52,6 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -114,7 +118,16 @@ class HomeCallbacks(
     val onDragStart: () -> Unit,
     val onWidgetEdit: (WidgetCell) -> Unit = {},
     val canMove: () -> Boolean = { true },
+    /** Apps and folders ticked in edit mode (see [HomeSelection]). */
+    val selected: Set<Long> = emptySet(),
+    val onToggleSelect: (Long) -> Unit = {},
+    /** Several ticked items dropped together: [ids] with the grabbed one first, then the rest in reading order. */
+    val onDropMany: (List<Long>, DropRequest) -> Unit = { _, _ -> },
 )
+
+/** Which cells wear a tick and which are dimmed because they are travelling in a stack. Read by each icon. */
+internal class HomeMarks(val ticked: Set<Long> = emptySet(), val dimmed: Set<Long> = emptySet())
+internal val LocalHomeMarks = androidx.compose.runtime.staticCompositionLocalOf { HomeMarks() }
 
 /** Home's pages; while editing there is one empty page more at the end, to drop things onto. */
 @Composable
@@ -183,12 +196,17 @@ fun HomeScreen(
         return DropRequest.Move(cell.id, page, x, y)
     }
 
+    /** The ticked items carried along with the grabbed one (it first, then reading order), or null for a plain drag. */
+    fun stackOf(d: Drag): List<Long>? =
+        if (d.cell.id in cb.selected && cb.selected.size > 1) listOf(d.cell.id) + layout.selectedInOrder(cb.selected).map { it.id }.filter { it != d.cell.id } else null
+
     fun callbacksFor(cell: HomeCell, coords: () -> LayoutCoordinates?, app: AppEntry?): ItemGestureCallbacks = ItemGestureCallbacks(
         toRoot = { coords()?.localToRoot(it) ?: it },
         onTap = {
             val b = coords()?.boundsInWindow() ?: Rect.Zero
             when {
-                editMode -> Unit
+                // A second finger tapping while a stack is carried is handled by Home itself (not twice here).
+                editMode -> if (drag == null && cell !is WidgetCell && cb.canMove()) cb.onToggleSelect(cell.id)
                 cell is FolderCell -> cb.onFolderOpen(cell, b)
                 app != null -> cb.onLaunch(app, b)
             }
@@ -220,14 +238,31 @@ fun HomeScreen(
                 }
             } else edgeSince = 0L
         },
-        onDragEnd = { p -> drag?.let { d -> dropFor(p, d.cell)?.let(cb.onDrop) }; drag = null; edgeSince = 0L },
+        onDragEnd = { p ->
+            drag?.let { d ->
+                val request = dropFor(p, d.cell)
+                val stack = stackOf(d)
+                // The dock takes one item at a time: a stack dropped there is just the grabbed one.
+                if (request != null) { if (stack != null && request !is DropRequest.ToDock) cb.onDropMany(stack, request) else cb.onDrop(request) }
+            }
+            drag = null; edgeSince = 0L
+        },
         onDragCancel = { drag = null; edgeSince = 0L },
         onDown = { touch.itemDown = true },
     )
 
     val lens = LocalLens.current
+    val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
+    val latestCb by androidx.compose.runtime.rememberUpdatedState(cb)
+    val latestLayout by androidx.compose.runtime.rememberUpdatedState(layout)
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    val marks = HomeMarks(
+        ticked = if (editMode) cb.selected else emptySet(),
+        dimmed = drag?.let { d -> stackOf(d)?.toSet()?.minus(d.cell.id) }.orEmpty(),
+    )
+    CompositionLocalProvider(LocalHomeMarks provides marks) {
     Box(
-        modifier.fillMaxSize().pointerInput(editMode, lens) {
+        modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.positionInRoot() }.pointerInput(editMode, lens) {
             detectTapGestures(
                 onLongPress = { p ->
                     // A hold on an app, folder or widget is that item's own (its menu, or lifting it to move):
@@ -240,6 +275,43 @@ fun HomeScreen(
                 onDoubleTap = { cb.onDoubleTap() }, onTap = { cb.onEmptyTap() },
             )
         }.then(if (lens != null) Modifier.lensDrag(lens, touch) { cb.onEmptyLongPress() } else Modifier)
+            // A second finger tapping an app or folder while one is being dragged adds it to the stack.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    var primary: androidx.compose.ui.input.pointer.PointerId? = null
+                    val downs = HashMap<androidx.compose.ui.input.pointer.PointerId, Offset>()
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        ev.changes.forEach { c ->
+                            if (c.pressed && !c.previousPressed) { if (primary == null) primary = c.id else downs[c.id] = c.position }
+                            else if (c.previousPressed && !c.pressed && c.id != primary) {
+                                val at = downs.remove(c.id)
+                                val d = latestDrag
+                                if (at != null && d != null && (c.position - at).getDistance() < viewConfiguration.touchSlop) {
+                                    val root = c.position + rootOrigin
+                                    val l = latestLayout; val hit = run {
+                                        val cw = gridBounds.width / look.columns; val ch = gridBounds.height / look.rows
+                                        val onPage = l.pages.getOrNull(pager.currentPage).orEmpty().firstOrNull { cell ->
+                                            cell !is WidgetCell && Rect(gridBounds.left + cell.x * cw, gridBounds.top + cell.y * ch, gridBounds.left + (cell.x + 1) * cw, gridBounds.top + (cell.y + 1) * ch).contains(root)
+                                        }
+                                        onPage ?: l.dock.withIndex().firstOrNull { (i, cell) ->
+                                            val w = dockBounds.width / look.dockSize
+                                            cell !is WidgetCell && Rect(dockBounds.left + i * w, dockBounds.top, dockBounds.left + (i + 1) * w, dockBounds.bottom).contains(root)
+                                        }?.value
+                                    }
+                                    val cbNow = latestCb
+                                    if (hit != null && hit.id != d.cell.id && hit.id !in cbNow.selected && cbNow.canMove()) {
+                                        if (d.cell.id !in cbNow.selected) cbNow.onToggleSelect(d.cell.id)
+                                        cbNow.onToggleSelect(hit.id)
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
+                                }
+                            }
+                        }
+                        if (ev.changes.none { it.pressed }) { primary = null; downs.clear() }
+                    }
+                }
+            }
             // Innermost of Home's own handlers, so it sees each new touch first, right after the items did.
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -296,7 +368,10 @@ fun HomeScreen(
                     val cwDp = with(density) { (gridBounds.width / look.columns).toDp() }
                     val chDp = with(density) { (gridBounds.height / look.rows).toDp() }
                     Box(Modifier.size(cwDp * wc.spanX - 12.dp, chDp * wc.spanY - 12.dp).glassTile(RoundedCornerShape(26.dp), LocalGlassStyle.current, Color.White.copy(alpha = .22f)))
-                } else CellContent(d.cell, look, label = look.labels)
+                } else {
+                    CellContent(d.cell, look, label = look.labels)
+                    stackOf(d)?.let { StackBadge(it.size, Modifier.align(Alignment.TopEnd)) }
+                }
             }
         }
         lens?.let { GlassLens(it) }
@@ -317,6 +392,7 @@ fun HomeScreen(
             androidx.activity.compose.BackHandler { we.done() }
             WidgetEditOverlay(wc, gridBounds, look.columns, look.rows, taken, min, max, presets, { s -> we.content(wc, s) }, we.place, we.remove, we.done)
         }
+    }
     }
 }
 
@@ -384,6 +460,9 @@ private fun HomeItem(
     val latestCbs by androidx.compose.runtime.rememberUpdatedState(cbs)
     val latestEdit by androidx.compose.runtime.rememberUpdatedState(editMode)
     val isWidget = cell is WidgetCell
+    val marks = LocalHomeMarks.current
+    val ticked = cell.id in marks.ticked
+    val dimmed = cell.id in marks.dimmed
     // While it is dragged, its page stays composed even when held at the edge turns Home two pages on: the touch
     // lives in this item, and a page that left composition took the drop (and the floating icon's end) with it.
     val pinnable = androidx.compose.ui.layout.LocalPinnableContainer.current
@@ -396,14 +475,31 @@ private fun HomeItem(
             .appear(cell.y * look.columns + cell.x, distance = 46f, stepMs = 22, scaleFrom = .8f)
             .onGloballyPositioned { coords = it }
             .homeItemGestures(cell.id, { latestEdit }, { latestCbs })
-            .graphicsLayer { rotationZ = if (isWidget) wiggle() * .3f else wiggle(); alpha = if (isDragging) .25f else 1f },
+            .graphicsLayer { rotationZ = if (isWidget) wiggle() * .3f else wiggle(); alpha = if (isDragging || dimmed) .25f else 1f },
     ) {
         CellContent(cell, look, label)
+        if (ticked) TickBadge(Modifier.align(Alignment.TopEnd))
         // While editing, a cover over the widget takes the touches so it can be dragged instead of used.
         if (isWidget && editMode) Box(
             Modifier.matchParentSize().border(1.dp, Color.White.copy(alpha = .5f), RoundedCornerShape(26.dp))
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
         )
+    }
+}
+
+/** The tick on a ticked app or folder. */
+@Composable
+private fun TickBadge(modifier: Modifier = Modifier) {
+    Box(modifier.padding(2.dp).size(22.dp).background(Color(0xFF2F7BFF), CircleShape).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.xenoorigin.xelauncher.R.drawable.ti_check), null, Modifier.size(14.dp), tint = Color.White)
+    }
+}
+
+/** The count on a stack being carried. */
+@Composable
+private fun StackBadge(count: Int, modifier: Modifier = Modifier) {
+    Box(modifier.padding(2.dp).size(26.dp).background(Color(0xFF2F7BFF), CircleShape).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Text(count.toString(), color = Color.White, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
 

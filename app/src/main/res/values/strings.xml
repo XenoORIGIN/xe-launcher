@@ -458,4 +458,9 @@
     <string name="news_clip_error">Can\'t play the clip</string>
     <string name="news_gone">This post is no longer available</string>
     <string name="news_open">Open link</string>
+    <string name="sel_count">%d selected</string>
+    <string name="sel_move_to_page">Move to page…</string>
+    <string name="sel_put_in_folder">Put in folder</string>
+    <string name="sel_remove">Remove from Home</string>
+    <string name="sel_clear">Clear</string>
 </resources>

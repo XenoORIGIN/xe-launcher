@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -86,6 +87,7 @@ import com.xenoorigin.xelauncher.home.FolderCell
 import com.xenoorigin.xelauncher.home.FolderPopup
 import com.xenoorigin.xelauncher.home.GestureResolver
 import com.xenoorigin.xelauncher.home.HomeCallbacks
+import com.xenoorigin.xelauncher.home.selectedInOrder
 import com.xenoorigin.xelauncher.home.HomeCell
 import com.xenoorigin.xelauncher.home.HomeLayout
 import com.xenoorigin.xelauncher.home.HomeLook
@@ -188,6 +190,8 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
     val drawerSounded = remember { booleanArrayOf(false) }
     val drawerState = remember { DrawerState(pageCount = { categories.size.coerceAtLeast(1) }) }
     var editMode by remember { mutableStateOf(false) }
+    // Apps ticked while editing; emptied whenever edit mode ends (Done, Home, a swipe to the drawer): nothing moves then.
+    val selection = com.xenoorigin.xelauncher.home.rememberHomeSelection(editMode)
     val homePager = com.xenoorigin.xelauncher.home.rememberHomePager(layout.pages.size, editMode)
     var searchOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { com.xenoorigin.xelauncher.sound.XeSound.init(ctx) }
@@ -570,6 +574,18 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
                 },
                 onDragStart = { menu = null; if (!settings.layoutLocked) editMode = true },
                 canMove = { !settings.layoutLocked },
+                selected = selection.ids,
+                onToggleSelect = selection::toggle,
+                onDropMany = { ids, d ->
+                    scope.launch {
+                        when (d) {
+                            is DropRequest.Move -> graph.home.moveMany(ids, d.page, d.x, d.y)
+                            is DropRequest.Onto -> graph.home.putInFolder(ids, d.targetId)
+                            is DropRequest.ToDock -> graph.home.moveToDock(d.itemId, d.position)
+                        }
+                        selection.clear()
+                    }
+                },
             ),
             Modifier
                 .graphicsLayer { val p = drawer.value; val r = homeReturn.value; val back = com.xenoorigin.xelauncher.design.homeReturnScale(r); alpha = (1f - p) * (.35f + .65f * r); scaleX = (1f - .06f * p) * back; scaleY = scaleX }
@@ -625,6 +641,35 @@ private fun LauncherRoot(graph: AppGraph, settings: XeSettings, data: LauncherDa
             onAddPage = { scope.launch { graph.home.addPage(); homePager.animateScrollToPage(homePager.pageCount - 1) } },
             onDone = { editMode = false; scope.launch { graph.home.removeEmptyPages() } },
         )
+        }
+        AnimatedVisibility(
+            editMode && selection.ids.isNotEmpty(),
+            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().padding(bottom = (homeLook.iconSize + 52).dp),
+            enter = fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
+        ) {
+            com.xenoorigin.xelauncher.home.SelectionBar(
+                count = selection.ids.size, pages = layout.pages.size.coerceAtLeast(1),
+                onMoveToPage = { page ->
+                    val ids = layout.selectedInOrder(selection.ids).map { it.id }
+                    selection.clear()
+                    scope.launch { graph.home.moveMany(ids, page, 0, 0) }
+                },
+                onPutInFolder = {
+                    val cells = layout.selectedInOrder(selection.ids)
+                    // Into the first ticked folder, or a new one made on the first ticked app.
+                    val target = cells.firstOrNull { it is com.xenoorigin.xelauncher.home.FolderCell } ?: cells.firstOrNull()
+                    val rest = cells.filter { it !== target && it is com.xenoorigin.xelauncher.home.AppCell }.map { it.id }
+                    selection.clear()
+                    if (target != null && rest.isNotEmpty()) scope.launch { graph.home.putInFolder(rest, target.id) }
+                },
+                onRemove = {
+                    val ids = selection.ids.toList()
+                    selection.clear()
+                    scope.launch { graph.home.removeMany(ids) }
+                },
+                onClear = selection::clear,
+            )
         }
 
         // ---------- App drawer (follows the finger) ----------
