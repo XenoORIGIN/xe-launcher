@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xenion Launcher for Minecraft — กำลังพัฒนา</title>
+<meta name="description" content="Xenion Launcher ตัวเปิดเกม Minecraft สำหรับมือถือ กำลังพัฒนา ยังไม่เปิดให้ดาวน์โหลด">
+<meta name="theme-color" content="#04050A">
+<link rel="icon" href="../assets/favicon.png">
+<meta property="og:title" content="Xenion Launcher for Minecraft">
+<meta property="og:description" content="A Minecraft launcher for phones. In development.">
+<meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/trirong-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="sub">
+<a class="skip" href="#main" data-i18n="skip">ข้ามไปที่เนื้อหา</a>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="28" height="28"><span>Xenion</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="../" data-i18n="navHome">Xenion Home</a>
+      <a href="../#works" data-i18n="navWorks">ผลงานทั้งหมด</a>
+    </nav>
+    <div class="actions">
+      <button id="lang" class="btn quiet" type="button" aria-label="Switch language">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="mc">
+  <div class="mc-in">
+    <div class="mc-art" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="gt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4EDFF"/><stop offset="1" stop-color="#A9C3F7"/></linearGradient>
+          <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B93E0"/><stop offset="1" stop-color="#3B5FAD"/></linearGradient>
+          <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F64B4"/><stop offset="1" stop-color="#1E3470"/></linearGradient>
+        </defs>
+        <path d="M100 24 166 62 100 100 34 62z" fill="url(#gt)"/>
+        <path d="M34 62 100 100v76L34 138z" fill="url(#gl)"/>
+        <path d="M166 62 100 100v76l66-38z" fill="url(#gr)"/>
+        <path d="M67 43 133 81M133 43 67 81M34 100l66 38M166 100l-66 38M67 81v76M133 81v76" stroke="rgba(4,5,10,.18)" stroke-width="1.5" fill="none"/>
+      </svg>
+    </div>
+    <div class="mc-copy">
+      <p class="mc-kicker" data-i18n="kicker">โปรเจกต์ใหม่ของ Xenion</p>
+      <h1>Xenion Launcher <span data-i18n="forMc">for Minecraft</span></h1>
+      <p class="mc-lead" data-i18n="lead">ตัวเปิดเกม Minecraft สำหรับมือถือ</p>
+      <div class="mc-status" role="status">
+        <span class="status dev"><i></i><span data-i18n="stDev">กำลังพัฒนา</span></span>
+        <p data-i18n="statusText">ยังไม่เปิดให้ดาวน์โหลด เมื่อพร้อมแล้วจะประกาศที่หน้านี้</p>
+      </div>
+      <a class="card-link mc-back" href="../#works"><span data-i18n="allWorks">ดูผลงานอื่นของ Xenion</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <p class="credit" data-i18n="legal">Minecraft เป็นเครื่องหมายการค้าของ Mojang Synergies AB โปรเจกต์นี้ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const EN = {
+    skip: "Skip to content", navHome: "Xenion Home", navWorks: "All work", kicker: "A new Xenion project", forMc: "for Minecraft",
+    lead: "A Minecraft launcher for phones.", stDev: "In development",
+    statusText: "Not open for download yet. When it's ready, it will be announced on this page.",
+    allWorks: "See Xenion's other work",
+    legal: "Minecraft is a trademark of Mojang Synergies AB. This is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.",
+  };
+  const root = document.documentElement, btn = document.getElementById("lang");
+  const nodes = [...document.querySelectorAll("[data-i18n]")];
+  nodes.forEach(n => (n.dataset.th = n.textContent));
+  const titles = { th: document.title, en: "Xenion Launcher for Minecraft — in development" };
+  let saved = null; try { saved = localStorage.getItem("xe-lang"); } catch (e) {}
+  let lang = (saved || (navigator.language || "th").slice(0, 2)) === "en" ? "en" : "th";
+  function apply() {
+    root.lang = lang; document.title = titles[lang];
+    nodes.forEach(n => (n.textContent = lang === "en" ? EN[n.dataset.i18n] ?? n.dataset.th : n.dataset.th));
+    btn.textContent = lang === "en" ? "ไทย" : "EN";
+  }
+  btn.addEventListener("click", () => { lang = lang === "en" ? "th" : "en"; try { localStorage.setItem("xe-lang", lang); } catch (e) {} apply(); });
+  apply();
+  const top = document.querySelector(".top");
+  const onScroll = () => top.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+})();
+</script>
+</body>
+</html>
