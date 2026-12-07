@@ -189,7 +189,7 @@ section{padding:90px 0}
 .xen-note:hover{transform:translateY(-2px);border-color:rgba(127,212,255,.35)}
 .xen-note:hover svg{translate:3px 0}
 .xen-wrap+.hero{padding-top:28px}
-.works{grid-template-columns:repeat(3,1fr)}
+.works{grid-template-columns:minmax(0,520px)}
 .works .card{display:flex;flex-direction:column;align-items:flex-start}
 .works .card p{flex:1}
 .works .card .st{margin-top:14px}
