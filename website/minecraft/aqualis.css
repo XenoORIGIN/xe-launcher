@@ -1,10 +1,10 @@
 /* Aqualis Client: its own look (blue and navy, clean Liquid Glass), separate from the Xenion Home site */
-@font-face{font-family:"Anuphan";src:url("assets/fonts/anuphan-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Anuphan";src:url("assets/fonts/anuphan-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Anuphan";src:url("assets/fonts/anuphan-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:"Anuphan";src:url("assets/fonts/anuphan-thai-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B}
-@font-face{font-family:"Anuphan";src:url("assets/fonts/anuphan-thai-500-normal.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0E01-0E5B}
-@font-face{font-family:"Anuphan";src:url("assets/fonts/anuphan-thai-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0E01-0E5B}
+@font-face{font-family:"Anuphan";src:url("../assets/fonts/anuphan-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Anuphan";src:url("../assets/fonts/anuphan-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Anuphan";src:url("../assets/fonts/anuphan-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Anuphan";src:url("../assets/fonts/anuphan-thai-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B}
+@font-face{font-family:"Anuphan";src:url("../assets/fonts/anuphan-thai-500-normal.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0E01-0E5B}
+@font-face{font-family:"Anuphan";src:url("../assets/fonts/anuphan-thai-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0E01-0E5B}
 :root{
   --bg:#030814;--ink:#EAF2FF;--soft:#A9BCDD;--mute:#7186AA;
   --sky:#2BB5FF;--blue:#1E6BFF;--navy:#0A2A8A;
@@ -180,23 +180,3 @@ section{padding:90px 0}
   .top{inset:10px 10px auto}
 }
 @media (prefers-reduced-motion:reduce){.progress,.shine{display:none}.card.rv,.panel.rv,.art.rv{transform:none}.hero h1.rv{filter:none}}
-
-/* A note for people who came from the Xenion app, and the other-work cards */
-.xen-wrap{position:relative;z-index:3;padding-top:92px;display:flex;justify-content:center}
-.xen-note{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px 8px 10px;border-radius:999px;font-size:14.5px;color:var(--ink);transition:transform .35s var(--ease),border-color .3s}
-.xen-note img{width:22px;height:22px;border-radius:6px}
-.xen-note svg{width:16px;height:16px;flex:none;fill:none;stroke:#9FDBFF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:translate .3s var(--ease)}
-.xen-note:hover{transform:translateY(-2px);border-color:rgba(127,212,255,.35)}
-.xen-note:hover svg{translate:3px 0}
-.xen-wrap+.hero{padding-top:28px}
-.works{grid-template-columns:minmax(0,520px)}
-.works .card{display:flex;flex-direction:column;align-items:flex-start}
-.works .card p{flex:1}
-.works .card .st{margin-top:14px}
-.ic.app{background:none;border:0;overflow:hidden;border-radius:12px}
-.ic.app img{width:44px;height:44px}
-.st.dev{color:#FFD27A;border-color:rgba(255,194,75,.3);background:rgba(255,194,75,.08)}
-.st.dev i{background:#FFC24B}
-@media (max-width:860px){.works{grid-template-columns:1fr}.xen-wrap{padding-top:84px}.xen-wrap+.hero{padding-top:20px;min-height:calc(100svh - 128px)}}
-@media (max-width:640px){.xen-note{font-size:13.5px;line-height:1.35;border-radius:16px}
-  .works .card{display:grid;grid-template-columns:44px 1fr;column-gap:14px}.works .card .ic{grid-row:span 3}.works .card .st{grid-column:2;justify-self:start;margin-top:10px}}

@@ -31,7 +31,7 @@ jobs:
       # The site lives at the root; the old /website/ link forwards there.
       - run: |
           mkdir -p _site/website && cp -r website/. _site/
-          printf '<!doctype html><meta charset="utf-8"><title>Xe Launcher</title><meta http-equiv="refresh" content="0; url=../home/"><script>location.replace("../home/"+location.hash)</script><a href="../home/">Xenion</a>' > _site/website/index.html
+          printf '<!doctype html><meta charset="utf-8"><title>Xe Launcher</title><meta http-equiv="refresh" content="0; url=../"><script>location.replace("../"+location.hash)</script><a href="../">Xe Launcher</a>' > _site/website/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -2,7 +2,7 @@
 // (NASA LRO), a field of stars, and a titanium phone floating in front of them. Each section of the page names a pose
 // (data-pose); the phone, the Earth and the Moon glide between poses as you scroll, the phone leans toward the pointer
 // (or the tilt of an Android phone), and its screen sweeps to the screen the chapter talks about.
-import * as THREE from "../vendor/three.module.min.js";
+import * as THREE from "./vendor/three.module.min.js";
 
 const root = document.documentElement;
 const canvas = document.getElementById("gl");
@@ -331,8 +331,8 @@ async function main() {
   const fontsReady = document.fonts ? Promise.all([
     document.fonts.load("600 150px Trirong", "0123456789:"), document.fonts.load("500 30px Anuphan", "กขAa"), document.fonts.load("600 30px Anuphan", "กขAa"),
   ]).catch(() => {}) : Promise.resolve();
-  const iconReady = new Promise(res => { const im = new Image(); im.onload = () => { APP_ICON = im; res(); }; im.onerror = res; im.src = "../assets/icon.png"; });
-  const wallReady = new Promise(res => { const im = new Image(); im.onload = () => { WALL_IMG = im; res(); }; im.onerror = res; im.src = "../assets/space/wallpaper.jpg"; });
+  const iconReady = new Promise(res => { const im = new Image(); im.onload = () => { APP_ICON = im; res(); }; im.onerror = res; im.src = "assets/icon.png"; });
+  const wallReady = new Promise(res => { const im = new Image(); im.onload = () => { WALL_IMG = im; res(); }; im.onerror = res; im.src = "assets/space/wallpaper.jpg"; });
   await Promise.race([Promise.all([fontsReady, iconReady, wallReady]), new Promise(r => setTimeout(r, 2500))]);
 
   // The wallpaper is NASA's Earth drawn for the phone (assets/space/wallpaper.jpg); a painted one stands in if it is late.
@@ -517,7 +517,7 @@ async function main() {
   moon.rotation.y = -Math.PI / 2; scene.add(moon);
 
   let spaceFade = 0, spaceT = -1;
-  Promise.all([load("../assets/space/earth-day.jpg", true), load("../assets/space/earth-data.jpg", false), load("../assets/space/moon.jpg", true)]).then(([day, data, mo]) => {
+  Promise.all([load("assets/space/earth-day.jpg", true), load("assets/space/earth-data.jpg", false), load("assets/space/moon.jpg", true)]).then(([day, data, mo]) => {
     if (!day || !data) return;
     data.wrapS = THREE.RepeatWrapping;
     earthMat.uniforms.dayMap.value = day; earthMat.uniforms.dataMap.value = data;
