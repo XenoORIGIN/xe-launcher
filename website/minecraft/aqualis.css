@@ -112,3 +112,71 @@ section{padding:90px 0}
 .rv{opacity:0;transform:translateY(22px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+
+/* ── Motion and phone fit (motion.js) ─────────────────────────────────────────────────────────── */
+.progress{position:fixed;left:0;top:0;right:0;height:2px;z-index:30;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#7FD4FF,#2B8CFF,#3A5BFF);pointer-events:none}
+.top .bar{transition:height .4s var(--ease),box-shadow .4s var(--ease),background .4s}
+.top.scrolled .bar{height:52px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 40px rgba(0,8,30,.6)}
+.sky{will-change:transform;bottom:-35vh}
+.hero>div:first-child{will-change:transform,opacity}
+
+/* The hero tile: real depth, leaning toward the pointer, with a light that slides across it */
+.art{perspective:1000px}
+.art-3d{position:relative;width:100%;height:100%;display:grid;place-items:center;transform-style:preserve-3d;will-change:transform}
+.art-3d .halo{transform:translateZ(-60px)}
+.art .tile{transform-style:preserve-3d;overflow:hidden}
+.art .tile img{transform:translateZ(40px)}
+.shine{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.16) 50%,transparent 60%);animation:shine 6s var(--ease) infinite;pointer-events:none}
+@keyframes shine{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+
+/* Opening: the hero arrives in order, the headline from a soft blur */
+.motion-ready .hero .rv{transition-duration:1.1s}
+.motion-ready .hero h1.rv{filter:blur(10px)}
+.motion-ready .hero h1.rv.in{filter:none;transition:opacity 1.1s var(--ease),transform 1.1s var(--ease),filter 1.1s var(--ease)}
+.motion-ready .art.rv{transform:translateY(30px) scale(.92)}
+.motion-ready .art.rv.in{transform:none}
+
+/* Cards rise with a little scale; a soft light follows the pointer */
+.card.rv,.panel.rv{transform:translateY(28px) scale(.97)}
+.card.rv.in,.panel.rv.in{transform:none}
+.card.rv.in:hover{transform:translateY(-4px)}
+.card,.panel,.versions{position:relative;isolation:isolate}
+.card::after,.panel::after,.versions::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;opacity:0;transition:opacity .4s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(127,212,255,.14),transparent 70%);pointer-events:none}
+.card:hover::after,.panel:hover::after,.versions:hover::after{opacity:1}
+.versions.rv.in .v{animation:rowIn .8s var(--ease) both}
+.versions.rv.in .v:nth-child(2){animation-delay:.08s}.versions.rv.in .v:nth-child(3){animation-delay:.16s}
+.versions.rv.in .v:nth-child(4){animation-delay:.24s}.versions.rv.in .v:nth-child(5){animation-delay:.32s}
+@keyframes rowIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.btn.ghost:active,.btn.main:active{transform:scale(.97)}
+
+/* Phones: a tighter rhythm, a hero that fits the first screen, compact feature cards */
+@media (max-width:860px){
+  .hero{min-height:100svh;padding-top:92px;padding-bottom:40px;gap:8px;align-content:center}
+  .art{max-width:min(62vw,240px)}
+  .art .tile{width:84%}
+}
+@media (max-width:640px){
+  section{padding:56px 0}
+  .wrap{padding:0 18px}
+  .hero h1{font-size:clamp(44px,13vw,56px);margin-top:16px}
+  .lead{font-size:17px;margin-top:14px}
+  .cta{margin-top:24px}
+  .btn{height:48px;padding:0 18px;flex:1;justify-content:center}
+  .h2{font-size:clamp(28px,8vw,34px)}
+  .sub{font-size:16px}
+  .grid{margin-top:24px;gap:10px}
+  .card{display:grid;grid-template-columns:44px 1fr;column-gap:14px;padding:16px 16px 18px;border-radius:20px}
+  .card .ic{grid-row:span 3}
+  .card h3{margin-top:2px;font-size:17px}
+  .card p{font-size:15px}
+  .card .tag{justify-self:start;margin-top:10px}
+  .versions{margin-top:24px}
+  .v{padding:15px 16px}
+  .two{margin-top:24px;gap:10px}
+  .panel{padding:20px 18px}
+  .foot{padding:32px 0 calc(env(safe-area-inset-bottom) + 40px);margin-top:16px}
+  .foot p{font-size:14px;line-height:1.7}
+  .top{inset:10px 10px auto}
+}
+@media (prefers-reduced-motion:reduce){.progress,.shine{display:none}.card.rv,.panel.rv,.art.rv{transform:none}.hero h1.rv{filter:none}}
