@@ -1,31 +1,39 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-beta="page">
 <head>
 <script>(h=>{if(["#top","#privacy","#install","#faq"].includes(h))location.replace("home/"+h)})(location.hash)</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aqualis Client — ตัวเปิด Minecraft สำหรับมือถือ</title>
-<meta name="description" content="Aqualis Client ตัวเปิดเกม Minecraft: Java Edition สำหรับ Android กำลังพัฒนา">
+<meta name="description" content="Aqualis Client ตัวเปิดเกม Minecraft: Java Edition สำหรับ Android รุ่น Beta">
 <meta name="theme-color" content="#030814">
 <link rel="icon" href="assets/aqualis/favicon.png">
-<meta property="og:title" content="Aqualis Client">
-<meta property="og:description" content="A Minecraft: Java Edition launcher for Android phones. In development.">
+<meta property="og:title" content="Aqualis Client Beta">
+<meta property="og:description" content="A Minecraft: Java Edition launcher for Android phones. Beta.">
 <meta property="og:image" content="https://xenoorigin.github.io/xe-launcher/assets/aqualis/icon.png">
 <link rel="preload" href="assets/fonts/anuphan-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api.github.com" crossorigin>
 <link rel="stylesheet" href="aqualis.css">
+<noscript><style>.rv{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
 <a class="skip" href="#main" data-i18n="skip">ข้ามไปที่เนื้อหา</a>
-<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="glow" aria-hidden="true"><i></i><i></i></div>
+
+<a class="strip" href="home/">
+  <img src="assets/icon.png" alt="" width="18" height="18">
+  <span data-i18n="xenNote">มาหา Xenion หน้าโฮม Android ใช่ไหม? ไปที่หน้า Xenion Home</span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</a>
 
 <header class="top">
-  <div class="bar glass">
+  <div class="bar">
     <a class="brand" href="#main"><img src="assets/aqualis/icon.png" alt="" width="28" height="28"><span>Aqualis</span></a>
     <nav class="nav" aria-label="Sections">
       <a href="#features" data-i18n="navFeat">ฟีเจอร์</a>
       <a href="#versions" data-i18n="navVer">เวอร์ชัน</a>
-      <a href="#about" data-i18n="navAbout">เกี่ยวกับ</a>
+      <a href="#download" data-i18n="navDl">ติดตั้ง</a>
       <a href="#works" data-i18n="navWorks">ผลงานอื่น</a>
       <a href="home/" data-i18n="navXenion">Xenion Home</a>
     </nav>
@@ -34,60 +42,61 @@
 </header>
 
 <main id="main">
-  <div class="wrap xen-wrap">
-    <a class="xen-note glass" href="home/"><img src="assets/icon.png" alt="" width="22" height="22"><span data-i18n="xenNote">มาหา Xenion หน้าโฮม Android ใช่ไหม? ไปที่หน้า Xenion Home</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
-  <div class="wrap hero">
-    <div>
-      <span class="kicker glass rv"><span class="dot"></span><span data-i18n="status">กำลังพัฒนา</span></span>
-      <h1 class="rv">Aqualis <b>Client</b></h1>
-      <p class="lead rv" data-i18n="lead">ตัวเปิด Minecraft: Java Edition บนมือถือ Android ที่ใช้ง่าย ลื่น และสบายตา</p>
-      <div class="cta rv">
-        <a class="btn main" aria-disabled="true" href="#" data-i18n="soon">เร็วๆ นี้</a>
-        <a class="btn ghost glass" href="#features" data-i18n="more">ดูว่ามีอะไรบ้าง</a>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <span class="badge op d1"><span class="dot"></span><span data-i18n="statusReady">Beta เปิดให้ดาวน์โหลดแล้ว</span></span>
+      <h1 class="op d2">Aqualis <b>Client</b></h1>
+      <p class="lead op d3" data-i18n="lead">ตัวเปิด Minecraft: Java Edition บนมือถือ Android ที่ใช้ง่าย ลื่น และสบายตา</p>
+      <div class="cta op d4">
+        <a class="btn main dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/tag/aqualis-build-68">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span data-i18n="dlBeta">ดาวน์โหลด Beta</span>
+        </a>
+        <a class="btn ghost" href="#features" data-i18n="more">ดูว่ามีอะไรบ้าง</a>
       </div>
-      <p class="note rv" data-i18n="soonNote">ยังไม่เปิดให้ดาวน์โหลด เมื่อพร้อมจะประกาศที่หน้านี้</p>
+      <p class="meta op d5"><span class="m-ready"><span class="ver"></span> · <span class="size"></span> · Android 12+</span><span class="m-page" data-i18n="pageNote">Android 12+ · ไฟล์อยู่ในหน้า GitHub Release</span></p>
     </div>
-    <div class="art rv" aria-hidden="true">
-      <div class="art-3d">
-        <div class="halo"></div>
-        <div class="tile glass"><img src="assets/aqualis/mark.png" alt=""><span class="shine"></span></div>
+    <div class="stage op d6" aria-hidden="true">
+      <div class="stage-3d">
+        <div class="ring r1"></div><div class="ring r2"></div>
+        <div class="tile"><img src="assets/aqualis/mark.png" alt="" width="320" height="320"><span class="shine"></span></div>
       </div>
     </div>
-  </div>
+  </section>
 
   <section id="features">
     <div class="wrap">
-      <h2 class="h2 rv" data-i18n="fTitle">สิ่งที่กำลังสร้าง</h2>
-      <p class="sub rv" data-i18n="fSub">ฟีเจอร์เหล่านี้อยู่ในแผนของเวอร์ชันแรก บางอย่างอาจเปลี่ยนระหว่างพัฒนา</p>
+      <p class="eyebrow rv" data-i18n="fEye">ฟีเจอร์</p>
+      <h2 class="h2 rv" data-i18n="fTitle">สิ่งที่อยู่ใน Aqualis</h2>
+      <p class="sub rv" data-i18n="fSub">ฟีเจอร์ในรุ่น Beta บางอย่างอาจเปลี่ยนก่อนรุ่นเต็ม</p>
       <div class="grid">
-        <article class="card glass rv">
+        <article class="card rv">
           <span class="ic"><svg viewBox="0 0 24 24"><path d="M21 21l-4.3-4.3"/><circle cx="11" cy="11" r="7"/></svg></span>
           <h3 data-i18n="f1">ม็อดจาก Modrinth</h3>
           <p data-i18n="f1d">ค้นหาม็อด เลือกเวอร์ชันที่เข้ากับเกม แล้วกดติดตั้ง ครบในสามขั้น</p>
         </article>
-        <article class="card glass rv">
+        <article class="card rv">
           <span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
           <h3 data-i18n="f2">FPS Boost</h3>
           <p data-i18n="f2d">ตั้งค่าที่ช่วยให้เล่นลื่นขึ้นบนมือถือ เปิดได้ในที่เดียว</p>
         </article>
-        <article class="card glass rv">
+        <article class="card rv">
           <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M7 9h4M7 13h7"/></svg></span>
           <h3 data-i18n="f3">ม็อดในเกม</h3>
           <p data-i18n="f3d">FPS, Keystrokes, พิกัด, Zoom, Toggle Sprint จัดวางบนจอได้เอง</p>
           <span class="tag" data-i18n="fair">ไม่มีฟีเจอร์โกง</span>
         </article>
-        <article class="card glass rv">
+        <article class="card rv">
           <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 14h6v6h-6z"/><path d="M14 4h6M17 4v6M4 17h6"/></svg></span>
           <h3 data-i18n="f4">ปุ่มควบคุมปรับเองได้</h3>
           <p data-i18n="f4d">ลากย้ายและย่อขยายปุ่มบนจอได้ง่าย ให้พอดีกับนิ้วคุณ</p>
         </article>
-        <article class="card glass rv">
+        <article class="card rv">
           <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></span>
           <h3 data-i18n="f5">ม็อดแยกตามเวอร์ชัน</h3>
           <p data-i18n="f5d">แต่ละเวอร์ชันเก็บม็อดของตัวเอง ม็อดที่ไม่เข้ากันจะถูกปิดให้ก่อนเล่น</p>
         </article>
-        <article class="card glass rv">
+        <article class="card rv">
           <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-11a7 7 0 0 1 14 0c0 6.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
           <h3 data-i18n="f6">สรุปการเล่นของคุณ</h3>
           <p data-i18n="f6d">เวลาเล่นและสรุปปลายปี เก็บไว้ในเครื่องเท่านั้น และเลือกปิดได้</p>
@@ -98,9 +107,10 @@
 
   <section id="versions">
     <div class="wrap">
+      <p class="eyebrow rv" data-i18n="vEye">เวอร์ชัน</p>
       <h2 class="h2 rv" data-i18n="vTitle">เวอร์ชันที่รองรับ</h2>
       <p class="sub rv" data-i18n="vSub">ห้าอัปเดตล่าสุดของ Minecraft: Java Edition เราบอกตรงๆ ว่าเวอร์ชันไหนทดสอบแล้วบ้าง</p>
-      <div class="versions glass rv">
+      <div class="versions rv">
         <div class="v"><div><b>Mounts of Mayhem</b><small>1.21.11</small></div><span class="st ok"><i></i><span data-i18n="tested">ทดสอบแล้ว</span></span></div>
         <div class="v"><div><b>The Copper Age</b><small>1.21.9</small></div><span class="st"><i></i><span data-i18n="untested">ยังไม่ได้ทดสอบ</span></span></div>
         <div class="v"><div><b>Chase the Skies</b><small>1.21.6</small></div><span class="st"><i></i><span data-i18n="untested">ยังไม่ได้ทดสอบ</span></span></div>
@@ -110,11 +120,26 @@
     </div>
   </section>
 
-  <section id="about">
+  <section id="download">
     <div class="wrap">
-      <h2 class="h2 rv" data-i18n="aTitle">ก่อนติดตั้ง</h2>
-      <div class="two">
-        <div class="panel glass rv">
+      <div class="install rv">
+        <div class="install-main">
+          <p class="eyebrow" data-i18n="dEye">ติดตั้ง</p>
+          <h2 class="h2" data-i18n="dTitle">ติดตั้ง Aqualis Beta</h2>
+          <ol class="steps">
+            <li><b>1</b><span data-i18n="s1">กดดาวน์โหลด Beta แล้วเปิดไฟล์ .apk ที่ได้</span></li>
+            <li><b>2</b><span data-i18n="s2">ถ้าเครื่องถาม ให้อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับเบราว์เซอร์ที่ใช้ดาวน์โหลด</span></li>
+            <li><b>3</b><span data-i18n="s3">เปิด Aqualis แล้วเข้าสู่ระบบด้วยบัญชี Minecraft: Java Edition ของคุณ</span></li>
+          </ol>
+          <div class="cta">
+            <a class="btn main dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/tag/aqualis-build-68">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span data-i18n="dlBeta">ดาวน์โหลด Beta</span>
+        </a>
+          </div>
+          <p class="fine" data-i18n="betaNote">รุ่น Beta อาจยังมีบั๊ก หรือเปิดบางเวอร์ชันไม่ได้ในบางเครื่อง</p>
+        </div>
+        <div class="install-side">
           <h3 data-i18n="reqTitle">เครื่องที่ใช้ได้</h3>
           <ul>
             <li data-i18n="req1">Android 12 ขึ้นไป</li>
@@ -122,9 +147,19 @@
             <li data-i18n="req3">เวอร์ชันใหม่มากบางรุ่นอาจเปิดไม่ได้บนเครื่องที่การ์ดจอไม่รองรับ</li>
           </ul>
         </div>
-        <div class="panel glass rv">
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="wrap">
+      <div class="two">
+        <div class="panel rv">
           <h3 data-i18n="aiTitle">สร้างด้วย AI เป็นหลัก</h3>
           <p data-i18n="aiText">โค้ดของ Aqualis ส่วนใหญ่เขียนโดย AI และมีคนดูแลตรวจทาน ถ้าคุณไม่สบายใจกับเรื่องนี้ ไม่ต้องติดตั้ง หรือลบแอปออกได้ทุกเมื่อ</p>
+        </div>
+        <div class="panel rv">
+          <h3 data-i18n="privTitle">ข้อมูลของคุณ</h3>
           <p data-i18n="privText">ข้อมูลการเล่นเก็บไว้ในเครื่องของคุณ เราไม่ขายหรือส่งข้อมูลนี้ให้ใคร</p>
         </div>
       </div>
@@ -133,16 +168,14 @@
 
   <section id="works">
     <div class="wrap">
+      <p class="eyebrow rv" data-i18n="wEye">ผลงานอื่น</p>
       <h2 class="h2 rv" data-i18n="wTitle">ผลงานอื่นของ Xenion</h2>
-      <p class="sub rv" data-i18n="wSub">แอปอื่นที่ทำภายใต้ชื่อ Xenion</p>
-      <div class="grid works">
-        <a class="card glass rv" href="home/">
-          <span class="ic app"><img src="assets/icon.png" alt="" width="44" height="44"></span>
-          <h3>Xenion Home</h3>
-          <p data-i18n="wHome">หน้าโฮม Liquid Glass สำหรับ Android</p>
-          <span class="st ok"><i></i><span data-i18n="stReady">ดาวน์โหลดได้แล้ว</span></span>
-        </a>
-      </div>
+      <a class="work rv" href="home/">
+        <img src="assets/icon.png" alt="" width="56" height="56">
+        <span class="work-t"><b>Xenion Home</b><span data-i18n="wHome">หน้าโฮม Liquid Glass สำหรับ Android</span></span>
+        <span class="st ok"><i></i><span data-i18n="stReady">ดาวน์โหลดได้แล้ว</span></span>
+        <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
     </div>
   </section>
 </main>
@@ -150,6 +183,7 @@
 <footer class="foot">
   <div class="wrap">
     <p data-i18n="legal">Minecraft เป็นเครื่องหมายการค้าของ Mojang Synergies AB โปรเจกต์นี้ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft</p>
+    <p data-i18n="siteNote">หน้านี้ไม่มีโฆษณาหรือตัวติดตาม ติดต่อแค่ GitHub เพื่อหาไฟล์ Beta ล่าสุด</p>
     <p><a href="home/" data-i18n="back">Xenion Home: หน้าโฮม Liquid Glass สำหรับ Android</a></p>
   </div>
 </footer>
@@ -157,12 +191,13 @@
 <script>
 (() => {
   const EN = {
-    skip: "Skip to content", navFeat: "Features", navVer: "Versions", navAbout: "About", navWorks: "Other work",
-    status: "In development",
+    skip: "Skip to content", navFeat: "Features", navVer: "Versions", navDl: "Install", navWorks: "Other work", navXenion: "Xenion Home",
+    xenNote: "Looking for Xenion, the Android Home screen? Go to Xenion Home",
+    statusReady: "Beta out now",
     lead: "A Minecraft: Java Edition launcher for Android phones that's easy, smooth and calm.",
-    soon: "Coming soon", more: "See what's inside",
-    soonNote: "Not open for download yet. When it's ready, it will be announced on this page.",
-    fTitle: "What we're building", fSub: "These are planned for the first version. Some may change while we build.",
+    dlBeta: "Download Beta", more: "See what's inside",
+    pageNote: "Android 12+ · The file is on the GitHub Release page",
+    fEye: "Features", fTitle: "What's in Aqualis", fSub: "Features in the Beta. Some may change before the full release.",
     f1: "Mods from Modrinth", f1d: "Find a mod, pick the version that fits your game, install. Three steps.",
     f2: "FPS Boost", f2d: "Settings that help the game run smoother on phones, all in one place.",
     f3: "In-game mods", f3d: "FPS, Keystrokes, coordinates, Zoom, Toggle Sprint, placed where you like.",
@@ -170,19 +205,25 @@
     f4: "Controls your way", f4d: "Drag and resize the on-screen buttons so they fit your fingers.",
     f5: "Mods per version", f5d: "Each game version keeps its own mods. Mods that don't fit are turned off before you play.",
     f6: "Your play recap", f6d: "Play time and a year-end recap, kept on your phone only. You can turn it off.",
-    vTitle: "Supported versions", vSub: "The five latest Minecraft: Java Edition updates. We tell you plainly which ones we've tested.",
+    vEye: "Versions", vTitle: "Supported versions", vSub: "The five latest Minecraft: Java Edition updates. We tell you plainly which ones we've tested.",
     tested: "Tested", untested: "Not tested yet",
-    aTitle: "Before you install", reqTitle: "What you need",
+    dEye: "Install", dTitle: "Install Aqualis Beta",
+    s1: "Press Download Beta, then open the .apk file you get.",
+    s2: "If your phone asks, allow “Install unknown apps” for the browser you downloaded with.",
+    s3: "Open Aqualis and sign in with your Minecraft: Java Edition account.",
+    betaNote: "This is a Beta. It may still have bugs, and some versions may not open on some phones.",
+    reqTitle: "What you need",
     req1: "Android 12 or newer", req2: "Your own Minecraft: Java Edition account",
     req3: "Some of the newest versions may not open on phones whose graphics chip can't run them",
     aiTitle: "Built mostly with AI",
     aiText: "Most of Aqualis's code is written by AI, with a person reviewing it. If that doesn't sit right with you, don't install it, or remove the app any time.",
+    privTitle: "Your data",
     privText: "Your play data stays on your phone. We don't sell it or send it to anyone.",
-    legal: "Minecraft is a trademark of Mojang Synergies AB. This is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.",
-    back: "Xenion Home: a Liquid Glass Home screen for Android", navXenion: "Xenion Home",
-    xenNote: "Looking for Xenion, the Android Home screen? Go to Xenion Home",
-    wTitle: "Other work from Xenion", wSub: "Other apps made under the Xenion name.",
+    wEye: "Other work", wTitle: "Other work from Xenion",
     wHome: "A Liquid Glass Home screen for Android.", stReady: "Ready to download",
+    legal: "Minecraft is a trademark of Mojang Synergies AB. This is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.",
+    siteNote: "This page has no ads or trackers. It only contacts GitHub to find the latest Beta file.",
+    back: "Xenion Home: a Liquid Glass Home screen for Android",
   };
   const root = document.documentElement, btn = document.getElementById("lang");
   const nodes = [...document.querySelectorAll("[data-i18n]")];
@@ -197,16 +238,34 @@
   }
   btn.addEventListener("click", () => { lang = lang === "en" ? "th" : "en"; try { localStorage.setItem("xe-lang", lang); } catch (e) {} apply(); });
   apply();
-  document.querySelectorAll('[aria-disabled="true"]').forEach(a => a.addEventListener("click", e => e.preventDefault()));
-  const els = document.querySelectorAll(".rv");
-  if (!("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("in")); return; }
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    const el = e.target, sibs = [...el.parentElement.children].filter(c => c.classList.contains("rv"));
-    el.style.transitionDelay = Math.min(sibs.indexOf(el), 5) * 70 + "ms";
-    el.classList.add("in"); io.unobserve(el);
-  }), { threshold: 0.12 });
-  els.forEach(e => io.observe(e));
+
+  // The Beta download. Every button already links to the aqualis-build-68 Release page, so it works
+  // without scripts or when GitHub's API can't be reached. When it can, the button links straight to
+  // the .apk of the newest published "aqualis-build-<number>" release (made with make_latest=false,
+  // so Xenion's "latest" release stays Xenion).
+  const dls = document.querySelectorAll(".dl");
+  const KEY = "aq-build";
+  function show(r) {
+    if (!r || !r.url) return;
+    root.dataset.beta = "ready";
+    dls.forEach(a => (a.href = r.url));
+    document.querySelector(".ver").textContent = "build " + r.build;
+    document.querySelector(".size").textContent = (r.size / 1048576).toFixed(1) + " MB";
+  }
+  try { const c = JSON.parse(sessionStorage.getItem(KEY)); if (c && Date.now() - c.t < 600000) { show(c); return; } } catch (e) {}
+  fetch("https://api.github.com/repos/XenoORIGIN/xe-launcher/releases?per_page=30", { headers: { Accept: "application/vnd.github+json" } })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(list => {
+      const best = list
+        .filter(x => !x.draft && /^aqualis-build-\d+$/.test(x.tag_name) && x.assets.some(a => /\.apk$/i.test(a.name) && a.state === "uploaded"))
+        .sort((x, y) => +y.tag_name.split("-").pop() - +x.tag_name.split("-").pop())[0];
+      if (!best) return;
+      const apk = best.assets.find(a => /\.apk$/i.test(a.name) && a.state === "uploaded");
+      const r = { url: apk.browser_download_url, size: apk.size, build: best.tag_name.split("-").pop(), t: Date.now() };
+      try { sessionStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {}
+      show(r);
+    })
+    .catch(() => {});
 })();
 </script>
 <script src="vendor/lenis.min.js"></script>
