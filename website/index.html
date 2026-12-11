@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th" data-beta="soon">
+<html lang="th" data-beta="page">
 <head>
 <script>(h=>{if(["#top","#privacy","#install","#faq"].includes(h))location.replace("home/"+h)})(location.hash)</script>
 <meta charset="utf-8">
@@ -14,6 +14,7 @@
 <link rel="preload" href="assets/fonts/anuphan-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://api.github.com" crossorigin>
 <link rel="stylesheet" href="aqualis.css">
+<noscript><style>.rv{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -43,17 +44,17 @@
 <main id="main">
   <section class="hero">
     <div class="wrap hero-in">
-      <span class="badge op d1"><span class="dot"></span><span class="b-soon" data-i18n="statusSoon">Beta กำลังจะมา</span><span class="b-ready" data-i18n="statusReady">Beta เปิดให้ดาวน์โหลดแล้ว</span></span>
+      <span class="badge op d1"><span class="dot"></span><span data-i18n="statusReady">Beta เปิดให้ดาวน์โหลดแล้ว</span></span>
       <h1 class="op d2">Aqualis <b>Client</b></h1>
       <p class="lead op d3" data-i18n="lead">ตัวเปิด Minecraft: Java Edition บนมือถือ Android ที่ใช้ง่าย ลื่น และสบายตา</p>
       <div class="cta op d4">
-        <a class="btn main dl" href="#download" aria-disabled="true">
+        <a class="btn main dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/tag/aqualis-build-68">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          <span class="t-soon" data-i18n="soon">Beta เร็วๆ นี้</span><span class="t-ready" data-i18n="dlBeta">ดาวน์โหลด Beta</span><span class="t-error" data-i18n="dlGh">ดูไฟล์ที่ GitHub</span>
+          <span data-i18n="dlBeta">ดาวน์โหลด Beta</span>
         </a>
         <a class="btn ghost" href="#features" data-i18n="more">ดูว่ามีอะไรบ้าง</a>
       </div>
-      <p class="meta op d5"><span class="m-ready"><span class="ver"></span> · <span class="size"></span> · Android 12+</span><span class="m-soon" data-i18n="soonNote">ไฟล์ Beta ยังไม่ขึ้น เมื่อพร้อม ปุ่มนี้จะเปลี่ยนเป็นดาวน์โหลดให้เอง</span><span class="m-error" data-i18n="errNote">เช็กไฟล์ล่าสุดไม่ได้ตอนนี้ กดปุ่มเพื่อดูที่หน้า GitHub</span></p>
+      <p class="meta op d5"><span class="m-ready"><span class="ver"></span> · <span class="size"></span> · Android 12+</span><span class="m-page" data-i18n="pageNote">Android 12+ · ไฟล์อยู่ในหน้า GitHub Release</span></p>
     </div>
     <div class="stage op d6" aria-hidden="true">
       <div class="stage-3d">
@@ -131,10 +132,10 @@
             <li><b>3</b><span data-i18n="s3">เปิด Aqualis แล้วเข้าสู่ระบบด้วยบัญชี Minecraft: Java Edition ของคุณ</span></li>
           </ol>
           <div class="cta">
-            <a class="btn main dl" href="#download" aria-disabled="true">
+            <a class="btn main dl" href="https://github.com/XenoORIGIN/xe-launcher/releases/tag/aqualis-build-68">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-              <span class="t-soon" data-i18n="soon">Beta เร็วๆ นี้</span><span class="t-ready" data-i18n="dlBeta">ดาวน์โหลด Beta</span><span class="t-error" data-i18n="dlGh">ดูไฟล์ที่ GitHub</span>
-            </a>
+          <span data-i18n="dlBeta">ดาวน์โหลด Beta</span>
+        </a>
           </div>
           <p class="fine" data-i18n="betaNote">รุ่น Beta อาจยังมีบั๊ก หรือเปิดบางเวอร์ชันไม่ได้ในบางเครื่อง</p>
         </div>
@@ -182,7 +183,7 @@
 <footer class="foot">
   <div class="wrap">
     <p data-i18n="legal">Minecraft เป็นเครื่องหมายการค้าของ Mojang Synergies AB โปรเจกต์นี้ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft</p>
-    <p data-i18n="siteNote">หน้านี้ไม่มีโฆษณาหรือตัวติดตาม ติดต่อแค่ GitHub เพื่อเช็กไฟล์ Beta ล่าสุด</p>
+    <p data-i18n="siteNote">หน้านี้ไม่มีโฆษณาหรือตัวติดตาม ติดต่อแค่ GitHub เพื่อหาไฟล์ Beta ล่าสุด</p>
     <p><a href="home/" data-i18n="back">Xenion Home: หน้าโฮม Liquid Glass สำหรับ Android</a></p>
   </div>
 </footer>
@@ -192,11 +193,10 @@
   const EN = {
     skip: "Skip to content", navFeat: "Features", navVer: "Versions", navDl: "Install", navWorks: "Other work", navXenion: "Xenion Home",
     xenNote: "Looking for Xenion, the Android Home screen? Go to Xenion Home",
-    statusSoon: "Beta coming soon", statusReady: "Beta out now",
+    statusReady: "Beta out now",
     lead: "A Minecraft: Java Edition launcher for Android phones that's easy, smooth and calm.",
-    soon: "Beta coming soon", dlBeta: "Download Beta", dlGh: "See the file on GitHub", more: "See what's inside",
-    soonNote: "The Beta file isn't up yet. When it is, this button turns into a download by itself.",
-    errNote: "Couldn't check for the latest file just now. Press the button to see it on GitHub.",
+    dlBeta: "Download Beta", more: "See what's inside",
+    pageNote: "Android 12+ · The file is on the GitHub Release page",
     fEye: "Features", fTitle: "What's in Aqualis", fSub: "Features in the Beta. Some may change before the full release.",
     f1: "Mods from Modrinth", f1d: "Find a mod, pick the version that fits your game, install. Three steps.",
     f2: "FPS Boost", f2d: "Settings that help the game run smoother on phones, all in one place.",
@@ -222,7 +222,7 @@
     wEye: "Other work", wTitle: "Other work from Xenion",
     wHome: "A Liquid Glass Home screen for Android.", stReady: "Ready to download",
     legal: "Minecraft is a trademark of Mojang Synergies AB. This is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.",
-    siteNote: "This page has no ads or trackers. It only contacts GitHub to check for the latest Beta file.",
+    siteNote: "This page has no ads or trackers. It only contacts GitHub to find the latest Beta file.",
     back: "Xenion Home: a Liquid Glass Home screen for Android",
   };
   const root = document.documentElement, btn = document.getElementById("lang");
@@ -239,36 +239,33 @@
   btn.addEventListener("click", () => { lang = lang === "en" ? "th" : "en"; try { localStorage.setItem("xe-lang", lang); } catch (e) {} apply(); });
   apply();
 
-  // The Beta download. The page looks for the newest published Aqualis release in this repository
-  // (its tag starts with "aqualis", and it should be a pre-release so Xenion's "latest" stays Xenion)
-  // and its .apk. Until one exists the button stays "coming soon"; if GitHub can't be reached it links there.
+  // The Beta download. Every button already links to the aqualis-build-68 Release page, so it works
+  // without scripts or when GitHub's API can't be reached. When it can, the button links straight to
+  // the .apk of the newest published "aqualis-build-<number>" release (made with make_latest=false,
+  // so Xenion's "latest" release stays Xenion).
   const dls = document.querySelectorAll(".dl");
-  dls.forEach(a => a.addEventListener("click", e => { if (a.getAttribute("aria-disabled") === "true") e.preventDefault(); }));
-  const KEY = "aq-beta", GH = "https://github.com/XenoORIGIN/xe-launcher/releases?q=aqualis&expanded=true";
+  const KEY = "aq-build";
   function show(r) {
-    root.dataset.beta = r.state;
-    if (r.state === "soon") return;
-    dls.forEach(a => {
-      a.removeAttribute("aria-disabled");
-      a.href = r.state === "ready" ? r.url : GH;
-      if (r.state === "error") { a.target = "_blank"; a.rel = "noopener"; }
-    });
-    if (r.state === "ready") {
-      document.querySelector(".ver").textContent = r.ver;
-      document.querySelector(".size").textContent = (r.size / 1048576).toFixed(1) + " MB";
-    }
+    if (!r || !r.url) return;
+    root.dataset.beta = "ready";
+    dls.forEach(a => (a.href = r.url));
+    document.querySelector(".ver").textContent = "build " + r.build;
+    document.querySelector(".size").textContent = (r.size / 1048576).toFixed(1) + " MB";
   }
   try { const c = JSON.parse(sessionStorage.getItem(KEY)); if (c && Date.now() - c.t < 600000) { show(c); return; } } catch (e) {}
   fetch("https://api.github.com/repos/XenoORIGIN/xe-launcher/releases?per_page=30", { headers: { Accept: "application/vnd.github+json" } })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(list => {
-      const rel = list.find(x => !x.draft && /^aqualis/i.test(x.tag_name) && x.assets.some(a => /\.apk$/i.test(a.name)));
-      if (!rel) return { state: "soon" };
-      const apk = rel.assets.find(a => /\.apk$/i.test(a.name));
-      return { state: "ready", url: apk.browser_download_url, size: apk.size, ver: rel.tag_name.replace(/^aqualis[-_]?/i, "") || "Beta" };
+      const best = list
+        .filter(x => !x.draft && /^aqualis-build-\d+$/.test(x.tag_name) && x.assets.some(a => /\.apk$/i.test(a.name) && a.state === "uploaded"))
+        .sort((x, y) => +y.tag_name.split("-").pop() - +x.tag_name.split("-").pop())[0];
+      if (!best) return;
+      const apk = best.assets.find(a => /\.apk$/i.test(a.name) && a.state === "uploaded");
+      const r = { url: apk.browser_download_url, size: apk.size, build: best.tag_name.split("-").pop(), t: Date.now() };
+      try { sessionStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {}
+      show(r);
     })
-    .catch(() => ({ state: "error" }))
-    .then(r => { r.t = Date.now(); if (r.state !== "error") try { sessionStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} show(r); });
+    .catch(() => {});
 })();
 </script>
 <script src="vendor/lenis.min.js"></script>

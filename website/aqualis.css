@@ -57,9 +57,8 @@ main,.foot{position:relative;z-index:2}
 .hero{position:relative;padding:72px 0 40px;text-align:center;overflow-x:clip}
 .hero-in{display:flex;flex-direction:column;align-items:center}
 .badge{display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 12px;border-radius:999px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:rgba(255,255,255,.035)}
-.dot{position:relative;width:8px;height:8px;border-radius:50%;background:#FFC24B}
-.dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid currentColor;color:#FFC24B;opacity:0;animation:ping 2.4s var(--ease) infinite}
-[data-beta="ready"] .dot{background:#4FE09A}[data-beta="ready"] .dot::after{color:#4FE09A}
+.dot{position:relative;width:8px;height:8px;border-radius:50%;background:#4FE09A}
+.dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid currentColor;color:#4FE09A;opacity:0;animation:ping 2.4s var(--ease) infinite}
 @keyframes ping{0%{transform:scale(.6);opacity:.7}80%,100%{transform:scale(1.8);opacity:0}}
 .hero h1{margin-top:24px;font-size:clamp(52px,9vw,112px);line-height:.98;font-weight:600;letter-spacing:-.045em;color:var(--ink)}
 .hero h1 b{font-weight:600;background:linear-gradient(100deg,#9BE0FF 0%,#4AA6FF 40%,#3D63FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -67,12 +66,10 @@ main,.foot{position:relative;z-index:2}
 .cta{margin-top:34px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .meta{margin-top:16px;min-height:1.6em;font-size:14px;color:var(--mute)}
 
-/* State switches for the Beta button */
-.b-ready,.t-ready,.t-error,.m-ready,.m-error{display:none}
-[data-beta="ready"] .b-soon,[data-beta="ready"] .t-soon,[data-beta="ready"] .m-soon,
-[data-beta="error"] .t-soon,[data-beta="error"] .m-soon{display:none}
-[data-beta="ready"] .b-ready,[data-beta="ready"] .t-ready,[data-beta="ready"] .m-ready,
-[data-beta="error"] .t-error,[data-beta="error"] .m-error{display:inline}
+/* The Beta button links to the Release page until the script finds the .apk itself */
+.m-ready{display:none}
+[data-beta="ready"] .m-page{display:none}
+[data-beta="ready"] .m-ready{display:inline}
 
 /* Buttons */
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;padding:0 24px;border-radius:15px;font-weight:600;font-size:16px;overflow:hidden;
@@ -85,11 +82,6 @@ main,.foot{position:relative;z-index:2}
 .btn.ghost{color:var(--ink);border:1px solid var(--line);background:rgba(255,255,255,.03)}
 .btn.ghost:hover{transform:translateY(-2px);border-color:var(--line-hi);background:rgba(255,255,255,.06)}
 .btn:active{transform:scale(.97)}
-.btn[aria-disabled="true"]{cursor:default;color:var(--soft);background:rgba(255,255,255,.05);border:1px solid var(--line);box-shadow:none}
-.btn[aria-disabled="true"]::before{display:none}
-.btn[aria-disabled="true"]:hover{transform:none}
-[data-beta="ready"] .btn.main.dl{animation:pop .7s var(--spring) both}
-@keyframes pop{from{transform:scale(.92);opacity:.4}}
 
 /* The stage: the Aqualis mark on a soft tile, two thin rings around it */
 .stage{position:relative;margin:56px auto 0;width:min(520px,86vw);aspect-ratio:1.25;perspective:1100px}
